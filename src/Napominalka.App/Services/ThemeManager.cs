@@ -63,46 +63,59 @@ public sealed class ThemeManager : IDisposable
             : ParseHexColor(settings.AccentColorHex, MediaColor.FromRgb(0x00, 0x78, 0xD4));
         CurrentAccentColor = accent;
 
-        double opacity = Math.Clamp(settings.BackgroundOpacity, 0.25, 1.0);
-        byte winAlpha = (byte)Math.Round(opacity * 255);
-        byte surfaceAlpha = (byte)Math.Round(Math.Clamp(opacity + 0.06, 0.30, 1.0) * 255);
-        byte cardAlpha = (byte)Math.Round(Math.Clamp(opacity * 0.85, 0.20, 0.96) * 255);
+        var (winAlpha, surfaceAlpha, cardAlpha, cardHoverAlpha) = ComputeAlphas(settings.BackgroundOpacity);
 
         if (isDark)
         {
-            SetBrush(res, "WindowBgBrush", MediaColor.FromArgb(winAlpha, 0x1E, 0x1F, 0x24));
-            SetBrush(res, "WindowSolidBgBrush", MediaColor.FromRgb(0x1E, 0x1F, 0x24));
-            SetBrush(res, "DialogBgBrush", MediaColor.FromRgb(0x23, 0x24, 0x2A));
-            SetBrush(res, "SurfaceBrush", MediaColor.FromArgb(surfaceAlpha, 0x27, 0x29, 0x30));
-            SetBrush(res, "CardBrush", MediaColor.FromArgb(cardAlpha, 0x2D, 0x2F, 0x37));
-            SetBrush(res, "CardHoverBrush", MediaColor.FromArgb(220, 0x36, 0x39, 0x43));
-            SetBrush(res, "InputBgBrush", MediaColor.FromArgb(215, 0x22, 0x23, 0x29));
-            SetBrush(res, "BorderSubtleBrush", MediaColor.FromArgb(72, 0xFF, 0xFF, 0xFF));
-            SetBrush(res, "BorderStrongBrush", MediaColor.FromArgb(110, 0xFF, 0xFF, 0xFF));
-            SetBrush(res, "TreeLineBrush", MediaColor.FromArgb(65, 0xFF, 0xFF, 0xFF));
+            var winBase = Blend(MediaColor.FromRgb(0x18, 0x19, 0x1D), accent, 0.26);
+            var dialogBase = Blend(MediaColor.FromRgb(0x1E, 0x1F, 0x24), accent, 0.22);
+            var surfaceBase = Blend(MediaColor.FromRgb(0x22, 0x24, 0x2A), accent, 0.22);
+            var cardBase = Blend(MediaColor.FromRgb(0x2B, 0x2D, 0x36), accent, 0.28);
+            var cardHoverBase = Blend(MediaColor.FromRgb(0x36, 0x39, 0x44), accent, 0.34);
+            var inputBase = Blend(MediaColor.FromRgb(0x1B, 0x1C, 0x22), accent, 0.18);
+            var borderBase = Blend(MediaColor.FromRgb(0xFF, 0xFF, 0xFF), accent, 0.35);
+
+            SetBrush(res, "WindowBgBrush", WithAlpha(winBase, winAlpha));
+            SetBrush(res, "WindowSolidBgBrush", winBase);
+            SetBrush(res, "DialogBgBrush", dialogBase);
+            SetBrush(res, "SurfaceBrush", WithAlpha(surfaceBase, surfaceAlpha));
+            SetBrush(res, "CardBrush", WithAlpha(cardBase, cardAlpha));
+            SetBrush(res, "CardHoverBrush", WithAlpha(cardHoverBase, cardHoverAlpha));
+            SetBrush(res, "InputBgBrush", WithAlpha(inputBase, Math.Max(cardAlpha, (byte)215)));
+            SetBrush(res, "BorderSubtleBrush", WithAlpha(borderBase, 78));
+            SetBrush(res, "BorderStrongBrush", WithAlpha(borderBase, 118));
+            SetBrush(res, "TreeLineBrush", WithAlpha(borderBase, 72));
 
             SetBrush(res, "TextPrimaryBrush", MediaColor.FromRgb(0xF5, 0xF6, 0xF8));
-            SetBrush(res, "TextSecondaryBrush", MediaColor.FromRgb(0xB8, 0xBC, 0xC6));
-            SetBrush(res, "TextMutedBrush", MediaColor.FromRgb(0x86, 0x8B, 0x97));
-            SetBrush(res, "PillBgBrush", MediaColor.FromArgb(46, 0xFF, 0xFF, 0xFF));
+            SetBrush(res, "TextSecondaryBrush", MediaColor.FromRgb(0xC2, 0xC6, 0xD0));
+            SetBrush(res, "TextMutedBrush", MediaColor.FromRgb(0x8E, 0x93, 0xA0));
+            SetBrush(res, "PillBgBrush", MediaColor.FromArgb(52, 0xFF, 0xFF, 0xFF));
         }
         else
         {
-            SetBrush(res, "WindowBgBrush", MediaColor.FromArgb(winAlpha, 0xF4, 0xF6, 0xFA));
-            SetBrush(res, "WindowSolidBgBrush", MediaColor.FromRgb(0xF4, 0xF6, 0xFA));
-            SetBrush(res, "DialogBgBrush", MediaColor.FromRgb(0xF9, 0xFA, 0xFC));
-            SetBrush(res, "SurfaceBrush", MediaColor.FromArgb(surfaceAlpha, 0xFF, 0xFF, 0xFF));
-            SetBrush(res, "CardBrush", MediaColor.FromArgb(cardAlpha, 0xFF, 0xFF, 0xFF));
-            SetBrush(res, "CardHoverBrush", MediaColor.FromArgb(235, 0xEE, 0xF1, 0xF6));
-            SetBrush(res, "InputBgBrush", MediaColor.FromArgb(235, 0xFF, 0xFF, 0xFF));
-            SetBrush(res, "BorderSubtleBrush", MediaColor.FromArgb(38, 0x10, 0x18, 0x28));
-            SetBrush(res, "BorderStrongBrush", MediaColor.FromArgb(72, 0x10, 0x18, 0x28));
-            SetBrush(res, "TreeLineBrush", MediaColor.FromArgb(55, 0x10, 0x18, 0x28));
+            var winBase = Blend(MediaColor.FromRgb(0xF2, 0xF4, 0xF8), accent, 0.22);
+            var dialogBase = Blend(MediaColor.FromRgb(0xF6, 0xF7, 0xFB), accent, 0.16);
+            var surfaceBase = Blend(MediaColor.FromRgb(0xFA, 0xFB, 0xFE), accent, 0.12);
+            var cardBase = Blend(MediaColor.FromRgb(0xFF, 0xFF, 0xFF), accent, 0.08);
+            var cardHoverBase = Blend(MediaColor.FromRgb(0xEE, 0xF1, 0xF6), accent, 0.18);
+            var inputBase = Blend(MediaColor.FromRgb(0xFF, 0xFF, 0xFF), accent, 0.05);
+            var borderBase = Blend(MediaColor.FromRgb(0x10, 0x18, 0x28), accent, 0.35);
+
+            SetBrush(res, "WindowBgBrush", WithAlpha(winBase, winAlpha));
+            SetBrush(res, "WindowSolidBgBrush", winBase);
+            SetBrush(res, "DialogBgBrush", dialogBase);
+            SetBrush(res, "SurfaceBrush", WithAlpha(surfaceBase, surfaceAlpha));
+            SetBrush(res, "CardBrush", WithAlpha(cardBase, cardAlpha));
+            SetBrush(res, "CardHoverBrush", WithAlpha(cardHoverBase, cardHoverAlpha));
+            SetBrush(res, "InputBgBrush", WithAlpha(inputBase, Math.Max(cardAlpha, (byte)230)));
+            SetBrush(res, "BorderSubtleBrush", WithAlpha(borderBase, 52));
+            SetBrush(res, "BorderStrongBrush", WithAlpha(borderBase, 84));
+            SetBrush(res, "TreeLineBrush", WithAlpha(borderBase, 64));
 
             SetBrush(res, "TextPrimaryBrush", MediaColor.FromRgb(0x18, 0x1A, 0x20));
-            SetBrush(res, "TextSecondaryBrush", MediaColor.FromRgb(0x4E, 0x55, 0x63));
-            SetBrush(res, "TextMutedBrush", MediaColor.FromRgb(0x7B, 0x82, 0x90));
-            SetBrush(res, "PillBgBrush", MediaColor.FromArgb(22, 0x10, 0x18, 0x28));
+            SetBrush(res, "TextSecondaryBrush", MediaColor.FromRgb(0x4A, 0x50, 0x5E));
+            SetBrush(res, "TextMutedBrush", MediaColor.FromRgb(0x75, 0x7C, 0x8A));
+            SetBrush(res, "PillBgBrush", MediaColor.FromArgb(26, 0x10, 0x18, 0x28));
         }
 
         // Accent family with auto-contrast foreground
@@ -122,6 +135,31 @@ public sealed class ThemeManager : IDisposable
         SetBrush(res, "WarningSubtleBrush", MediaColor.FromArgb(isDark ? (byte)52 : (byte)36, 0xF6, 0xB9, 0x4E));
         SetBrush(res, "DangerBrush", isDark ? MediaColor.FromRgb(0xF2, 0x6D, 0x72) : MediaColor.FromRgb(0xC9, 0x3B, 0x40));
         SetBrush(res, "SuccessBrush", isDark ? MediaColor.FromRgb(0x4C, 0xD0, 0x8A) : MediaColor.FromRgb(0x1D, 0x8A, 0x52));
+    }
+
+    public static (byte WindowAlpha, byte SurfaceAlpha, byte CardAlpha, byte CardHoverAlpha) ComputeAlphas(double opacity)
+    {
+        double winOp = Math.Clamp(opacity, 0.25, 1.0);
+        double surfaceOp = Math.Min(1.0, winOp + 0.12);
+        double cardOp = Math.Min(1.0, Math.Max(winOp + 0.22, 0.55));
+        double cardHoverOp = Math.Min(1.0, cardOp + 0.08);
+        return (
+            (byte)Math.Round(winOp * 255),
+            (byte)Math.Round(surfaceOp * 255),
+            (byte)Math.Round(cardOp * 255),
+            (byte)Math.Round(cardHoverOp * 255));
+    }
+
+    private static MediaColor WithAlpha(MediaColor c, byte alpha) => MediaColor.FromArgb(alpha, c.R, c.G, c.B);
+
+    private static MediaColor Blend(MediaColor baseColor, MediaColor tintColor, double amount)
+    {
+        double t = Math.Clamp(amount, 0.0, 1.0);
+        byte Mix(byte a, byte b) => (byte)Math.Clamp((int)Math.Round(a + (b - a) * t), 0, 255);
+        return MediaColor.FromRgb(
+            Mix(baseColor.R, tintColor.R),
+            Mix(baseColor.G, tintColor.G),
+            Mix(baseColor.B, tintColor.B));
     }
 
     private static void SetBrush(ResourceDictionary res, string key, MediaColor color)

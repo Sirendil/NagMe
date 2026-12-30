@@ -161,8 +161,19 @@ public partial class MainWindow : Window
     public void PrepareExit()
     {
         _exiting = true;
-        SaveAll();
-        Close();
+        try { SaveAll(); } catch { /* Ensure exit is never blocked by save error */ }
+        _tickTimer.Stop();
+        try { GlobalHotkeyHelper.Unregister(this); } catch { }
+        foreach (var popup in _activePopups.ToList())
+        {
+            try { popup.Close(); } catch { }
+        }
+        try { _settingsWindow?.Close(); } catch { }
+        try { Close(); } catch { }
+        if (!_isSmokeTest)
+        {
+            System.Windows.Application.Current?.Shutdown(0);
+        }
     }
 
     private void OnSystemThemeChanged()
@@ -188,7 +199,7 @@ public partial class MainWindow : Window
         _trayService.ToggleLockPositionRequested += () => ToggleLockPosition();
         _trayService.SetQuietModeRequested += ApplyQuietMode;
         _trayService.OpenSettingsRequested += OpenSettings;
-        _trayService.ExitRequested += PrepareExit;
+        _trayService.ExitRequested += () => Dispatcher.BeginInvoke(PrepareExit);
     }
 
     public void SummonWidget()
@@ -203,7 +214,9 @@ public partial class MainWindow : Window
     {
         var work = SystemParameters.WorkArea;
         Width = Math.Clamp(_settings.WindowWidth, 310, Math.Max(360, work.Width));
-        Height = Math.Clamp(_expandedHeight, 160, work.Height);
+        Height = _settings.IsCompactMode
+            ? 240
+            : Math.Clamp(_expandedHeight, 260, work.Height);
 
         if (!_settings.WindowLeft.HasValue || !_settings.WindowTop.HasValue)
         {
@@ -225,8 +238,11 @@ public partial class MainWindow : Window
         _settings.WindowLeft = Left;
         _settings.WindowTop = Top;
         _settings.WindowWidth = Width;
-        _expandedHeight = Height;
-        _settings.WindowHeight = Height;
+        if (!_settings.IsCompactMode)
+        {
+            _expandedHeight = Height;
+            _settings.WindowHeight = Height;
+        }
     }
 
     private DateOnly Today => DayRolloverService.GetLogicalDate(DateTime.Now, _settings.DayStartHour);
@@ -445,6 +461,8 @@ public partial class MainWindow : Window
         }
         ArchiveList.ItemsSource = archiveVms;
         ArchiveEmptyText.Visibility = archiveVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        ScheduleCompactFit();
     }
 
     private static void FlattenTask(
@@ -534,8 +552,8 @@ public partial class MainWindow : Window
 
         bool canResize = !_settings.LockPosition;
         ResizeRight.IsEnabled = canResize;
-        ResizeBottom.IsEnabled = canResize;
-        ResizeCorner.IsEnabled = canResize;
+        ResizeBottom.IsEnabled = canResize && !compact;
+        ResizeCorner.IsEnabled = canResize && !compact;
 
         _trayService.UpdateState(_settings, quietActive);
     }
@@ -547,17 +565,61 @@ public partial class MainWindow : Window
         NavTabsBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         QuickAddBar.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         TodayView.Margin = compact ? new Thickness(8, 2, 8, 8) : new Thickness(12, 0, 12, 12);
+        TodayEmptyText.Margin = compact ? new Thickness(0, 10, 0, 10) : new Thickness(0, 36, 0, 0);
 
         if (compact)
         {
+            if (updateHeight && Height >= 220)
+            {
+                _expandedHeight = Height;
+                _settings.WindowHeight = Height;
+            }
+
             TabToday.IsChecked = true;
             TodayView.Visibility = Visibility.Visible;
             ScheduleView.Visibility = Visibility.Collapsed;
             DeferredView.Visibility = Visibility.Collapsed;
             ArchiveView.Visibility = Visibility.Collapsed;
+            UpdateHeaderControls();
+            ScheduleCompactFit();
         }
+        else
+        {
+            MinHeight = 220;
+            if (updateHeight)
+            {
+                Height = Math.Clamp(_expandedHeight, 260, SystemParameters.WorkArea.Height);
+            }
+            UpdateHeaderControls();
+        }
+    }
 
-        UpdateHeaderControls();
+    private void ScheduleCompactFit()
+    {
+        if (!_settings.IsCompactMode)
+            return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FitCompactHeight));
+    }
+
+    private void FitCompactHeight()
+    {
+        if (!_settings.IsCompactMode || !IsLoaded)
+            return;
+
+        HeaderBar.UpdateLayout();
+        TodayTasksPanel.UpdateLayout();
+
+        double availableWidth = Math.Max(120, Width - 20);
+        TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
+        double headerH = HeaderBar.ActualHeight > 0 ? HeaderBar.ActualHeight : HeaderBar.DesiredSize.Height;
+        double contentH = TodayTasksPanel.DesiredSize.Height;
+
+        double targetHeight = Math.Ceiling(headerH + contentH + 14);
+        double maxHeight = Math.Max(180, SystemParameters.WorkArea.Height - 32);
+
+        MinHeight = 68;
+        Height = Math.Clamp(targetHeight, 72, maxHeight);
     }
 
     private void ApplyWindowBehavior()
@@ -1295,19 +1357,20 @@ public partial class MainWindow : Window
     {
         if (_settings.LockPosition) return;
         Width = Math.Max(MinWidth, Width + e.HorizontalChange);
+        ScheduleCompactFit();
     }
 
     private void ResizeBottom_DragDelta(object sender, DragDeltaEventArgs e)
     {
-        if (_settings.LockPosition) return;
-        Height = Math.Max(160, Height + e.VerticalChange);
+        if (_settings.LockPosition || _settings.IsCompactMode) return;
+        Height = Math.Max(220, Height + e.VerticalChange);
     }
 
     private void ResizeCorner_DragDelta(object sender, DragDeltaEventArgs e)
     {
-        if (_settings.LockPosition) return;
+        if (_settings.LockPosition || _settings.IsCompactMode) return;
         Width = Math.Max(MinWidth, Width + e.HorizontalChange);
-        Height = Math.Max(160, Height + e.VerticalChange);
+        Height = Math.Max(220, Height + e.VerticalChange);
     }
 
     // Persistence helpers

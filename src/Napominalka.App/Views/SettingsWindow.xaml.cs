@@ -179,6 +179,22 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void PickAccentColor_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new Forms.ColorDialog { FullOpen = true };
+        var current = ThemeManager.ParseHexColor(_settings.AccentColorHex, MediaColor.FromRgb(0x00, 0x78, 0xD4));
+        dlg.Color = System.Drawing.Color.FromArgb(current.R, current.G, current.B);
+        if (dlg.ShowDialog() == Forms.DialogResult.OK)
+        {
+            var hex = $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}";
+            _settings.AccentColorHex = hex;
+            AccentHexBox.Text = hex;
+            UpdateAccentPreview();
+            BuildAccentSwatches();
+            NotifyChanged();
+        }
+    }
+
     private void Opacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_loading) return;

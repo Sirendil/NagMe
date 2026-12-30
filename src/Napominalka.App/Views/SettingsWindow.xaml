@@ -91,7 +91,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Border x:Name="AccentPreviewBox" Width="26" Height="26" CornerRadius="6" Margin="0,0,8,0" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" />
                                     <TextBox x:Name="AccentHexBox" Style="{StaticResource ModernTextBoxStyle}" Width="105" Padding="8,4" TextChanged="AccentHex_Changed" />
-                                    <TextBlock Text="HEX-код (например, #0078D4)" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Палитра..." Padding="10,4" Margin="8,0,0,0" Click="PickAccentColor_Click" />
                                 </StackPanel>
                             </StackPanel>
 

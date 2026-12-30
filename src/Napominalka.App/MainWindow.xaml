@@ -212,8 +212,8 @@
                         </Grid>
 
                         <!-- Task Tree List -->
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <StackPanel>
+                        <ScrollViewer x:Name="TodayScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="TodayTasksPanel">
                                 <ItemsControl x:Name="TodayTasksList"
                                               AllowDrop="True"
                                               DragOver="TaskList_DragOver"

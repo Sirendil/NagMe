@@ -19,6 +19,7 @@ public partial class App : System.Windows.Application
     private SoundPlayerService? _soundPlayer;
     private TrayIconService? _trayService;
     private MainWindow? _mainWindow;
+    private bool _cleanedUp;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -142,6 +143,10 @@ public partial class App : System.Windows.Application
 
     private void Cleanup()
     {
+        if (_cleanedUp)
+            return;
+        _cleanedUp = true;
+
         _waitHandle?.Unregister(null);
         _activateEvent?.Dispose();
         _trayService?.Dispose();
