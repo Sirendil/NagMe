@@ -3,6 +3,7 @@ namespace Napominalka.Core.Models;
 public sealed class AppSettings
 {
     private double _backgroundOpacity = 0.88;
+    private double _ghostIdleOpacity = 0.14;
     private double _soundVolume = 0.75;
     private int _dayStartHour;
     private int _maxVisibleTasks = 10;
@@ -36,6 +37,14 @@ public sealed class AppSettings
     }
 
     public bool DisableTransparency { get; set; }
+
+    public bool GhostHoverMode { get; set; }
+
+    public double GhostIdleOpacity
+    {
+        get => _ghostIdleOpacity;
+        set => _ghostIdleOpacity = Math.Clamp(value, 0.05, 0.60);
+    }
 
     public bool EnableGlassBlur { get; set; }
 
@@ -91,6 +100,8 @@ public sealed class AppSettings
             AccentColorHex = AccentColorHex,
             BackgroundOpacity = BackgroundOpacity,
             DisableTransparency = DisableTransparency,
+            GhostHoverMode = GhostHoverMode,
+            GhostIdleOpacity = GhostIdleOpacity,
             EnableGlassBlur = EnableGlassBlur,
             MaxVisibleTasks = MaxVisibleTasks,
             DayStartHour = DayStartHour,

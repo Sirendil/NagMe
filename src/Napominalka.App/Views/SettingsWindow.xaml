@@ -107,6 +107,21 @@
                                       Content="Отключить прозрачность (непрозрачный фон)"
                                       Checked="DisableTransparency_Changed"
                                       Unchecked="DisableTransparency_Changed" />
+
+                            <CheckBox x:Name="GhostHoverCheck"
+                                      Style="{StaticResource ModernCheckBoxStyle}"
+                                      Content="Почти полная прозрачность (проявлять при наведении)"
+                                      Margin="0,10,0,6"
+                                      Checked="GhostHover_Changed"
+                                      Unchecked="GhostHover_Changed" />
+
+                            <StackPanel x:Name="GhostOpacityPanel" Visibility="Collapsed">
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="Видимость без наведения" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="GhostOpacityValueText" Text="14%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Slider x:Name="GhostOpacitySlider" Minimum="0.05" Maximum="0.50" SmallChange="0.01" LargeChange="0.05" ValueChanged="GhostOpacity_Changed" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

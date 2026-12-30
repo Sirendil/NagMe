@@ -15,6 +15,7 @@ public sealed class TrayIconService : IDisposable
     private readonly Forms.NotifyIcon _notifyIcon;
     private readonly Forms.ToolStripMenuItem _showHideItem;
     private readonly Forms.ToolStripMenuItem _compactItem;
+    private readonly Forms.ToolStripMenuItem _ghostModeItem;
     private readonly Forms.ToolStripMenuItem _desktopModeItem;
     private readonly Forms.ToolStripMenuItem _floatingModeItem;
     private readonly Forms.ToolStripMenuItem _topmostItem;
@@ -30,6 +31,7 @@ public sealed class TrayIconService : IDisposable
     public event Action? ShowOrFocusRequested;
     public event Action? ToggleVisibilityRequested;
     public event Action? ToggleCompactRequested;
+    public event Action? ToggleGhostModeRequested;
     public event Action<WidgetWindowMode>? WindowModeRequested;
     public event Action? ToggleTopmostRequested;
     public event Action? ToggleLockPositionRequested;
@@ -46,6 +48,9 @@ public sealed class TrayIconService : IDisposable
 
         _compactItem = new Forms.ToolStripMenuItem("Компактный режим");
         _compactItem.Click += (_, _) => ToggleCompactRequested?.Invoke();
+
+        _ghostModeItem = new Forms.ToolStripMenuItem("Почти прозрачный (при наведении)");
+        _ghostModeItem.Click += (_, _) => ToggleGhostModeRequested?.Invoke();
 
         var modeMenu = new Forms.ToolStripMenuItem("Режим окна");
         _desktopModeItem = new Forms.ToolStripMenuItem("На рабочем столе");
@@ -88,6 +93,7 @@ public sealed class TrayIconService : IDisposable
         {
             _showHideItem,
             _compactItem,
+            _ghostModeItem,
             new Forms.ToolStripSeparator(),
             modeMenu,
             _topmostItem,
@@ -127,6 +133,7 @@ public sealed class TrayIconService : IDisposable
     public void UpdateState(AppSettings settings, bool isQuietActive)
     {
         _compactItem.Checked = settings.IsCompactMode;
+        _ghostModeItem.Checked = settings.GhostHoverMode;
         _desktopModeItem.Checked = settings.WindowMode == WidgetWindowMode.DesktopPinned;
         _floatingModeItem.Checked = settings.WindowMode == WidgetWindowMode.Floating;
         _topmostItem.Checked = settings.AlwaysOnTop;

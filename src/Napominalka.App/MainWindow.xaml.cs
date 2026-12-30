@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Napominalka.App.Interop;
 using Napominalka.App.Services;
@@ -29,7 +30,9 @@ public partial class MainWindow : Window
     private AppSettings _settings;
     private AppDataStore _data;
     private readonly DispatcherTimer _tickTimer;
+    private readonly DispatcherTimer _ghostLeaveTimer;
     private readonly List<AlarmPopupWindow> _activePopups = new();
+    private bool _isContextMenuOpen;
 
     private static readonly (string Name, string? Hex)[] QuickColorOptions =
     {
@@ -88,6 +91,16 @@ public partial class MainWindow : Window
         };
         _tickTimer.Tick += (_, _) => OnHeartbeat();
 
+        _ghostLeaveTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(220)
+        };
+        _ghostLeaveTimer.Tick += (_, _) =>
+        {
+            _ghostLeaveTimer.Stop();
+            UpdateGhostOpacity();
+        };
+
         WireTrayEvents();
 
         SourceInitialized += OnSourceInitialized;
@@ -96,6 +109,29 @@ public partial class MainWindow : Window
         LocationChanged += (_, _) => PersistWindowGeometry();
         SizeChanged += (_, _) => PersistWindowGeometry();
         TodayTasksPanel.SizeChanged += (_, _) => ScheduleAutoFitHeight();
+        MouseEnter += (_, _) =>
+        {
+            _ghostLeaveTimer.Stop();
+            UpdateGhostOpacity();
+        };
+        MouseLeave += (_, _) =>
+        {
+            if (_settings.GhostHoverMode)
+            {
+                _ghostLeaveTimer.Stop();
+                _ghostLeaveTimer.Start();
+            }
+        };
+        IsKeyboardFocusWithinChanged += (_, _) => UpdateGhostOpacity();
+        QuickColorPopup.Opened += (_, _) => UpdateGhostOpacity();
+        QuickColorPopup.Closed += (_, _) =>
+        {
+            if (_settings.GhostHoverMode)
+            {
+                _ghostLeaveTimer.Stop();
+                _ghostLeaveTimer.Start();
+            }
+        };
 
         RefreshAllViews();
         UpdateHeaderControls();
@@ -136,6 +172,7 @@ public partial class MainWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyCompactState(updateHeight: true);
+        UpdateGhostOpacity(immediate: true);
 
         if (!_isSmokeTest)
         {
@@ -154,6 +191,7 @@ public partial class MainWindow : Window
         }
 
         _tickTimer.Stop();
+        _ghostLeaveTimer.Stop();
         GlobalHotkeyHelper.Unregister(this);
         _themeManager.ThemeChanged -= OnSystemThemeChanged;
 
@@ -169,6 +207,7 @@ public partial class MainWindow : Window
         _exiting = true;
         try { SaveAll(); } catch { /* Ensure exit is never blocked by save error */ }
         _tickTimer.Stop();
+        _ghostLeaveTimer.Stop();
         try { GlobalHotkeyHelper.Unregister(this); } catch { }
         foreach (var popup in _activePopups.ToList())
         {
@@ -197,6 +236,7 @@ public partial class MainWindow : Window
             else SummonWidget();
         };
         _trayService.ToggleCompactRequested += () => ToggleCompactMode();
+        _trayService.ToggleGhostModeRequested += () => ToggleGhostMode();
         _trayService.WindowModeRequested += SetWindowMode;
         _trayService.ToggleTopmostRequested += () =>
         {
@@ -214,6 +254,7 @@ public partial class MainWindow : Window
             Show();
 
         Activate();
+        UpdateGhostOpacity();
     }
 
     private void RestoreWindowGeometry()
@@ -673,7 +714,7 @@ public partial class MainWindow : Window
         else
         {
             double sum = 0;
-            double itemWidth = Math.Max(100, availableWidth - 6);
+            double itemWidth = Math.Max(100, availableWidth - 16);
             for (int i = 0; i < showCount; i++)
             {
                 if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement container)
@@ -716,6 +757,9 @@ public partial class MainWindow : Window
         TodayScrollViewer.VerticalScrollBarVisibility = needsScroll
             ? ScrollBarVisibility.Auto
             : ScrollBarVisibility.Hidden;
+        TodayTasksPanel.Margin = needsScroll
+            ? new Thickness(0, 0, 8, 0)
+            : new Thickness(0);
 
         UpdateVisibleCountControls();
 
@@ -833,6 +877,47 @@ public partial class MainWindow : Window
         }
 
         UpdateHeaderControls();
+        UpdateGhostOpacity();
+    }
+
+    private void ToggleGhostMode()
+    {
+        _settings.GhostHoverMode = !_settings.GhostHoverMode;
+        UpdateHeaderControls();
+        UpdateGhostOpacity();
+        SaveSettings();
+    }
+
+    private void UpdateGhostOpacity(bool immediate = false)
+    {
+        bool keepVisible = !_settings.GhostHoverMode ||
+                           IsMouseOver ||
+                           IsKeyboardFocusWithin ||
+                           QuickColorPopup.IsOpen ||
+                           _isContextMenuOpen;
+
+        double target = keepVisible ? 1.0 : Math.Clamp(_settings.GhostIdleOpacity, 0.05, 0.60);
+
+        if (immediate || _isSmokeTest)
+        {
+            RootBorder.BeginAnimation(UIElement.OpacityProperty, null);
+            RootBorder.Opacity = target;
+            return;
+        }
+
+        if (Math.Abs(RootBorder.Opacity - target) < 0.005)
+            return;
+
+        var anim = new DoubleAnimation
+        {
+            To = target,
+            Duration = TimeSpan.FromMilliseconds(target > RootBorder.Opacity ? 150 : 260),
+            EasingFunction = new CubicEase
+            {
+                EasingMode = target > RootBorder.Opacity ? EasingMode.EaseOut : EasingMode.EaseInOut
+            }
+        };
+        RootBorder.BeginAnimation(UIElement.OpacityProperty, anim);
     }
 
     private void SetWindowMode(WidgetWindowMode mode)
@@ -911,6 +996,16 @@ public partial class MainWindow : Window
         menu.Items.Add(MakeQuietMenuItem("На 1 час", 60));
         menu.Items.Add(MakeQuietMenuItem("На 2 часа", 120));
         menu.Items.Add(MakeQuietMenuItem("До отключения", -1));
+        menu.Opened += (_, _) => { _isContextMenuOpen = true; UpdateGhostOpacity(); };
+        menu.Closed += (_, _) =>
+        {
+            _isContextMenuOpen = false;
+            if (_settings.GhostHoverMode)
+            {
+                _ghostLeaveTimer.Stop();
+                _ghostLeaveTimer.Start();
+            }
+        };
         menu.PlacementTarget = QuietBtn;
         menu.IsOpen = true;
     }
@@ -1385,6 +1480,11 @@ public partial class MainWindow : Window
         if (sender is not ContextMenu menu || menu.PlacementTarget is not FrameworkElement fe || fe.Tag is not TaskRowViewModel vm)
             return;
 
+        _isContextMenuOpen = true;
+        UpdateGhostOpacity();
+        menu.Closed -= TaskContextMenu_Closed;
+        menu.Closed += TaskContextMenu_Closed;
+
         foreach (var obj in menu.Items)
         {
             if (obj is not MenuItem item || item.Tag is not string tag)
@@ -1425,6 +1525,16 @@ public partial class MainWindow : Window
                 "Tomorrow" => vm.IsRoot,
                 _ => true
             };
+        }
+    }
+
+    private void TaskContextMenu_Closed(object? sender, RoutedEventArgs e)
+    {
+        _isContextMenuOpen = false;
+        if (_settings.GhostHoverMode)
+        {
+            _ghostLeaveTimer.Stop();
+            _ghostLeaveTimer.Start();
         }
     }
 

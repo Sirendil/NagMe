@@ -321,12 +321,18 @@ Test("Storage saves/reloads atomically, migrates directory, and round-trips back
                 new RecurrenceRule { Title = "Ежемесячный отчёт", Pattern = RecurrencePattern.Monthly, DayOfMonth = 15 }
             }
         };
-        var settings = new AppSettings { BackgroundOpacity = 0.65, DisableTransparency = true, MaxVisibleTasks = 150, DayStartHour = 4, AccentColorHex = "#E74856" };
+        var settings = new AppSettings { BackgroundOpacity = 0.65, DisableTransparency = true, GhostHoverMode = true, GhostIdleOpacity = 0.01, MaxVisibleTasks = 150, DayStartHour = 4, AccentColorHex = "#E74856" };
+        Assert(Math.Abs(settings.GhostIdleOpacity - 0.05) < 0.001, "GhostIdleOpacity must clamp <0.05 to 0.05");
+        settings.GhostIdleOpacity = 0.90;
+        Assert(Math.Abs(settings.GhostIdleOpacity - 0.60) < 0.001, "GhostIdleOpacity must clamp >0.60 to 0.60");
+        settings.GhostIdleOpacity = 0.12;
         Assert(settings.MaxVisibleTasks == 99, "MaxVisibleTasks must clamp >99 to 99");
         settings.MaxVisibleTasks = 0;
         Assert(settings.MaxVisibleTasks == 1, "MaxVisibleTasks must clamp <1 to 1");
         settings.MaxVisibleTasks = 12;
         Assert(settings.Clone().DisableTransparency, "DisableTransparency must clone");
+        Assert(settings.Clone().GhostHoverMode, "GhostHoverMode must clone");
+        Assert(Math.Abs(settings.Clone().GhostIdleOpacity - 0.12) < 0.001, "GhostIdleOpacity must clone");
         Assert(settings.Clone().MaxVisibleTasks == 12, "MaxVisibleTasks must clone");
 
         storage.SaveData(data);
@@ -338,6 +344,8 @@ Test("Storage saves/reloads atomically, migrates directory, and round-trips back
         Assert(loadedData.RecurrenceRules.Count == 1, "Recurrence rule persisted");
         Assert(Math.Abs(loadedSettings.BackgroundOpacity - 0.65) < 0.001, "Opacity persisted");
         Assert(loadedSettings.DisableTransparency, "DisableTransparency persisted");
+        Assert(loadedSettings.GhostHoverMode, "GhostHoverMode persisted");
+        Assert(Math.Abs(loadedSettings.GhostIdleOpacity - 0.12) < 0.001, "GhostIdleOpacity persisted");
         Assert(loadedSettings.MaxVisibleTasks == 12, "MaxVisibleTasks persisted");
         Assert(loadedSettings.DayStartHour == 4, "DayStartHour persisted");
 

@@ -64,6 +64,10 @@ public partial class SettingsWindow : Window
 
         OpacitySlider.Value = _settings.BackgroundOpacity;
         DisableTransparencyCheck.IsChecked = _settings.DisableTransparency;
+        GhostHoverCheck.IsChecked = _settings.GhostHoverMode;
+        GhostOpacitySlider.Value = Math.Clamp(_settings.GhostIdleOpacity, 0.05, 0.50);
+        GhostOpacityValueText.Text = $"{Math.Round(_settings.GhostIdleOpacity * 100)}%";
+        GhostOpacityPanel.Visibility = _settings.GhostHoverMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateTransparencyUiState();
 
         ModeDesktopRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
@@ -208,6 +212,22 @@ public partial class SettingsWindow : Window
         if (_loading) return;
         _settings.DisableTransparency = DisableTransparencyCheck.IsChecked == true;
         UpdateTransparencyUiState();
+        NotifyChanged();
+    }
+
+    private void GhostHover_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _settings.GhostHoverMode = GhostHoverCheck.IsChecked == true;
+        GhostOpacityPanel.Visibility = _settings.GhostHoverMode ? Visibility.Visible : Visibility.Collapsed;
+        NotifyChanged();
+    }
+
+    private void GhostOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _settings.GhostIdleOpacity = GhostOpacitySlider.Value;
+        GhostOpacityValueText.Text = $"{Math.Round(_settings.GhostIdleOpacity * 100)}%";
         NotifyChanged();
     }
 
