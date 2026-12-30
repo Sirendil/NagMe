@@ -596,20 +596,27 @@ public partial class MainWindow : Window
             QuickColorPopup.IsOpen = false;
         }
 
+        GhostBtn.Content = _settings.GhostHoverMode ? "\uED1A" : "\uE890";
+        GhostBtn.Foreground = (System.Windows.Media.Brush)FindResource(_settings.GhostHoverMode ? "AccentBrush" : "TextSecondaryBrush");
+        GhostBtn.ToolTip = _settings.GhostHoverMode
+            ? "Почти прозрачный режим включён (нажмите, чтобы выключить)"
+            : "Включить почти прозрачный режим (проявлять при наведении)";
+
         CompactBtn.Content = compact ? "\uE922" : "\uE921";
         CompactBtn.ToolTip = compact ? "Обычный режим" : "Компактный режим (только дела)";
 
-        // Keep all 6 top toolbar icons visible in both normal and compact modes
+        // Keep all 7 top toolbar icons visible in both normal and compact modes
         QuietBtn.Visibility = Visibility.Visible;
         ModeBtn.Visibility = Visibility.Visible;
         PinTopBtn.Visibility = Visibility.Visible;
         LockBtn.Visibility = Visibility.Visible;
+        GhostBtn.Visibility = Visibility.Visible;
         CompactBtn.Visibility = Visibility.Visible;
         SettingsBtn.Visibility = Visibility.Visible;
 
         double btnSize = compact ? 24 : 28;
         double btnFont = compact ? 11.5 : 13;
-        foreach (var b in new[] { QuietBtn, ModeBtn, PinTopBtn, LockBtn, CompactBtn, SettingsBtn })
+        foreach (var b in new[] { QuietBtn, ModeBtn, PinTopBtn, LockBtn, GhostBtn, CompactBtn, SettingsBtn })
         {
             b.Width = btnSize;
             b.Height = btnSize;
@@ -1053,6 +1060,8 @@ public partial class MainWindow : Window
     private void PinTopBtn_Click(object sender, RoutedEventArgs e) => ToggleAlwaysOnTop();
 
     private void LockBtn_Click(object sender, RoutedEventArgs e) => ToggleLockPosition();
+
+    private void GhostBtn_Click(object sender, RoutedEventArgs e) => ToggleGhostMode();
 
     private void CompactBtn_Click(object sender, RoutedEventArgs e) => ToggleCompactMode();
 

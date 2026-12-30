@@ -88,6 +88,12 @@
                                     Content="&#xE785;"
                                     ToolTip="Закрепить позицию"
                                     Click="LockBtn_Click" />
+                            <!-- Ghost Hover Transparency toggle -->
+                            <Button x:Name="GhostBtn"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Content="&#xE890;"
+                                    ToolTip="Почти прозрачный режим (проявлять при наведении)"
+                                    Click="GhostBtn_Click" />
                             <!-- Compact Mode toggle -->
                             <Button x:Name="CompactBtn"
                                     Style="{StaticResource IconButtonStyle}"
