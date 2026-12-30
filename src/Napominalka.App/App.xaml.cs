@@ -102,10 +102,21 @@ public partial class App : System.Windows.Application
 
             if (isSmokeTest)
             {
-                // Verify XAML, bindings, and layout instantiate cleanly, then exit
+                // Verify XAML, bindings, styles, and dialogs instantiate cleanly, then exit
                 _mainWindow.Measure(new System.Windows.Size(380, 620));
                 _mainWindow.Arrange(new Rect(0, 0, 380, 620));
                 _mainWindow.UpdateLayout();
+
+                var settingsWin = new Views.SettingsWindow(settings, storage, _soundPlayer, () => { }, _ => { });
+                settingsWin.ApplyTemplate();
+                settingsWin.Measure(new System.Windows.Size(490, 640));
+                settingsWin.Close();
+
+                var editorWin = new Views.TaskEditorWindow(DateOnly.FromDateTime(DateTime.Now));
+                editorWin.ApplyTemplate();
+                editorWin.Measure(new System.Windows.Size(440, 600));
+                editorWin.Close();
+
                 _mainWindow.PrepareExit();
                 Cleanup();
                 TryDeleteDir(smokeTempDir);

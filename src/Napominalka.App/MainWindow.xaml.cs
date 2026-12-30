@@ -44,6 +44,11 @@ public partial class MainWindow : Window
         ("Розовый", "#E3008C")
     };
 
+    private static readonly string[] InlineQuickColors =
+    {
+        "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#0078D4", "#8764B8"
+    };
+
     private double _expandedHeight = 620;
     private System.Windows.Point _dragStartPoint;
     private TaskRowViewModel? _dragSourceVm;
@@ -90,6 +95,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         LocationChanged += (_, _) => PersistWindowGeometry();
         SizeChanged += (_, _) => PersistWindowGeometry();
+        TodayTasksPanel.SizeChanged += (_, _) => ScheduleAutoFitHeight();
 
         RefreshAllViews();
         UpdateHeaderControls();
@@ -99,7 +105,7 @@ public partial class MainWindow : Window
     {
         DesktopWindowHelper.ApplyToolWindowAndRoundedCorners(this);
         DesktopWindowHelper.ApplyWindowMode(this, _settings.WindowMode, _settings.AlwaysOnTop);
-        DesktopWindowHelper.ApplyBlurBehind(this, _settings.EnableGlassBlur, _themeManager.IsCurrentThemeDark);
+        DesktopWindowHelper.ApplyBlurBehind(this, false, _themeManager.IsCurrentThemeDark);
 
         _hwndSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         _hwndSource?.AddHook(WndProc);
@@ -179,7 +185,7 @@ public partial class MainWindow : Window
     private void OnSystemThemeChanged()
     {
         _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
-        DesktopWindowHelper.ApplyBlurBehind(this, _settings.EnableGlassBlur, _themeManager.IsCurrentThemeDark);
+        DesktopWindowHelper.ApplyBlurBehind(this, false, _themeManager.IsCurrentThemeDark);
     }
 
     private void WireTrayEvents()
@@ -238,7 +244,7 @@ public partial class MainWindow : Window
         _settings.WindowLeft = Left;
         _settings.WindowTop = Top;
         _settings.WindowWidth = Width;
-        if (!_settings.IsCompactMode)
+        if (!_settings.IsCompactMode && TabToday.IsChecked != true)
         {
             _expandedHeight = Height;
             _settings.WindowHeight = Height;
@@ -462,7 +468,7 @@ public partial class MainWindow : Window
         ArchiveList.ItemsSource = archiveVms;
         ArchiveEmptyText.Visibility = archiveVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        ScheduleCompactFit();
+        ScheduleAutoFitHeight();
     }
 
     private static void FlattenTask(
@@ -550,10 +556,11 @@ public partial class MainWindow : Window
         DateTitleText.FontSize = compact ? 12.5 : 14.5;
         HeaderBar.Padding = compact ? new Thickness(10, 6, 6, 4) : new Thickness(14, 10, 8, 10);
 
+        bool isTodayActive = TabToday.IsChecked == true;
         bool canResize = !_settings.LockPosition;
         ResizeRight.IsEnabled = canResize;
-        ResizeBottom.IsEnabled = canResize && !compact;
-        ResizeCorner.IsEnabled = canResize && !compact;
+        ResizeBottom.IsEnabled = canResize && !compact && !isTodayActive;
+        ResizeCorner.IsEnabled = canResize && !compact && !isTodayActive;
 
         _trayService.UpdateState(_settings, quietActive);
     }
@@ -564,12 +571,12 @@ public partial class MainWindow : Window
         BodyPanel.Visibility = Visibility.Visible;
         NavTabsBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         QuickAddBar.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        TodayView.Margin = compact ? new Thickness(8, 2, 8, 8) : new Thickness(12, 0, 12, 12);
-        TodayEmptyText.Margin = compact ? new Thickness(0, 10, 0, 10) : new Thickness(0, 36, 0, 0);
+        TodayView.Margin = compact ? new Thickness(8, 2, 8, 6) : new Thickness(12, 0, 12, 8);
+        TodayEmptyText.Margin = compact ? new Thickness(0, 10, 0, 10) : new Thickness(0, 22, 0, 14);
 
         if (compact)
         {
-            if (updateHeight && Height >= 220)
+            if (updateHeight && Height >= 220 && TabToday.IsChecked != true)
             {
                 _expandedHeight = Height;
                 _settings.WindowHeight = Height;
@@ -580,52 +587,79 @@ public partial class MainWindow : Window
             ScheduleView.Visibility = Visibility.Collapsed;
             DeferredView.Visibility = Visibility.Collapsed;
             ArchiveView.Visibility = Visibility.Collapsed;
-            UpdateHeaderControls();
-            ScheduleCompactFit();
         }
-        else
+
+        UpdateHeaderControls();
+        if (TabToday.IsChecked == true)
+        {
+            ScheduleAutoFitHeight();
+        }
+        else if (updateHeight)
         {
             MinHeight = 220;
-            if (updateHeight)
-            {
-                Height = Math.Clamp(_expandedHeight, 260, SystemParameters.WorkArea.Height);
-            }
-            UpdateHeaderControls();
+            Height = Math.Clamp(_expandedHeight, 320, SystemParameters.WorkArea.Height);
         }
     }
 
-    private void ScheduleCompactFit()
+    private void ScheduleAutoFitHeight()
     {
-        if (!_settings.IsCompactMode)
+        if (!IsLoaded || TabToday.IsChecked != true)
             return;
 
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FitCompactHeight));
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FitHeightToContent));
     }
 
-    private void FitCompactHeight()
+    private void FitHeightToContent()
     {
-        if (!_settings.IsCompactMode || !IsLoaded)
+        if (!IsLoaded || TabToday.IsChecked != true)
             return;
 
         HeaderBar.UpdateLayout();
+        QuietBanner.UpdateLayout();
+        NavTabsBorder.UpdateLayout();
+        QuickAddBar.UpdateLayout();
         TodayTasksPanel.UpdateLayout();
 
-        double availableWidth = Math.Max(120, Width - 20);
+        double horizontalPad = TodayView.Margin.Left + TodayView.Margin.Right + 2;
+        double availableWidth = Math.Max(120, Width - horizontalPad);
         TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
-        double headerH = HeaderBar.ActualHeight > 0 ? HeaderBar.ActualHeight : HeaderBar.DesiredSize.Height;
-        double contentH = TodayTasksPanel.DesiredSize.Height;
 
-        double targetHeight = Math.Ceiling(headerH + contentH + 14);
-        double maxHeight = Math.Max(180, SystemParameters.WorkArea.Height - 32);
+        double chromeH = HeaderBar.ActualHeight > 0 ? HeaderBar.ActualHeight : HeaderBar.DesiredSize.Height;
+
+        if (QuietBanner.Visibility == Visibility.Visible)
+        {
+            chromeH += (QuietBanner.ActualHeight > 0 ? QuietBanner.ActualHeight : QuietBanner.DesiredSize.Height)
+                       + QuietBanner.Margin.Top + QuietBanner.Margin.Bottom;
+        }
+        if (NavTabsBorder.Visibility == Visibility.Visible)
+        {
+            chromeH += (NavTabsBorder.ActualHeight > 0 ? NavTabsBorder.ActualHeight : NavTabsBorder.DesiredSize.Height)
+                       + NavTabsBorder.Margin.Top + NavTabsBorder.Margin.Bottom;
+        }
+        if (QuickAddBar.Visibility == Visibility.Visible)
+        {
+            chromeH += (QuickAddBar.ActualHeight > 0 ? QuickAddBar.ActualHeight : QuickAddBar.DesiredSize.Height)
+                       + QuickAddBar.Margin.Top + QuickAddBar.Margin.Bottom;
+        }
+
+        double contentH = TodayTasksPanel.DesiredSize.Height;
+        // RowCard has Margin(0,0,0,5) so subtract 5px trailing gap for a crisp hug to the last task
+        double trailingTrim = TodayTasksList.Items.Count > 0 ? 5 : 0;
+        double targetHeight = Math.Ceiling(chromeH + Math.Max(0, contentH - trailingTrim) + TodayView.Margin.Top + TodayView.Margin.Bottom + 4);
+        double maxHeight = Math.Max(220, SystemParameters.WorkArea.Height - 32);
 
         MinHeight = 68;
-        Height = Math.Clamp(targetHeight, 72, maxHeight);
+        double clamped = Math.Clamp(targetHeight, 68, maxHeight);
+        if (Math.Abs(Height - clamped) > 0.5)
+        {
+            Height = clamped;
+        }
     }
 
     private void ApplyWindowBehavior()
     {
         DesktopWindowHelper.ApplyWindowMode(this, _settings.WindowMode, _settings.AlwaysOnTop);
-        DesktopWindowHelper.ApplyBlurBehind(this, _settings.EnableGlassBlur, _themeManager.IsCurrentThemeDark);
+        DesktopWindowHelper.ApplyBlurBehind(this, false, _themeManager.IsCurrentThemeDark);
 
         if (!_isSmokeTest)
         {
@@ -784,10 +818,22 @@ public partial class MainWindow : Window
         if (TodayView == null || ScheduleView == null || DeferredView == null || ArchiveView == null)
             return;
 
-        TodayView.Visibility = TabToday.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        bool isToday = TabToday.IsChecked == true;
+        TodayView.Visibility = isToday ? Visibility.Visible : Visibility.Collapsed;
         ScheduleView.Visibility = TabSchedule.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         DeferredView.Visibility = TabDeferred.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ArchiveView.Visibility = TabArchive.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        UpdateHeaderControls();
+        if (isToday)
+        {
+            ScheduleAutoFitHeight();
+        }
+        else if (IsLoaded)
+        {
+            MinHeight = 220;
+            Height = Math.Clamp(_expandedHeight, 360, SystemParameters.WorkArea.Height - 32);
+        }
     }
 
     // Quick Add
@@ -948,6 +994,93 @@ public partial class MainWindow : Window
                 RefreshAllViews();
             }
         }
+    }
+
+    private void QuickColorBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not Guid id)
+            return;
+
+        var task = TaskTreeService.FindById(_data.Tasks, id);
+        if (task == null)
+            return;
+
+        QuickColorPopupPanel.Children.Clear();
+        foreach (var hex in InlineQuickColors)
+        {
+            var c = ThemeManager.ParseHexColor(hex, Colors.Gray);
+            var isSelected = string.Equals(task.ColorTag, hex, StringComparison.OrdinalIgnoreCase);
+            var dotBtn = new System.Windows.Controls.Button
+            {
+                Width = 22,
+                Height = 22,
+                Margin = new Thickness(2, 0, 2, 0),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = hex
+            };
+            var dot = new Border
+            {
+                Width = 18,
+                Height = 18,
+                CornerRadius = new CornerRadius(9),
+                Background = new SolidColorBrush(c),
+                BorderThickness = new Thickness(isSelected ? 2.2 : 1),
+                BorderBrush = isSelected
+                    ? (System.Windows.Media.Brush)FindResource("TextPrimaryBrush")
+                    : (System.Windows.Media.Brush)FindResource("BorderSubtleBrush")
+            };
+            var tpl = new ControlTemplate(typeof(System.Windows.Controls.Button));
+            tpl.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
+            dotBtn.Template = tpl;
+            dotBtn.Content = dot;
+            var captured = hex;
+            dotBtn.Click += (_, _) =>
+            {
+                ApplyTaskColor(task, captured);
+                QuickColorPopup.IsOpen = false;
+            };
+            QuickColorPopupPanel.Children.Add(dotBtn);
+        }
+
+        // Clear color circle
+        var clearBtn = new System.Windows.Controls.Button
+        {
+            Width = 22,
+            Height = 22,
+            Margin = new Thickness(4, 0, 0, 0),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = "Сбросить цвет"
+        };
+        var clearDot = new Border
+        {
+            Width = 18,
+            Height = 18,
+            CornerRadius = new CornerRadius(9),
+            Background = System.Windows.Media.Brushes.Transparent,
+            BorderThickness = new Thickness(1),
+            BorderBrush = (System.Windows.Media.Brush)FindResource("BorderStrongBrush"),
+            Child = new TextBlock
+            {
+                Text = "×",
+                FontSize = 11,
+                Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+        var clearTpl = new ControlTemplate(typeof(System.Windows.Controls.Button));
+        clearTpl.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
+        clearBtn.Template = clearTpl;
+        clearBtn.Content = clearDot;
+        clearBtn.Click += (_, _) =>
+        {
+            ApplyTaskColor(task, null);
+            QuickColorPopup.IsOpen = false;
+        };
+        QuickColorPopupPanel.Children.Add(clearBtn);
+
+        QuickColorPopup.PlacementTarget = btn;
+        QuickColorPopup.IsOpen = true;
     }
 
     private void AddSubtask_Click(object sender, RoutedEventArgs e)
@@ -1357,18 +1490,18 @@ public partial class MainWindow : Window
     {
         if (_settings.LockPosition) return;
         Width = Math.Max(MinWidth, Width + e.HorizontalChange);
-        ScheduleCompactFit();
+        ScheduleAutoFitHeight();
     }
 
     private void ResizeBottom_DragDelta(object sender, DragDeltaEventArgs e)
     {
-        if (_settings.LockPosition || _settings.IsCompactMode) return;
+        if (_settings.LockPosition || _settings.IsCompactMode || TabToday.IsChecked == true) return;
         Height = Math.Max(220, Height + e.VerticalChange);
     }
 
     private void ResizeCorner_DragDelta(object sender, DragDeltaEventArgs e)
     {
-        if (_settings.LockPosition || _settings.IsCompactMode) return;
+        if (_settings.LockPosition || _settings.IsCompactMode || TabToday.IsChecked == true) return;
         Width = Math.Max(MinWidth, Width + e.HorizontalChange);
         Height = Math.Max(220, Height + e.VerticalChange);
     }

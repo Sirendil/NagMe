@@ -63,8 +63,8 @@ public partial class SettingsWindow : Window
         UpdateAccentPreview();
 
         OpacitySlider.Value = _settings.BackgroundOpacity;
-        OpacityValueText.Text = $"{Math.Round(_settings.BackgroundOpacity * 100)}%";
-        BlurCheck.IsChecked = _settings.EnableGlassBlur;
+        DisableTransparencyCheck.IsChecked = _settings.DisableTransparency;
+        UpdateTransparencyUiState();
 
         ModeDesktopRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
         ModeFloatingRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.Floating;
@@ -199,15 +199,26 @@ public partial class SettingsWindow : Window
     {
         if (_loading) return;
         _settings.BackgroundOpacity = OpacitySlider.Value;
-        OpacityValueText.Text = $"{Math.Round(_settings.BackgroundOpacity * 100)}%";
+        UpdateTransparencyUiState();
         NotifyChanged();
     }
 
-    private void Blur_Changed(object sender, RoutedEventArgs e)
+    private void DisableTransparency_Changed(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
-        _settings.EnableGlassBlur = BlurCheck.IsChecked == true;
+        _settings.DisableTransparency = DisableTransparencyCheck.IsChecked == true;
+        UpdateTransparencyUiState();
         NotifyChanged();
+    }
+
+    private void UpdateTransparencyUiState()
+    {
+        bool disabled = _settings.DisableTransparency;
+        OpacitySlider.IsEnabled = !disabled;
+        OpacitySlider.Opacity = disabled ? 0.45 : 1.0;
+        OpacityValueText.Text = disabled
+            ? "100% (откл.)"
+            : $"{Math.Round(_settings.BackgroundOpacity * 100)}%";
     }
 
     private void WindowMode_Changed(object sender, RoutedEventArgs e)

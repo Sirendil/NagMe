@@ -63,7 +63,8 @@ public sealed class ThemeManager : IDisposable
             : ParseHexColor(settings.AccentColorHex, MediaColor.FromRgb(0x00, 0x78, 0xD4));
         CurrentAccentColor = accent;
 
-        var (winAlpha, surfaceAlpha, cardAlpha, cardHoverAlpha) = ComputeAlphas(settings.BackgroundOpacity);
+        double effectiveOpacity = settings.DisableTransparency ? 1.0 : settings.BackgroundOpacity;
+        var (winAlpha, surfaceAlpha, cardAlpha, cardHoverAlpha) = ComputeAlphas(effectiveOpacity);
 
         if (isDark)
         {

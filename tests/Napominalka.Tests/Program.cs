@@ -321,7 +321,8 @@ Test("Storage saves/reloads atomically, migrates directory, and round-trips back
                 new RecurrenceRule { Title = "Ежемесячный отчёт", Pattern = RecurrencePattern.Monthly, DayOfMonth = 15 }
             }
         };
-        var settings = new AppSettings { BackgroundOpacity = 0.65, DayStartHour = 4, AccentColorHex = "#E74856" };
+        var settings = new AppSettings { BackgroundOpacity = 0.65, DisableTransparency = true, DayStartHour = 4, AccentColorHex = "#E74856" };
+        Assert(settings.Clone().DisableTransparency, "DisableTransparency must clone");
 
         storage.SaveData(data);
         storage.SaveSettings(settings);
@@ -331,6 +332,7 @@ Test("Storage saves/reloads atomically, migrates directory, and round-trips back
         Assert(loadedData.Tasks.Count == 1 && loadedData.Tasks[0].Subtasks.Count == 1, "Nested task persisted");
         Assert(loadedData.RecurrenceRules.Count == 1, "Recurrence rule persisted");
         Assert(Math.Abs(loadedSettings.BackgroundOpacity - 0.65) < 0.001, "Opacity persisted");
+        Assert(loadedSettings.DisableTransparency, "DisableTransparency persisted");
         Assert(loadedSettings.DayStartHour == 4, "DayStartHour persisted");
 
         // Directory migration

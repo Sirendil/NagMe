@@ -34,6 +34,8 @@ public sealed class AppSettings
         set => _backgroundOpacity = Math.Clamp(value, 0.25, 1.0);
     }
 
+    public bool DisableTransparency { get; set; }
+
     public bool EnableGlassBlur { get; set; }
 
     public int DayStartHour
@@ -81,6 +83,7 @@ public sealed class AppSettings
             UseSystemAccentColor = UseSystemAccentColor,
             AccentColorHex = AccentColorHex,
             BackgroundOpacity = BackgroundOpacity,
+            DisableTransparency = DisableTransparency,
             EnableGlassBlur = EnableGlassBlur,
             DayStartHour = DayStartHour,
             RecurringRolloverPolicy = RecurringRolloverPolicy,
