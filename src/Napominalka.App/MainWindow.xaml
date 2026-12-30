@@ -326,7 +326,6 @@
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
                                                     <!-- Tree lines & Expand button -->
@@ -367,13 +366,19 @@
                                                     </StackPanel>
 
                                                     <!-- Title & Metadata pills -->
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="★ "
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,4,0">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0"
+                                                                       Text="★ "
                                                                        Foreground="{DynamicResource WarningBrush}"
                                                                        FontSize="11.5"
                                                                        Visibility="{Binding IsPriority, Converter={StaticResource BoolToVis}}" />
-                                                            <TextBlock Text="{Binding Title}"
+                                                            <TextBlock Grid.Column="1"
+                                                                       Text="{Binding Title}"
                                                                        FontFamily="{StaticResource AppFont}"
                                                                        FontSize="12.8"
                                                                        TextWrapping="Wrap">
@@ -389,7 +394,7 @@
                                                                     </Style>
                                                                 </TextBlock.Style>
                                                             </TextBlock>
-                                                        </StackPanel>
+                                                        </Grid>
 
                                                         <!-- Inline badges -->
                                                         <WrapPanel Margin="0,3,0,0">
@@ -452,13 +457,19 @@
                                                         </WrapPanel>
                                                     </StackPanel>
 
-                                                    <!-- Hover action strip -->
-                                                    <StackPanel x:Name="HoverActions"
-                                                                Grid.Column="2"
-                                                                Orientation="Horizontal"
-                                                                VerticalAlignment="Center"
-                                                                Opacity="0"
-                                                                Margin="4,0,0,0">
+                                                    <!-- Hover action strip (floating overlay so idle rows use 100% width) -->
+                                                    <Border x:Name="HoverActions"
+                                                            Grid.ColumnSpan="2"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Center"
+                                                            Visibility="Collapsed"
+                                                            Background="{DynamicResource DialogBgBrush}"
+                                                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="7"
+                                                            Padding="2"
+                                                            Margin="0,0,1,0">
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Style="{StaticResource IconButtonStyle}"
                                                                 Width="22" Height="22"
                                                                 ToolTip="Выбрать цвет"
@@ -495,7 +506,8 @@
                                                                 ToolTip="Удалить"
                                                                 Tag="{Binding Item.Id}"
                                                                 Click="DeleteTask_Click" />
-                                                    </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
                                                     </Grid>
                                                 </Grid>
                                             </Border>
@@ -503,7 +515,7 @@
                                             <DataTemplate.Triggers>
                                                 <Trigger SourceName="RowCard" Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="RowCard" Property="Background" Value="{DynamicResource CardHoverBrush}" />
-                                                    <Setter TargetName="HoverActions" Property="Opacity" Value="1" />
+                                                    <Setter TargetName="HoverActions" Property="Visibility" Value="Visible" />
                                                 </Trigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
