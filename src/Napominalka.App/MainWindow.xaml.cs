@@ -582,26 +582,50 @@ public partial class MainWindow : Window
             ? "Закреплено поверх всех окон (нажмите, чтобы открепить)"
             : "Закрепить поверх всех окон";
 
-        LockBtn.Content = _settings.LockPosition ? "\uE72E" : "\uE785";
-        LockBtn.ToolTip = _settings.LockPosition ? "Позиция закреплена" : "Позиция не закреплена";
-        HeaderBar.Cursor = _settings.LockPosition ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
+        bool locked = _settings.LockPosition;
+        LockBtn.Content = locked ? "\uE72E" : "\uE785";
+        LockBtn.Foreground = (System.Windows.Media.Brush)FindResource(locked ? "AccentBrush" : "TextSecondaryBrush");
+        LockBtn.ToolTip = locked
+            ? "Позиция и список заблокированы (нажмите, чтобы разблокировать)"
+            : "Заблокировать позицию и нажатия";
+        HeaderBar.Cursor = locked ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
+
+        BodyPanel.IsHitTestVisible = !locked;
+        if (locked && QuickColorPopup.IsOpen)
+        {
+            QuickColorPopup.IsOpen = false;
+        }
 
         CompactBtn.Content = compact ? "\uE922" : "\uE921";
         CompactBtn.ToolTip = compact ? "Обычный режим" : "Компактный режим (только дела)";
 
-        // Minimalist header in compact mode
-        QuietBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        ModeBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        LockBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        SettingsBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        // Keep all 6 top toolbar icons visible in both normal and compact modes
+        QuietBtn.Visibility = Visibility.Visible;
+        ModeBtn.Visibility = Visibility.Visible;
+        PinTopBtn.Visibility = Visibility.Visible;
+        LockBtn.Visibility = Visibility.Visible;
+        CompactBtn.Visibility = Visibility.Visible;
+        SettingsBtn.Visibility = Visibility.Visible;
+
+        double btnSize = compact ? 24 : 28;
+        double btnFont = compact ? 11.5 : 13;
+        foreach (var b in new[] { QuietBtn, ModeBtn, PinTopBtn, LockBtn, CompactBtn, SettingsBtn })
+        {
+            b.Width = btnSize;
+            b.Height = btnSize;
+            b.FontSize = btnFont;
+        }
         DateTitleText.FontSize = compact ? 12.5 : 14.5;
         HeaderBar.Padding = compact ? new Thickness(10, 6, 6, 4) : new Thickness(14, 10, 8, 10);
 
         bool isTodayActive = TabToday.IsChecked == true;
-        bool canResize = !_settings.LockPosition;
+        bool canResize = !locked;
         ResizeRight.IsEnabled = canResize;
+        ResizeRight.IsHitTestVisible = canResize;
         ResizeBottom.IsEnabled = canResize && !compact && !isTodayActive;
+        ResizeBottom.IsHitTestVisible = ResizeBottom.IsEnabled;
         ResizeCorner.IsEnabled = canResize && !compact && !isTodayActive;
+        ResizeCorner.IsHitTestVisible = ResizeCorner.IsEnabled;
 
         _trayService.UpdateState(_settings, quietActive);
     }

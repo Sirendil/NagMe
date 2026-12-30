@@ -114,8 +114,13 @@ public partial class App : System.Windows.Application
 
                 var editorWin = new Views.TaskEditorWindow(DateOnly.FromDateTime(DateTime.Now));
                 editorWin.ApplyTemplate();
+                editorWin.TargetDatePicker.ApplyTemplate();
                 editorWin.Measure(new System.Windows.Size(440, 600));
                 editorWin.Close();
+
+                var cal = new System.Windows.Controls.Calendar();
+                cal.ApplyTemplate();
+                cal.Measure(new System.Windows.Size(300, 300));
 
                 _mainWindow.PrepareExit();
                 Cleanup();
