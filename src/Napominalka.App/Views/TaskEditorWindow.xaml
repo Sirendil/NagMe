@@ -256,7 +256,7 @@
                                 </StackPanel>
 
                                 <!-- Sound override -->
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                     <TextBlock Text="Звук:" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <ComboBox x:Name="SoundOverrideCombo" Width="190">
                                         <ComboBoxItem Content="По умолчанию" Tag="" />
@@ -266,6 +266,16 @@
                                         <ComboBoxItem Content="Будильник" Tag="DigitalAlarm" />
                                         <ComboBoxItem Content="Без звука" Tag="None" />
                                     </ComboBox>
+                                </StackPanel>
+
+                                <!-- Reminder Color -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Цвет напоминания:"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,8,0" />
+                                    <WrapPanel x:Name="ReminderColorSwatchesPanel" VerticalAlignment="Center" />
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>

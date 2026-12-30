@@ -130,7 +130,7 @@ public sealed class TrayIconService : IDisposable
         _desktopModeItem.Checked = settings.WindowMode == WidgetWindowMode.DesktopPinned;
         _floatingModeItem.Checked = settings.WindowMode == WidgetWindowMode.Floating;
         _topmostItem.Checked = settings.AlwaysOnTop;
-        _topmostItem.Enabled = settings.WindowMode == WidgetWindowMode.Floating;
+        _topmostItem.Enabled = true;
         _lockPosItem.Checked = settings.LockPosition;
         _quietOffItem.Checked = !isQuietActive;
         _quietIndefItem.Checked = settings.QuietModeEnabled && !settings.QuietModeUntilUtc.HasValue;

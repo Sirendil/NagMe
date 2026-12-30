@@ -377,6 +377,72 @@ Test("SoundSynthesizer creates valid PCM WAV files for all built-in sounds", () 
     }
 });
 
+// 9. Reminder color override, fallback to task color, clone, and JSON round-trip
+Test("Reminder color clones, overrides task color, falls back, and persists", () =>
+{
+    var settings = new AppSettings();
+    var localNow = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Local);
+    var utcNow = new DateTime(2026, 12, 30, 7, 0, 0, DateTimeKind.Utc);
+    var today = DateOnly.FromDateTime(localNow);
+
+    var overrideTask = new TaskItem
+    {
+        Title = "Override color",
+        ColorTag = "#0078D4",
+        ScheduledDate = today,
+        CreatedLogicalDate = today,
+        Reminder = new ReminderConfig
+        {
+            IsEnabled = true,
+            Mode = ReminderMode.AtTime,
+            TimeOfDay = new(10, 0),
+            ColorHex = "#E74856"
+        }
+    };
+    var cloned = overrideTask.Reminder.Clone();
+    Assert(cloned.ColorHex == "#E74856", "ReminderConfig.Clone must preserve ColorHex");
+    ReminderEngine.ArmReminder(overrideTask.Reminder, today, localNow, utcNow);
+
+    var fallbackTask = new TaskItem
+    {
+        Title = "Fallback color",
+        ColorTag = "#00CC6A",
+        ScheduledDate = today,
+        CreatedLogicalDate = today,
+        Reminder = new ReminderConfig
+        {
+            IsEnabled = true,
+            Mode = ReminderMode.AtTime,
+            TimeOfDay = new(10, 0)
+        }
+    };
+    ReminderEngine.ArmReminder(fallbackTask.Reminder, today, localNow, utcNow);
+
+    var store = new AppDataStore { Tasks = new() { overrideTask, fallbackTask } };
+    var fired = ReminderEngine.EvaluateDueReminders(store, settings, localNow, utcNow);
+    Assert(fired.First(f => f.TaskId == overrideTask.Id).ColorHex == "#E74856",
+        "Reminder ColorHex must override TaskItem.ColorTag");
+    Assert(fired.First(f => f.TaskId == fallbackTask.Id).ColorHex == "#00CC6A",
+        "FiredReminder.ColorHex must fall back to TaskItem.ColorTag");
+
+    var tmpDir = Path.Combine(Path.GetTempPath(), $"Napominalka-color-{Guid.NewGuid():N}");
+    try
+    {
+        var storage = new StorageService(tmpDir, Path.Combine(tmpDir, "bootstrap.json"));
+        storage.SaveData(store);
+        var loaded = storage.LoadData();
+        Assert(loaded.Tasks.First(t => t.Id == overrideTask.Id).Reminder.ColorHex == "#E74856",
+            "Reminder.ColorHex must persist through JSON round-trip");
+        Assert(loaded.Tasks.First(t => t.Id == fallbackTask.Id).Reminder.ColorHex == null,
+            "Null Reminder.ColorHex must persist as null");
+    }
+    finally
+    {
+        if (Directory.Exists(tmpDir))
+            Directory.Delete(tmpDir, recursive: true);
+    }
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

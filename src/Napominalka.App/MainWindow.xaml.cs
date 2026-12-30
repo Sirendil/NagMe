@@ -14,6 +14,7 @@ using Napominalka.Core.Models;
 using Napominalka.Core.Services;
 using MenuItem = System.Windows.Controls.MenuItem;
 using ContextMenu = System.Windows.Controls.ContextMenu;
+using Forms = System.Windows.Forms;
 
 namespace Napominalka.App;
 
@@ -29,6 +30,19 @@ public partial class MainWindow : Window
     private AppDataStore _data;
     private readonly DispatcherTimer _tickTimer;
     private readonly List<AlarmPopupWindow> _activePopups = new();
+
+    private static readonly (string Name, string? Hex)[] QuickColorOptions =
+    {
+        ("Без цвета", null),
+        ("Красный", "#E74856"),
+        ("Оранжевый", "#FF8C00"),
+        ("Жёлтый", "#F6B94E"),
+        ("Зелёный", "#00CC6A"),
+        ("Бирюзовый", "#00B7C3"),
+        ("Синий", "#0078D4"),
+        ("Фиолетовый", "#8764B8"),
+        ("Розовый", "#E3008C")
+    };
 
     private double _expandedHeight = 620;
     private System.Windows.Point _dragStartPoint;
@@ -100,7 +114,7 @@ public partial class MainWindow : Window
     {
         if (DesktopWindowHelper.IsWindowPosChangingMessage(msg))
         {
-            bool keepBottom = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
+            bool keepBottom = _settings.WindowMode == WidgetWindowMode.DesktopPinned && !_settings.AlwaysOnTop;
             return DesktopWindowHelper.HandleWindowPosChanging(lParam, keepBottom);
         }
 
@@ -169,9 +183,7 @@ public partial class MainWindow : Window
         _trayService.WindowModeRequested += SetWindowMode;
         _trayService.ToggleTopmostRequested += () =>
         {
-            _settings.AlwaysOnTop = !_settings.AlwaysOnTop;
-            ApplyWindowBehavior();
-            SaveSettings();
+            ToggleAlwaysOnTop();
         };
         _trayService.ToggleLockPositionRequested += () => ToggleLockPosition();
         _trayService.SetQuietModeRequested += ApplyQuietMode;
@@ -184,13 +196,6 @@ public partial class MainWindow : Window
         if (!IsVisible)
             Show();
 
-        if (_settings.IsCompactMode)
-        {
-            _settings.IsCompactMode = false;
-            ApplyCompactState(updateHeight: true);
-            SaveSettings();
-        }
-
         Activate();
     }
 
@@ -198,7 +203,7 @@ public partial class MainWindow : Window
     {
         var work = SystemParameters.WorkArea;
         Width = Math.Clamp(_settings.WindowWidth, 310, Math.Max(360, work.Width));
-        Height = _settings.IsCompactMode ? 52 : Math.Clamp(_expandedHeight, 320, work.Height);
+        Height = Math.Clamp(_expandedHeight, 160, work.Height);
 
         if (!_settings.WindowLeft.HasValue || !_settings.WindowTop.HasValue)
         {
@@ -220,11 +225,8 @@ public partial class MainWindow : Window
         _settings.WindowLeft = Left;
         _settings.WindowTop = Top;
         _settings.WindowWidth = Width;
-        if (!_settings.IsCompactMode)
-        {
-            _expandedHeight = Height;
-            _settings.WindowHeight = Height;
-        }
+        _expandedHeight = Height;
+        _settings.WindowHeight = Height;
     }
 
     private DateOnly Today => DayRolloverService.GetLogicalDate(DateTime.Now, _settings.DayStartHour);
@@ -483,10 +485,12 @@ public partial class MainWindow : Window
     private void UpdateHeaderControls()
     {
         bool quietActive = ReminderEngine.IsQuietModeActive(_settings, DateTime.UtcNow);
+        bool compact = _settings.IsCompactMode;
+
         QuietBtn.Content = quietActive ? "\uE7ED" : "\uEA8F";
         QuietBtn.Foreground = (System.Windows.Media.Brush)FindResource(quietActive ? "WarningBrush" : "TextSecondaryBrush");
 
-        QuietBanner.Visibility = quietActive && !_settings.IsCompactMode ? Visibility.Visible : Visibility.Collapsed;
+        QuietBanner.Visibility = quietActive && !compact ? Visibility.Visible : Visibility.Collapsed;
         if (quietActive)
         {
             if (_settings.QuietModeUntilUtc.HasValue)
@@ -501,20 +505,34 @@ public partial class MainWindow : Window
             }
         }
 
-        bool isDesktop = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
-        ModeBtn.Content = isDesktop ? "\uE718" : "\uE8A7";
+        bool isDesktop = _settings.WindowMode == WidgetWindowMode.DesktopPinned && !_settings.AlwaysOnTop;
+        ModeBtn.Content = isDesktop ? "\uE7F4" : "\uE8A7";
         ModeBtn.ToolTip = isDesktop
             ? "Режим: на рабочем столе (нажмите для плавающего)"
             : "Режим: плавающее окно (нажмите для закрепления на столе)";
+
+        PinTopBtn.Content = _settings.AlwaysOnTop ? "\uE840" : "\uE718";
+        PinTopBtn.Foreground = (System.Windows.Media.Brush)FindResource(_settings.AlwaysOnTop ? "AccentBrush" : "TextSecondaryBrush");
+        PinTopBtn.ToolTip = _settings.AlwaysOnTop
+            ? "Закреплено поверх всех окон (нажмите, чтобы открепить)"
+            : "Закрепить поверх всех окон";
 
         LockBtn.Content = _settings.LockPosition ? "\uE72E" : "\uE785";
         LockBtn.ToolTip = _settings.LockPosition ? "Позиция закреплена" : "Позиция не закреплена";
         HeaderBar.Cursor = _settings.LockPosition ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
 
-        CompactBtn.Content = _settings.IsCompactMode ? "\uE922" : "\uE921";
-        CompactBtn.ToolTip = _settings.IsCompactMode ? "Развернуть виджет" : "Компактный режим";
+        CompactBtn.Content = compact ? "\uE922" : "\uE921";
+        CompactBtn.ToolTip = compact ? "Обычный режим" : "Компактный режим (только дела)";
 
-        bool canResize = !_settings.LockPosition && !_settings.IsCompactMode;
+        // Minimalist header in compact mode
+        QuietBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        ModeBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        LockBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        SettingsBtn.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        DateTitleText.FontSize = compact ? 12.5 : 14.5;
+        HeaderBar.Padding = compact ? new Thickness(10, 6, 6, 4) : new Thickness(14, 10, 8, 10);
+
+        bool canResize = !_settings.LockPosition;
         ResizeRight.IsEnabled = canResize;
         ResizeBottom.IsEnabled = canResize;
         ResizeCorner.IsEnabled = canResize;
@@ -524,19 +542,21 @@ public partial class MainWindow : Window
 
     private void ApplyCompactState(bool updateHeight)
     {
-        BodyPanel.Visibility = _settings.IsCompactMode ? Visibility.Collapsed : Visibility.Visible;
-        if (updateHeight)
+        bool compact = _settings.IsCompactMode;
+        BodyPanel.Visibility = Visibility.Visible;
+        NavTabsBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        QuickAddBar.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        TodayView.Margin = compact ? new Thickness(8, 2, 8, 8) : new Thickness(12, 0, 12, 12);
+
+        if (compact)
         {
-            if (_settings.IsCompactMode)
-            {
-                if (Height > 100) _expandedHeight = Height;
-                Height = 52;
-            }
-            else
-            {
-                Height = Math.Max(320, _expandedHeight);
-            }
+            TabToday.IsChecked = true;
+            TodayView.Visibility = Visibility.Visible;
+            ScheduleView.Visibility = Visibility.Collapsed;
+            DeferredView.Visibility = Visibility.Collapsed;
+            ArchiveView.Visibility = Visibility.Collapsed;
         }
+
         UpdateHeaderControls();
     }
 
@@ -559,6 +579,21 @@ public partial class MainWindow : Window
     private void SetWindowMode(WidgetWindowMode mode)
     {
         _settings.WindowMode = mode;
+        if (mode == WidgetWindowMode.DesktopPinned)
+        {
+            _settings.AlwaysOnTop = false;
+        }
+        ApplyWindowBehavior();
+        SaveSettings();
+    }
+
+    private void ToggleAlwaysOnTop()
+    {
+        _settings.AlwaysOnTop = !_settings.AlwaysOnTop;
+        if (_settings.AlwaysOnTop)
+        {
+            _settings.WindowMode = WidgetWindowMode.Floating;
+        }
         ApplyWindowBehavior();
         SaveSettings();
     }
@@ -636,6 +671,8 @@ public partial class MainWindow : Window
             ? WidgetWindowMode.Floating
             : WidgetWindowMode.DesktopPinned);
     }
+
+    private void PinTopBtn_Click(object sender, RoutedEventArgs e) => ToggleAlwaysOnTop();
 
     private void LockBtn_Click(object sender, RoutedEventArgs e) => ToggleLockPosition();
 
@@ -994,6 +1031,34 @@ public partial class MainWindow : Window
             if (obj is not MenuItem item || item.Tag is not string tag)
                 continue;
 
+            if (tag == "ColorMenu")
+            {
+                item.Items.Clear();
+                foreach (var (name, hex) in QuickColorOptions)
+                {
+                    var colorItem = new MenuItem { Header = name };
+                    if (hex != null)
+                    {
+                        var mc = ThemeManager.ParseHexColor(hex, Colors.Gray);
+                        colorItem.Icon = new Border
+                        {
+                            Width = 12,
+                            Height = 12,
+                            CornerRadius = new CornerRadius(6),
+                            Background = new SolidColorBrush(mc)
+                        };
+                    }
+                    var capturedHex = hex;
+                    colorItem.Click += (_, _) => ApplyTaskColor(vm.Item, capturedHex);
+                    item.Items.Add(colorItem);
+                }
+                item.Items.Add(new Separator());
+                var customItem = new MenuItem { Header = "Выбрать свой цвет..." };
+                customItem.Click += (_, _) => PickCustomTaskColor(vm.Item);
+                item.Items.Add(customItem);
+                continue;
+            }
+
             item.IsEnabled = tag switch
             {
                 "AddSubtask" => vm.CanAddSubtask,
@@ -1001,6 +1066,29 @@ public partial class MainWindow : Window
                 "Tomorrow" => vm.IsRoot,
                 _ => true
             };
+        }
+    }
+
+    private void ApplyTaskColor(TaskItem task, string? hex)
+    {
+        task.ColorTag = hex;
+        task.Reminder.ColorHex = hex;
+        SaveData();
+        RefreshAllViews();
+    }
+
+    private void PickCustomTaskColor(TaskItem task)
+    {
+        using var dlg = new Forms.ColorDialog { FullOpen = true };
+        var existing = task.Reminder.ColorHex ?? task.ColorTag;
+        if (!string.IsNullOrWhiteSpace(existing))
+        {
+            var mc = ThemeManager.ParseHexColor(existing, Colors.DodgerBlue);
+            dlg.Color = System.Drawing.Color.FromArgb(mc.R, mc.G, mc.B);
+        }
+        if (dlg.ShowDialog() == Forms.DialogResult.OK)
+        {
+            ApplyTaskColor(task, $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}");
         }
     }
 
@@ -1211,15 +1299,15 @@ public partial class MainWindow : Window
 
     private void ResizeBottom_DragDelta(object sender, DragDeltaEventArgs e)
     {
-        if (_settings.LockPosition || _settings.IsCompactMode) return;
-        Height = Math.Max(320, Height + e.VerticalChange);
+        if (_settings.LockPosition) return;
+        Height = Math.Max(160, Height + e.VerticalChange);
     }
 
     private void ResizeCorner_DragDelta(object sender, DragDeltaEventArgs e)
     {
-        if (_settings.LockPosition || _settings.IsCompactMode) return;
+        if (_settings.LockPosition) return;
         Width = Math.Max(MinWidth, Width + e.HorizontalChange);
-        Height = Math.Max(320, Height + e.VerticalChange);
+        Height = Math.Max(160, Height + e.VerticalChange);
     }
 
     // Persistence helpers

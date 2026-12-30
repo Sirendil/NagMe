@@ -14,7 +14,14 @@ public static class DesktopWindowHelper
     private const int WS_EX_TOOLWINDOW = 0x00000080;
 
     private const int WM_WINDOWPOSCHANGING = 0x0046;
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_NOZORDER = 0x0004;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const uint SWP_FRAMECHANGED = 0x0020;
+    private const uint SWP_SHOWWINDOW = 0x0040;
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private static readonly IntPtr HWND_NOTOPMOST = new(-2);
     private static readonly IntPtr HWND_BOTTOM = new(1);
 
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
@@ -155,9 +162,26 @@ public static class DesktopWindowHelper
         if (hwnd == IntPtr.Zero)
             return;
 
-        if (mode == WidgetWindowMode.DesktopPinned)
+        if (alwaysOnTop)
+        {
+            SetWindowLongPtr(hwnd, GWLP_HWNDPARENT, IntPtr.Zero);
+            window.Topmost = false;
+            window.Topmost = true;
+            SetWindowPos(
+                hwnd,
+                HWND_TOPMOST,
+                0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        }
+        else if (mode == WidgetWindowMode.DesktopPinned)
         {
             window.Topmost = false;
+            SetWindowPos(
+                hwnd,
+                HWND_NOTOPMOST,
+                0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+
             var desktopOwner = FindDesktopHostWindow();
             if (desktopOwner != IntPtr.Zero)
             {
@@ -168,15 +192,17 @@ public static class DesktopWindowHelper
         else
         {
             SetWindowLongPtr(hwnd, GWLP_HWNDPARENT, IntPtr.Zero);
-            window.Topmost = alwaysOnTop;
+            window.Topmost = false;
+            SetWindowPos(
+                hwnd,
+                HWND_NOTOPMOST,
+                0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
     }
 
     public static void SendToBottom(IntPtr hwnd)
     {
-        const uint SWP_NOSIZE = 0x0001;
-        const uint SWP_NOMOVE = 0x0002;
-        const uint SWP_NOACTIVATE = 0x0010;
         SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
     }
 

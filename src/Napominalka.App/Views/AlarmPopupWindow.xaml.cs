@@ -1,6 +1,9 @@
 using System.Windows;
+using System.Windows.Media;
+using Napominalka.App.Services;
 using Napominalka.Core.Models;
 using Napominalka.Core.Services;
+using MediaColor = System.Windows.Media.Color;
 
 namespace Napominalka.App.Views;
 
@@ -39,6 +42,26 @@ public partial class AlarmPopupWindow : Window
         {
             MissedText.Text = $"Пропущено сигналов: {reminder.MissedCount} (объединены в один)";
             MissedBadge.Visibility = Visibility.Visible;
+        }
+
+        if (!string.IsNullOrWhiteSpace(reminder.ColorHex))
+        {
+            var c = ThemeManager.ParseHexColor(reminder.ColorHex, MediaColor.FromRgb(0x00, 0x78, 0xD4));
+            var mainBrush = new SolidColorBrush(c);
+            mainBrush.Freeze();
+            var subtleBrush = new SolidColorBrush(MediaColor.FromArgb(46, c.R, c.G, c.B));
+            subtleBrush.Freeze();
+
+            double lum = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
+            var fgBrush = new SolidColorBrush(lum > 0.62 ? MediaColor.FromRgb(0x12, 0x12, 0x14) : Colors.White);
+            fgBrush.Freeze();
+
+            PopupBorder.BorderBrush = mainBrush;
+            BellBadge.Background = subtleBrush;
+            BellIcon.Foreground = mainBrush;
+            HeaderLabel.Foreground = mainBrush;
+            CompleteBtn.Background = mainBrush;
+            CompleteBtn.Foreground = fgBrush;
         }
 
         Loaded += (_, _) => PositionBottomRight(stackIndex);

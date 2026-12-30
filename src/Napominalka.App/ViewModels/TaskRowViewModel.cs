@@ -53,6 +53,63 @@ public sealed class TaskRowViewModel
         }
     }
 
+    public System.Windows.Media.Brush CardTintBrush
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Item.ColorTag))
+                return System.Windows.Media.Brushes.Transparent;
+            var c = ThemeManager.ParseHexColor(Item.ColorTag, Colors.Transparent);
+            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(26, c.R, c.G, c.B));
+            b.Freeze();
+            return b;
+        }
+    }
+
+    public System.Windows.Media.Brush CardBorderBrush
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Item.ColorTag))
+                return (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("BorderSubtleBrush");
+            var c = ThemeManager.ParseHexColor(Item.ColorTag, Colors.Transparent);
+            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(95, c.R, c.G, c.B));
+            b.Freeze();
+            return b;
+        }
+    }
+
+    public string? EffectiveReminderColorHex =>
+        !string.IsNullOrWhiteSpace(Item.Reminder.ColorHex) ? Item.Reminder.ColorHex : Item.ColorTag;
+
+    public bool HasCustomReminderColor => !string.IsNullOrWhiteSpace(EffectiveReminderColorHex);
+
+    public System.Windows.Media.Brush ReminderFgBrush
+    {
+        get
+        {
+            if (!HasCustomReminderColor)
+                return (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("AccentBrush");
+            var c = ThemeManager.ParseHexColor(EffectiveReminderColorHex, Colors.DodgerBlue);
+            var b = new SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+    }
+
+    public System.Windows.Media.Brush ReminderBgBrush
+    {
+        get
+        {
+            if (!HasCustomReminderColor)
+                return (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("AccentSubtleBrush");
+            var c = ThemeManager.ParseHexColor(EffectiveReminderColorHex, Colors.DodgerBlue);
+            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(48, c.R, c.G, c.B));
+            b.Freeze();
+            return b;
+        }
+    }
+
     public bool IsRecurring => Item.RecurrenceRuleId.HasValue;
 
     public int CarryoverDays { get; init; }

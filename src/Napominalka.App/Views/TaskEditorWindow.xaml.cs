@@ -6,6 +6,8 @@ using Napominalka.App.Services;
 using Napominalka.Core.Models;
 using MediaColor = System.Windows.Media.Color;
 using Button = System.Windows.Controls.Button;
+using Panel = System.Windows.Controls.Panel;
+using Forms = System.Windows.Forms;
 
 namespace Napominalka.App.Views;
 
@@ -25,7 +27,7 @@ public partial class TaskEditorWindow : Window
 {
     private static readonly string?[] ColorOptions =
     {
-        null, "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#0099BC", "#8764B8"
+        null, "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#00B7C3", "#0078D4", "#8764B8", "#E3008C"
     };
 
     private readonly DateOnly _today;
@@ -33,6 +35,7 @@ public partial class TaskEditorWindow : Window
     private readonly bool _editingRuleOnly;
     private readonly RecurrenceRule? _existingRule;
     private string? _selectedColor;
+    private string? _selectedReminderColor;
 
     public TaskEditorResult? Result { get; private set; }
 
@@ -146,6 +149,7 @@ public partial class TaskEditorWindow : Window
         }
 
         BuildColorSwatches();
+        BuildReminderColorSwatches();
         UpdateSchedulePanels();
         UpdateReminderPanels();
 
@@ -158,56 +162,127 @@ public partial class TaskEditorWindow : Window
 
     private void BuildColorSwatches()
     {
-        ColorSwatchesPanel.Children.Clear();
+        BuildSwatchStrip(ColorSwatchesPanel, _selectedColor, hex =>
+        {
+            _selectedColor = hex;
+            BuildColorSwatches();
+        }, "Цвет задачи");
+    }
+
+    private void BuildReminderColorSwatches()
+    {
+        BuildSwatchStrip(ReminderColorSwatchesPanel, _selectedReminderColor, hex =>
+        {
+            _selectedReminderColor = hex;
+            BuildReminderColorSwatches();
+        }, "Цвет напоминания");
+    }
+
+    private void BuildSwatchStrip(Panel panel, string? currentHex, Action<string?> onSelected, string dialogTitle)
+    {
+        panel.Children.Clear();
+        bool isCustomHex = !string.IsNullOrWhiteSpace(currentHex) &&
+                           !ColorOptions.Any(o => string.Equals(o, currentHex, StringComparison.OrdinalIgnoreCase));
+
         foreach (var hex in ColorOptions)
         {
-            bool isSelected = string.Equals(_selectedColor, hex, StringComparison.OrdinalIgnoreCase);
-            var btn = new Button
-            {
-                Width = 20,
-                Height = 20,
-                Margin = new Thickness(3, 0, 0, 0),
-                Cursor = System.Windows.Input.Cursors.Hand,
-                Tag = hex,
-                ToolTip = hex == null ? "Без цвета" : hex
-            };
-
-            var border = new Border
-            {
-                CornerRadius = new CornerRadius(10),
-                BorderThickness = new Thickness(isSelected ? 2 : 1),
-                BorderBrush = isSelected
-                    ? (System.Windows.Media.Brush)FindResource("TextPrimaryBrush")
-                    : (System.Windows.Media.Brush)FindResource("BorderStrongBrush"),
-                Background = hex == null
-                    ? System.Windows.Media.Brushes.Transparent
-                    : new SolidColorBrush(ThemeManager.ParseHexColor(hex, Colors.Gray))
-            };
-
-            if (hex == null)
-            {
-                border.Child = new TextBlock
-                {
-                    Text = "×",
-                    FontSize = 11,
-                    Foreground = (System.Windows.Media.Brush)FindResource("TextMutedBrush"),
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-            }
-
-            var template = new ControlTemplate(typeof(Button));
-            template.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
-            btn.Template = template;
-            btn.Content = border;
-            btn.Click += (_, _) =>
-            {
-                _selectedColor = hex;
-                BuildColorSwatches();
-            };
-
-            ColorSwatchesPanel.Children.Add(btn);
+            bool isSelected = string.Equals(currentHex, hex, StringComparison.OrdinalIgnoreCase);
+            panel.Children.Add(CreateSwatchButton(hex, isSelected, hex == null ? "По умолчанию" : hex, () => onSelected(hex)));
         }
+
+        if (isCustomHex)
+        {
+            panel.Children.Add(CreateSwatchButton(currentHex, true, currentHex!, () => onSelected(currentHex)));
+        }
+
+        var customBtn = new Button
+        {
+            Width = 22,
+            Height = 20,
+            Margin = new Thickness(4, 0, 0, 0),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = $"{dialogTitle}: выбрать произвольный цвет"
+        };
+        var customBorder = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(1),
+            BorderBrush = (System.Windows.Media.Brush)FindResource("BorderStrongBrush"),
+            Background = (System.Windows.Media.Brush)FindResource("PillBgBrush"),
+            Child = new TextBlock
+            {
+                Text = "…",
+                FontSize = 11,
+                FontWeight = FontWeights.Bold,
+                Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, -3, 0, 0)
+            }
+        };
+        var customTemplate = new ControlTemplate(typeof(Button));
+        customTemplate.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
+        customBtn.Template = customTemplate;
+        customBtn.Content = customBorder;
+        customBtn.Click += (_, _) =>
+        {
+            using var dlg = new Forms.ColorDialog { FullOpen = true };
+            if (!string.IsNullOrWhiteSpace(currentHex))
+            {
+                var mc = ThemeManager.ParseHexColor(currentHex, Colors.DodgerBlue);
+                dlg.Color = System.Drawing.Color.FromArgb(mc.R, mc.G, mc.B);
+            }
+            if (dlg.ShowDialog() == Forms.DialogResult.OK)
+            {
+                var picked = $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}";
+                onSelected(picked);
+            }
+        };
+        panel.Children.Add(customBtn);
+    }
+
+    private Button CreateSwatchButton(string? hex, bool isSelected, string tooltip, Action onClick)
+    {
+        var btn = new Button
+        {
+            Width = 20,
+            Height = 20,
+            Margin = new Thickness(3, 0, 0, 0),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            Tag = hex,
+            ToolTip = tooltip
+        };
+
+        var border = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(isSelected ? 2 : 1),
+            BorderBrush = isSelected
+                ? (System.Windows.Media.Brush)FindResource("TextPrimaryBrush")
+                : (System.Windows.Media.Brush)FindResource("BorderStrongBrush"),
+            Background = hex == null
+                ? System.Windows.Media.Brushes.Transparent
+                : new SolidColorBrush(ThemeManager.ParseHexColor(hex, Colors.Gray))
+        };
+
+        if (hex == null)
+        {
+            border.Child = new TextBlock
+            {
+                Text = "×",
+                FontSize = 11,
+                Foreground = (System.Windows.Media.Brush)FindResource("TextMutedBrush"),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+        }
+
+        var template = new ControlTemplate(typeof(Button));
+        template.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
+        btn.Template = template;
+        btn.Content = border;
+        btn.Click += (_, _) => onClick();
+        return btn;
     }
 
     private void LoadRecurrenceRule(RecurrenceRule rule)
@@ -260,6 +335,7 @@ public partial class TaskEditorWindow : Window
         TimeHourBox.Text = $"{time.Hour:00}";
         TimeMinuteBox.Text = $"{time.Minute:00}";
         IntervalBox.Text = Math.Max(1, reminder.IntervalMinutes).ToString();
+        _selectedReminderColor = reminder.ColorHex;
 
         string soundTag = reminder.SoundOverride?.ToString() ?? "";
         SoundOverrideCombo.SelectedIndex = 0;
@@ -438,7 +514,8 @@ public partial class TaskEditorWindow : Window
             Mode = mode,
             TimeOfDay = timeOfDay,
             IntervalMinutes = interval,
-            SoundOverride = soundOverride
+            SoundOverride = soundOverride,
+            ColorHex = _selectedReminderColor
         };
     }
 

@@ -69,7 +69,7 @@ public partial class SettingsWindow : Window
         ModeDesktopRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
         ModeFloatingRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.Floating;
         TopmostCheck.IsChecked = _settings.AlwaysOnTop;
-        TopmostCheck.IsEnabled = _settings.WindowMode == WidgetWindowMode.Floating;
+        TopmostCheck.IsEnabled = true;
         LockPosCheck.IsChecked = _settings.LockPosition;
         StartupCheck.IsChecked = _settings.StartWithWindows;
         HotkeyCheck.IsChecked = _settings.GlobalHotkeyEnabled;
@@ -200,7 +200,13 @@ public partial class SettingsWindow : Window
         _settings.WindowMode = ModeFloatingRadio.IsChecked == true
             ? WidgetWindowMode.Floating
             : WidgetWindowMode.DesktopPinned;
-        TopmostCheck.IsEnabled = _settings.WindowMode == WidgetWindowMode.Floating;
+        if (_settings.WindowMode == WidgetWindowMode.DesktopPinned && _settings.AlwaysOnTop)
+        {
+            _loading = true;
+            _settings.AlwaysOnTop = false;
+            TopmostCheck.IsChecked = false;
+            _loading = false;
+        }
         NotifyChanged();
     }
 
@@ -208,6 +214,13 @@ public partial class SettingsWindow : Window
     {
         if (_loading) return;
         _settings.AlwaysOnTop = TopmostCheck.IsChecked == true;
+        if (_settings.AlwaysOnTop && _settings.WindowMode != WidgetWindowMode.Floating)
+        {
+            _loading = true;
+            _settings.WindowMode = WidgetWindowMode.Floating;
+            ModeFloatingRadio.IsChecked = true;
+            _loading = false;
+        }
         _settings.LockPosition = LockPosCheck.IsChecked == true;
         _settings.GlobalHotkeyEnabled = HotkeyCheck.IsChecked == true;
         NotifyChanged();

@@ -40,7 +40,7 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <Border x:Name="HeaderDot" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock x:Name="DateTitleText"
                                        Text="Ср, 30 дек"
                                        FontFamily="{StaticResource AppFont}"
@@ -48,7 +48,8 @@
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        VerticalAlignment="Center" />
-                            <Border Background="{DynamicResource PillBgBrush}"
+                            <Border x:Name="HeaderCountPill"
+                                    Background="{DynamicResource PillBgBrush}"
                                     CornerRadius="9"
                                     Padding="7,1.5"
                                     Margin="8,0,0,0"
@@ -72,9 +73,15 @@
                             <!-- Window Mode toggle -->
                             <Button x:Name="ModeBtn"
                                     Style="{StaticResource IconButtonStyle}"
-                                    Content="&#xE718;"
+                                    Content="&#xE7F4;"
                                     ToolTip="Режим: на рабочем столе"
                                     Click="ModeBtn_Click" />
+                            <!-- Pin Always-on-Top toggle -->
+                            <Button x:Name="PinTopBtn"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Content="&#xE718;"
+                                    ToolTip="Закрепить поверх всех окон"
+                                    Click="PinTopBtn_Click" />
                             <!-- Lock Position toggle -->
                             <Button x:Name="LockBtn"
                                     Style="{StaticResource IconButtonStyle}"
@@ -85,10 +92,11 @@
                             <Button x:Name="CompactBtn"
                                     Style="{StaticResource IconButtonStyle}"
                                     Content="&#xE921;"
-                                    ToolTip="Компактный режим"
+                                    ToolTip="Компактный режим (только дела)"
                                     Click="CompactBtn_Click" />
                             <!-- Settings -->
-                            <Button Style="{StaticResource IconButtonStyle}"
+                            <Button x:Name="SettingsBtn"
+                                    Style="{StaticResource IconButtonStyle}"
                                     Content="&#xE713;"
                                     ToolTip="Настройки"
                                     Click="SettingsBtn_Click" />
@@ -130,7 +138,8 @@
                     </Border>
 
                     <!-- Segmented Tabs -->
-                    <Border Grid.Row="1"
+                    <Border x:Name="NavTabsBorder"
+                            Grid.Row="1"
                             Margin="12,0,12,8"
                             Padding="3"
                             CornerRadius="8"
@@ -161,7 +170,7 @@
                         </Grid.RowDefinitions>
 
                         <!-- Quick Add Bar -->
-                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid x:Name="QuickAddBar" Grid.Row="0" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -216,7 +225,7 @@
                                                     Padding="6,7"
                                                     CornerRadius="9"
                                                     Background="{DynamicResource CardBrush}"
-                                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                    BorderBrush="{Binding CardBorderBrush}"
                                                     BorderThickness="1"
                                                     ToolTip="{Binding TooltipText}"
                                                     AllowDrop="True"
@@ -231,6 +240,7 @@
                                                         <MenuItem Header="Добавить подзадачу" Tag="AddSubtask" Click="CtxMenuAction_Click" />
                                                         <MenuItem Header="Настроить будильник..." Tag="Reminder" Click="CtxMenuAction_Click" />
                                                         <MenuItem Header="Редактировать..." Tag="Edit" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="Цвет..." Tag="ColorMenu" />
                                                         <Separator />
                                                         <MenuItem Header="Перенести на завтра" Tag="Tomorrow" Click="CtxMenuAction_Click" />
                                                         <MenuItem Header="Отложить" Tag="Defer" Click="CtxMenuAction_Click" />
@@ -241,6 +251,13 @@
                                                 </Border.ContextMenu>
 
                                                 <Grid>
+                                                    <Border CornerRadius="6"
+                                                            Margin="-4,-5,-4,-5"
+                                                            Background="{Binding CardTintBrush}"
+                                                            IsHitTestVisible="False"
+                                                            Visibility="{Binding HasColorTag, Converter={StaticResource BoolToVis}}" />
+
+                                                    <Grid>
                                                     <!-- Indentation + tree guide lines -->
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
@@ -258,9 +275,9 @@
                                                         </Border>
 
                                                         <!-- Color tag accent strip -->
-                                                        <Border Width="3"
+                                                        <Border Width="4"
                                                                 Height="22"
-                                                                CornerRadius="1.5"
+                                                                CornerRadius="2"
                                                                 Background="{Binding ColorTagBrush}"
                                                                 Margin="0,0,5,0"
                                                                 Visibility="{Binding HasColorTag, Converter={StaticResource BoolToVis}}" />
@@ -335,12 +352,12 @@
                                                             </Border>
 
                                                             <!-- Reminder -->
-                                                            <Border Background="{DynamicResource AccentSubtleBrush}"
+                                                            <Border Background="{Binding ReminderBgBrush}"
                                                                     CornerRadius="5"
                                                                     Padding="5,1"
                                                                     Margin="0,0,4,0"
                                                                     Visibility="{Binding HasReminder, Converter={StaticResource BoolToVis}}">
-                                                                <TextBlock FontSize="10" Foreground="{DynamicResource AccentBrush}">
+                                                                <TextBlock FontSize="10" Foreground="{Binding ReminderFgBrush}">
                                                                     <Run Text="⏰ " /><Run Text="{Binding ReminderText, Mode=OneWay}" />
                                                                 </TextBlock>
                                                             </Border>
@@ -405,6 +422,7 @@
                                                                 Tag="{Binding Item.Id}"
                                                                 Click="DeleteTask_Click" />
                                                     </StackPanel>
+                                                    </Grid>
                                                 </Grid>
                                             </Border>
 

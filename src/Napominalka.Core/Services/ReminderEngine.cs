@@ -11,7 +11,8 @@ public sealed record FiredReminder(
     ReminderMode Mode,
     int IntervalMinutes,
     BuiltInSound? SoundOverride,
-    string? CustomSoundPathOverride);
+    string? CustomSoundPathOverride,
+    string? ColorHex = null);
 
 public static class ReminderEngine
 {
@@ -134,7 +135,8 @@ public static class ReminderEngine
                     node.Reminder.Mode,
                     interval,
                     node.Reminder.SoundOverride,
-                    node.Reminder.CustomSoundPathOverride));
+                    node.Reminder.CustomSoundPathOverride,
+                    node.Reminder.ColorHex ?? node.ColorTag));
 
                 node.Reminder.LastTriggeredUtc = utcNow;
                 node.Reminder.SnoozedUntilUtc = null;

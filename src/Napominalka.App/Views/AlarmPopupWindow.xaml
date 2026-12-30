@@ -11,7 +11,8 @@
         ShowInTaskbar="False"
         ResizeMode="NoResize">
 
-    <Border Background="{DynamicResource DialogBgBrush}"
+    <Border x:Name="PopupBorder"
+            Background="{DynamicResource DialogBgBrush}"
             BorderBrush="{DynamicResource AccentBrush}"
             BorderThickness="1.5"
             CornerRadius="12"
@@ -29,13 +30,15 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0"
+                <Border x:Name="BellBadge"
+                        Grid.Column="0"
                         Width="34"
                         Height="34"
                         CornerRadius="9"
                         Background="{DynamicResource AccentSubtleBrush}"
                         Margin="0,0,10,0">
-                    <TextBlock Text="&#xEA8F;"
+                    <TextBlock x:Name="BellIcon"
+                               Text="&#xEA8F;"
                                FontFamily="{StaticResource IconFont}"
                                FontSize="16"
                                Foreground="{DynamicResource AccentBrush}"
@@ -44,7 +47,8 @@
                 </Border>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="НАПОМИНАНИЕ"
+                    <TextBlock x:Name="HeaderLabel"
+                               Text="НАПОМИНАНИЕ"
                                FontFamily="{StaticResource AppFont}"
                                FontSize="10.5"
                                FontWeight="Bold"
@@ -96,7 +100,8 @@
             </Border>
 
             <!-- Primary Complete Button -->
-            <Button Style="{StaticResource AccentButtonStyle}"
+            <Button x:Name="CompleteBtn"
+                    Style="{StaticResource AccentButtonStyle}"
                     Content="✓  Выполнено"
                     HorizontalAlignment="Stretch"
                     Margin="0,0,0,8"

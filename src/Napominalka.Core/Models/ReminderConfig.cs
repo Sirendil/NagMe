@@ -26,6 +26,8 @@ public sealed class ReminderConfig
 
     public string? CustomSoundPathOverride { get; set; }
 
+    public string? ColorHex { get; set; }
+
     public ReminderConfig Clone(bool clearRuntimeState = false)
     {
         return new ReminderConfig
@@ -38,7 +40,8 @@ public sealed class ReminderConfig
             SnoozedUntilUtc = clearRuntimeState ? null : SnoozedUntilUtc,
             LastTriggeredUtc = clearRuntimeState ? null : LastTriggeredUtc,
             SoundOverride = SoundOverride,
-            CustomSoundPathOverride = CustomSoundPathOverride
+            CustomSoundPathOverride = CustomSoundPathOverride,
+            ColorHex = ColorHex
         };
     }
 
