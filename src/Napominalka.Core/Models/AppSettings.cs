@@ -5,6 +5,7 @@ public sealed class AppSettings
     private double _backgroundOpacity = 0.88;
     private double _soundVolume = 0.75;
     private int _dayStartHour;
+    private int _maxVisibleTasks = 10;
 
     public WidgetWindowMode WindowMode { get; set; } = WidgetWindowMode.DesktopPinned;
 
@@ -37,6 +38,12 @@ public sealed class AppSettings
     public bool DisableTransparency { get; set; }
 
     public bool EnableGlassBlur { get; set; }
+
+    public int MaxVisibleTasks
+    {
+        get => _maxVisibleTasks;
+        set => _maxVisibleTasks = Math.Clamp(value, 1, 99);
+    }
 
     public int DayStartHour
     {
@@ -85,6 +92,7 @@ public sealed class AppSettings
             BackgroundOpacity = BackgroundOpacity,
             DisableTransparency = DisableTransparency,
             EnableGlassBlur = EnableGlassBlur,
+            MaxVisibleTasks = MaxVisibleTasks,
             DayStartHour = DayStartHour,
             RecurringRolloverPolicy = RecurringRolloverPolicy,
             ReminderDisplay = ReminderDisplay,

@@ -571,6 +571,7 @@ public partial class MainWindow : Window
         BodyPanel.Visibility = Visibility.Visible;
         NavTabsBorder.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         QuickAddBar.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        VisibleCountBar.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         TodayView.Margin = compact ? new Thickness(8, 2, 8, 6) : new Thickness(12, 0, 12, 8);
         TodayEmptyText.Margin = compact ? new Thickness(0, 10, 0, 10) : new Thickness(0, 22, 0, 14);
 
@@ -590,6 +591,7 @@ public partial class MainWindow : Window
         }
 
         UpdateHeaderControls();
+        UpdateVisibleCountControls();
         if (TabToday.IsChecked == true)
         {
             ScheduleAutoFitHeight();
@@ -600,6 +602,8 @@ public partial class MainWindow : Window
             Height = Math.Clamp(_expandedHeight, 320, SystemParameters.WorkArea.Height);
         }
     }
+
+    private bool _compactRetryPending;
 
     private void ScheduleAutoFitHeight()
     {
@@ -618,11 +622,12 @@ public partial class MainWindow : Window
         QuietBanner.UpdateLayout();
         NavTabsBorder.UpdateLayout();
         QuickAddBar.UpdateLayout();
+        VisibleCountBar.UpdateLayout();
         TodayTasksPanel.UpdateLayout();
+        TodayTasksList.UpdateLayout();
 
         double horizontalPad = TodayView.Margin.Left + TodayView.Margin.Right + 2;
         double availableWidth = Math.Max(120, Width - horizontalPad);
-        TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
 
         double chromeH = HeaderBar.ActualHeight > 0 ? HeaderBar.ActualHeight : HeaderBar.DesiredSize.Height;
 
@@ -641,18 +646,176 @@ public partial class MainWindow : Window
             chromeH += (QuickAddBar.ActualHeight > 0 ? QuickAddBar.ActualHeight : QuickAddBar.DesiredSize.Height)
                        + QuickAddBar.Margin.Top + QuickAddBar.Margin.Bottom;
         }
+        if (VisibleCountBar.Visibility == Visibility.Visible)
+        {
+            chromeH += (VisibleCountBar.ActualHeight > 0 ? VisibleCountBar.ActualHeight : VisibleCountBar.DesiredSize.Height)
+                       + VisibleCountBar.Margin.Top + VisibleCountBar.Margin.Bottom;
+        }
 
-        double contentH = TodayTasksPanel.DesiredSize.Height;
-        // RowCard has Margin(0,0,0,5) so subtract 5px trailing gap for a crisp hug to the last task
-        double trailingTrim = TodayTasksList.Items.Count > 0 ? 5 : 0;
-        double targetHeight = Math.Ceiling(chromeH + Math.Max(0, contentH - trailingTrim) + TodayView.Margin.Top + TodayView.Margin.Bottom + 4);
-        double maxHeight = Math.Max(220, SystemParameters.WorkArea.Height - 32);
+        int totalRows = TodayTasksList.Items.Count;
+        int limit = Math.Clamp(_settings.MaxVisibleTasks, 1, 99);
+        int showCount = Math.Min(totalRows, limit);
+
+        double contentH;
+        bool missingContainers = false;
+
+        if (totalRows == 0)
+        {
+            TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
+            contentH = TodayTasksPanel.DesiredSize.Height;
+        }
+        else if (totalRows <= limit)
+        {
+            // All tasks fit — measure full panel so ViewportHeight >= ExtentHeight with zero scrollbar
+            TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
+            contentH = TodayTasksPanel.DesiredSize.Height;
+        }
+        else
+        {
+            double sum = 0;
+            double itemWidth = Math.Max(100, availableWidth - 6);
+            for (int i = 0; i < showCount; i++)
+            {
+                if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement container)
+                {
+                    container.Measure(new System.Windows.Size(itemWidth, double.PositiveInfinity));
+                    double h = container.DesiredSize.Height > 0 ? container.DesiredSize.Height : container.ActualHeight;
+                    sum += h;
+                }
+                else
+                {
+                    missingContainers = true;
+                    break;
+                }
+            }
+
+            if (missingContainers || sum <= 0)
+            {
+                TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
+                contentH = TodayTasksPanel.DesiredSize.Height;
+                if (missingContainers && !_compactRetryPending)
+                {
+                    _compactRetryPending = true;
+                    Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+                    {
+                        _compactRetryPending = false;
+                        FitHeightToContent();
+                    }));
+                }
+            }
+            else
+            {
+                contentH = sum;
+            }
+        }
+
+        double maxScreenHeight = Math.Max(220, SystemParameters.WorkArea.Height - 32);
+        double desiredHeight = Math.Ceiling(chromeH + contentH + TodayView.Margin.Top + TodayView.Margin.Bottom + 4);
+        bool needsScroll = (totalRows > limit) || (desiredHeight > maxScreenHeight);
+
+        TodayScrollViewer.VerticalScrollBarVisibility = needsScroll
+            ? ScrollBarVisibility.Auto
+            : ScrollBarVisibility.Hidden;
+
+        UpdateVisibleCountControls();
 
         MinHeight = 68;
-        double clamped = Math.Clamp(targetHeight, 68, maxHeight);
+        double clamped = Math.Clamp(desiredHeight, 68, maxScreenHeight);
         if (Math.Abs(Height - clamped) > 0.5)
         {
             Height = clamped;
+        }
+    }
+
+    private void UpdateVisibleCountControls()
+    {
+        if (MaxVisibleBox == null || VisibleCountLabel == null || DecVisibleBtn == null || IncVisibleBtn == null)
+            return;
+
+        int limit = Math.Clamp(_settings.MaxVisibleTasks, 1, 99);
+        int totalRows = TodayTasksList.Items.Count;
+
+        if (!MaxVisibleBox.IsKeyboardFocused)
+        {
+            MaxVisibleBox.Text = limit.ToString();
+        }
+
+        DecVisibleBtn.IsEnabled = limit > 1;
+        IncVisibleBtn.IsEnabled = limit < 99;
+        VisibleCountLabel.Text = totalRows > limit
+            ? $"Видимых дел (всего {totalRows}):"
+            : "Видимых дел:";
+    }
+
+    private void SetMaxVisibleTasks(int value)
+    {
+        int clamped = Math.Clamp(value, 1, 99);
+        _settings.MaxVisibleTasks = clamped;
+        MaxVisibleBox.Text = clamped.ToString();
+        SaveSettings();
+        UpdateVisibleCountControls();
+        ScheduleAutoFitHeight();
+    }
+
+    private void DecVisible_Click(object sender, RoutedEventArgs e) =>
+        SetMaxVisibleTasks(_settings.MaxVisibleTasks - 1);
+
+    private void IncVisible_Click(object sender, RoutedEventArgs e) =>
+        SetMaxVisibleTasks(_settings.MaxVisibleTasks + 1);
+
+    private void MaxVisibleBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        e.Handled = !e.Text.All(char.IsDigit);
+    }
+
+    private void MaxVisibleBox_Pasting(object sender, DataObjectPastingEventArgs e)
+    {
+        if (e.DataObject.GetDataPresent(System.Windows.DataFormats.Text))
+        {
+            var text = e.DataObject.GetData(System.Windows.DataFormats.Text) as string ?? "";
+            if (string.IsNullOrEmpty(text) || !text.All(char.IsDigit))
+                e.CancelCommand();
+        }
+        else
+        {
+            e.CancelCommand();
+        }
+    }
+
+    private void MaxVisibleBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            CommitMaxVisibleFromBox();
+            Keyboard.ClearFocus();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Up)
+        {
+            SetMaxVisibleTasks(_settings.MaxVisibleTasks + 1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Down)
+        {
+            SetMaxVisibleTasks(_settings.MaxVisibleTasks - 1);
+            e.Handled = true;
+        }
+    }
+
+    private void MaxVisibleBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        CommitMaxVisibleFromBox();
+    }
+
+    private void CommitMaxVisibleFromBox()
+    {
+        if (int.TryParse(MaxVisibleBox.Text.Trim(), out int parsed))
+        {
+            SetMaxVisibleTasks(parsed);
+        }
+        else
+        {
+            MaxVisibleBox.Text = _settings.MaxVisibleTasks.ToString();
         }
     }
 
@@ -804,6 +967,7 @@ public partial class MainWindow : Window
                 _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
                 ApplyWindowBehavior();
                 RestoreWindowGeometry();
+                UpdateVisibleCountControls();
                 SaveAll();
                 RefreshAllViews();
             });

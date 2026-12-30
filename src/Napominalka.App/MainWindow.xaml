@@ -166,11 +166,12 @@
                     <Grid x:Name="TodayView" Grid.Row="2" Margin="12,0,12,12">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
                         <!-- Quick Add Bar -->
-                        <Grid x:Name="QuickAddBar" Grid.Row="0" Margin="0,0,0,10">
+                        <Grid x:Name="QuickAddBar" Grid.Row="0" Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -211,8 +212,65 @@
                                     Click="QuickAddScheduled_Click" />
                         </Grid>
 
+                        <!-- Visible Task Count Stepper (normal mode only) -->
+                        <Grid x:Name="VisibleCountBar" Grid.Row="1" Margin="2,0,2,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="VisibleCountLabel"
+                                       Grid.Column="0"
+                                       Text="Видимых дел:"
+                                       FontFamily="{StaticResource AppFont}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" />
+
+                            <Border Grid.Column="1"
+                                    Background="{DynamicResource SurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button x:Name="DecVisibleBtn"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            Width="22" Height="22"
+                                            FontSize="9.5"
+                                            Content="&#xE76B;"
+                                            ToolTip="Уменьшить количество видимых задач"
+                                            Click="DecVisible_Click" />
+                                    <TextBox x:Name="MaxVisibleBox"
+                                             Width="30" Height="22"
+                                             MaxLength="2"
+                                             Background="Transparent"
+                                             BorderThickness="0"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             CaretBrush="{DynamicResource AccentBrush}"
+                                             FontFamily="{StaticResource AppFont}"
+                                             FontSize="12"
+                                             FontWeight="SemiBold"
+                                             HorizontalContentAlignment="Center"
+                                             VerticalContentAlignment="Center"
+                                             ToolTip="Количество видимых задач (1–99)"
+                                             PreviewTextInput="MaxVisibleBox_PreviewTextInput"
+                                             DataObject.Pasting="MaxVisibleBox_Pasting"
+                                             KeyDown="MaxVisibleBox_KeyDown"
+                                             LostFocus="MaxVisibleBox_LostFocus" />
+                                    <Button x:Name="IncVisibleBtn"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            Width="22" Height="22"
+                                            FontSize="9.5"
+                                            Content="&#xE76C;"
+                                            ToolTip="Увеличить количество видимых задач"
+                                            Click="IncVisible_Click" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
                         <!-- Task Tree List -->
-                        <ScrollViewer x:Name="TodayScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer x:Name="TodayScrollViewer" Grid.Row="2" VerticalScrollBarVisibility="Hidden">
                             <StackPanel x:Name="TodayTasksPanel">
                                 <ItemsControl x:Name="TodayTasksList"
                                               AllowDrop="True"
