@@ -1,0 +1,546 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Napominalka.App.Services;
+using Napominalka.Core.Models;
+using MediaColor = System.Windows.Media.Color;
+using Button = System.Windows.Controls.Button;
+
+namespace Napominalka.App.Views;
+
+public sealed class TaskEditorResult
+{
+    public bool IsRecurringRule { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string? Notes { get; init; }
+    public bool IsPriority { get; init; }
+    public string? ColorTag { get; init; }
+    public DateOnly ScheduledDate { get; init; }
+    public ReminderConfig Reminder { get; init; } = new();
+    public RecurrenceRule? Rule { get; init; }
+}
+
+public partial class TaskEditorWindow : Window
+{
+    private static readonly string?[] ColorOptions =
+    {
+        null, "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#0099BC", "#8764B8"
+    };
+
+    private readonly DateOnly _today;
+    private readonly bool _isSubtask;
+    private readonly bool _editingRuleOnly;
+    private readonly RecurrenceRule? _existingRule;
+    private string? _selectedColor;
+
+    public TaskEditorResult? Result { get; private set; }
+
+    public TaskEditorWindow(
+        DateOnly today,
+        TaskItem? existingTask = null,
+        RecurrenceRule? existingRule = null,
+        string? initialTitle = null,
+        bool isSubtask = false,
+        bool forceRecurring = false,
+        DateOnly? initialDate = null,
+        bool focusReminder = false)
+    {
+        InitializeComponent();
+        _today = today;
+        _isSubtask = isSubtask;
+        _existingRule = existingRule;
+        _editingRuleOnly = existingRule != null || forceRecurring;
+
+        for (int m = 1; m <= 12; m++)
+        {
+            YearMonthCombo.Items.Add(new ComboBoxItem { Content = RecurrenceRule.GetMonthNominative(m), Tag = m });
+        }
+        YearMonthCombo.SelectedIndex = today.Month - 1;
+        YearDayBox.Text = today.Day.ToString();
+        MonthDayBox.Text = today.Day.ToString();
+        TargetDatePicker.SelectedDate = (initialDate ?? today).ToDateTime(TimeOnly.MinValue);
+
+        if (existingRule != null)
+        {
+            HeaderTitle.Text = "Редактирование повтора";
+            TitleBox.Text = existingRule.Title;
+            NotesBox.Text = existingRule.Notes ?? "";
+            PriorityCheck.IsChecked = existingRule.IsPriority;
+            _selectedColor = existingRule.ColorTag;
+
+            SchedTodayRadio.Visibility = Visibility.Collapsed;
+            SchedDateRadio.Visibility = Visibility.Collapsed;
+            SchedRepeatRadio.IsChecked = true;
+            LoadRecurrenceRule(existingRule);
+            LoadReminder(existingRule.ReminderTemplate);
+        }
+        else if (existingTask != null)
+        {
+            HeaderTitle.Text = isSubtask ? "Редактирование подзадачи" : "Редактирование дела";
+            TitleBox.Text = existingTask.Title;
+            NotesBox.Text = existingTask.Notes ?? "";
+            PriorityCheck.IsChecked = existingTask.IsPriority;
+            _selectedColor = existingTask.ColorTag;
+
+            if (isSubtask)
+            {
+                ScheduleSection.Visibility = Visibility.Collapsed;
+            }
+            else if (existingTask.ScheduledDate > today)
+            {
+                SchedDateRadio.IsChecked = true;
+                TargetDatePicker.SelectedDate = existingTask.ScheduledDate.ToDateTime(TimeOnly.MinValue);
+            }
+            else
+            {
+                SchedTodayRadio.IsChecked = true;
+            }
+
+            if (existingTask.RecurrenceRuleId.HasValue)
+            {
+                SchedRepeatRadio.IsEnabled = false;
+            }
+
+            LoadReminder(existingTask.Reminder);
+        }
+        else
+        {
+            HeaderTitle.Text = forceRecurring
+                ? "Новое повторяющееся дело"
+                : isSubtask ? "Новая подзадача" : "Новое дело";
+
+            TitleBox.Text = initialTitle ?? "";
+
+            if (isSubtask)
+            {
+                ScheduleSection.Visibility = Visibility.Collapsed;
+            }
+            else if (forceRecurring)
+            {
+                SchedTodayRadio.Visibility = Visibility.Collapsed;
+                SchedDateRadio.Visibility = Visibility.Collapsed;
+                SchedRepeatRadio.IsChecked = true;
+                RecurrencePatternCombo.SelectedIndex = 0;
+            }
+            else if (initialDate.HasValue && initialDate.Value > today)
+            {
+                SchedDateRadio.IsChecked = true;
+                TargetDatePicker.SelectedDate = initialDate.Value.ToDateTime(TimeOnly.MinValue);
+            }
+            else
+            {
+                SchedTodayRadio.IsChecked = true;
+            }
+
+            var defaultTime = TimeOnly.FromDateTime(DateTime.Now.AddMinutes(30));
+            TimeHourBox.Text = $"{defaultTime.Hour:00}";
+            TimeMinuteBox.Text = $"{defaultTime.Minute:00}";
+            ReminderModeCombo.SelectedIndex = 0;
+            SoundOverrideCombo.SelectedIndex = 0;
+
+            if (focusReminder)
+            {
+                ReminderEnabledCheck.IsChecked = true;
+            }
+        }
+
+        BuildColorSwatches();
+        UpdateSchedulePanels();
+        UpdateReminderPanels();
+
+        Loaded += (_, _) =>
+        {
+            TitleBox.Focus();
+            TitleBox.CaretIndex = TitleBox.Text.Length;
+        };
+    }
+
+    private void BuildColorSwatches()
+    {
+        ColorSwatchesPanel.Children.Clear();
+        foreach (var hex in ColorOptions)
+        {
+            bool isSelected = string.Equals(_selectedColor, hex, StringComparison.OrdinalIgnoreCase);
+            var btn = new Button
+            {
+                Width = 20,
+                Height = 20,
+                Margin = new Thickness(3, 0, 0, 0),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                Tag = hex,
+                ToolTip = hex == null ? "Без цвета" : hex
+            };
+
+            var border = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(isSelected ? 2 : 1),
+                BorderBrush = isSelected
+                    ? (System.Windows.Media.Brush)FindResource("TextPrimaryBrush")
+                    : (System.Windows.Media.Brush)FindResource("BorderStrongBrush"),
+                Background = hex == null
+                    ? System.Windows.Media.Brushes.Transparent
+                    : new SolidColorBrush(ThemeManager.ParseHexColor(hex, Colors.Gray))
+            };
+
+            if (hex == null)
+            {
+                border.Child = new TextBlock
+                {
+                    Text = "×",
+                    FontSize = 11,
+                    Foreground = (System.Windows.Media.Brush)FindResource("TextMutedBrush"),
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+            }
+
+            var template = new ControlTemplate(typeof(Button));
+            template.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
+            btn.Template = template;
+            btn.Content = border;
+            btn.Click += (_, _) =>
+            {
+                _selectedColor = hex;
+                BuildColorSwatches();
+            };
+
+            ColorSwatchesPanel.Children.Add(btn);
+        }
+    }
+
+    private void LoadRecurrenceRule(RecurrenceRule rule)
+    {
+        RecurrencePatternCombo.SelectedIndex = rule.Pattern switch
+        {
+            RecurrencePattern.Daily => 0,
+            RecurrencePattern.Weekly => 1,
+            RecurrencePattern.Monthly => 2,
+            RecurrencePattern.Yearly => 3,
+            _ => 0
+        };
+
+        DailyIntervalBox.Text = rule.Interval.ToString();
+        DayMon.IsChecked = rule.DaysOfWeek.Contains(DayOfWeek.Monday);
+        DayTue.IsChecked = rule.DaysOfWeek.Contains(DayOfWeek.Tuesday);
+        DayWed.IsChecked = rule.DaysOfWeek.Contains(DayOfWeek.Wednesday);
+        DayThu.IsChecked = rule.DaysOfWeek.Contains(DayOfWeek.Thursday);
+        DayFri.IsChecked = rule.DaysOfWeek.Contains(DayOfWeek.Friday);
+        DaySat.IsChecked = rule.DaysOfWeek.Contains(DayOfWeek.Saturday);
+        DaySun.IsChecked = rule.DaysOfWeek.Contains(DayOfWeek.Sunday);
+        MonthDayBox.Text = rule.DayOfMonth.ToString();
+        YearDayBox.Text = rule.DayOfMonth.ToString();
+        YearMonthCombo.SelectedIndex = Math.Clamp(rule.MonthOfYear - 1, 0, 11);
+
+        var lines = new List<string>();
+        foreach (var s in rule.Subtasks)
+        {
+            lines.Add(s.Title);
+            foreach (var c in s.Subtasks)
+            {
+                lines.Add("  " + c.Title);
+            }
+        }
+        TemplateSubtasksBox.Text = string.Join(Environment.NewLine, lines);
+    }
+
+    private void LoadReminder(ReminderConfig reminder)
+    {
+        ReminderEnabledCheck.IsChecked = reminder.IsEnabled && reminder.Mode != ReminderMode.None;
+        ReminderModeCombo.SelectedIndex = reminder.Mode switch
+        {
+            ReminderMode.AtTime => 0,
+            ReminderMode.Interval => 1,
+            ReminderMode.AtTimeThenInterval => 2,
+            _ => 0
+        };
+
+        var time = reminder.TimeOfDay ?? TimeOnly.FromDateTime(DateTime.Now.AddMinutes(30));
+        TimeHourBox.Text = $"{time.Hour:00}";
+        TimeMinuteBox.Text = $"{time.Minute:00}";
+        IntervalBox.Text = Math.Max(1, reminder.IntervalMinutes).ToString();
+
+        string soundTag = reminder.SoundOverride?.ToString() ?? "";
+        SoundOverrideCombo.SelectedIndex = 0;
+        for (int i = 0; i < SoundOverrideCombo.Items.Count; i++)
+        {
+            if (SoundOverrideCombo.Items[i] is ComboBoxItem item &&
+                string.Equals(item.Tag as string, soundTag, StringComparison.OrdinalIgnoreCase))
+            {
+                SoundOverrideCombo.SelectedIndex = i;
+                break;
+            }
+        }
+    }
+
+    private void ScheduleMode_Changed(object sender, RoutedEventArgs e) => UpdateSchedulePanels();
+
+    private void RecurrencePattern_Changed(object sender, SelectionChangedEventArgs e) => UpdateRecurrencePanels();
+
+    private void ReminderEnabled_Changed(object sender, RoutedEventArgs e) => UpdateReminderPanels();
+
+    private void ReminderMode_Changed(object sender, SelectionChangedEventArgs e) => UpdateReminderPanels();
+
+    private void UpdateSchedulePanels()
+    {
+        if (SpecificDatePanel == null || RecurrencePanel == null)
+            return;
+
+        SpecificDatePanel.Visibility = SchedDateRadio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        RecurrencePanel.Visibility = SchedRepeatRadio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        UpdateRecurrencePanels();
+    }
+
+    private void UpdateRecurrencePanels()
+    {
+        if (DailyPanel == null || WeeklyPanel == null || MonthlyPanel == null || YearlyPanel == null)
+            return;
+
+        var tag = (RecurrencePatternCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "Daily";
+        DailyPanel.Visibility = tag == "Daily" ? Visibility.Visible : Visibility.Collapsed;
+        WeeklyPanel.Visibility = tag == "Weekly" ? Visibility.Visible : Visibility.Collapsed;
+        MonthlyPanel.Visibility = tag == "Monthly" ? Visibility.Visible : Visibility.Collapsed;
+        YearlyPanel.Visibility = tag == "Yearly" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateReminderPanels()
+    {
+        if (ReminderDetailsPanel == null || TimePanel == null || IntervalPanel == null)
+            return;
+
+        bool enabled = ReminderEnabledCheck.IsChecked == true;
+        ReminderDetailsPanel.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        if (!enabled)
+            return;
+
+        var tag = (ReminderModeCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "AtTime";
+        TimePanel.Visibility = tag is "AtTime" or "AtTimeThenInterval" ? Visibility.Visible : Visibility.Collapsed;
+        IntervalPanel.Visibility = tag is "Interval" or "AtTimeThenInterval" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void PresetInterval_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string mins)
+        {
+            IntervalBox.Text = mins;
+        }
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed)
+            DragMove();
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        var title = TitleBox.Text.Trim();
+        if (string.IsNullOrEmpty(title))
+        {
+            System.Windows.MessageBox.Show("Введите название дела.", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
+            TitleBox.Focus();
+            return;
+        }
+
+        var reminder = BuildReminderConfig();
+        if (reminder == null)
+            return;
+
+        bool isRule = !_isSubtask && (SchedRepeatRadio.IsChecked == true || _editingRuleOnly);
+        if (isRule)
+        {
+            var rule = BuildRecurrenceRule(title, reminder);
+            if (rule == null)
+                return;
+
+            Result = new TaskEditorResult
+            {
+                IsRecurringRule = true,
+                Title = title,
+                Notes = NullIfEmpty(NotesBox.Text),
+                IsPriority = PriorityCheck.IsChecked == true,
+                ColorTag = _selectedColor,
+                ScheduledDate = _today,
+                Reminder = reminder,
+                Rule = rule
+            };
+        }
+        else
+        {
+            DateOnly scheduled = _today;
+            if (!_isSubtask && SchedDateRadio.IsChecked == true && TargetDatePicker.SelectedDate.HasValue)
+            {
+                scheduled = DateOnly.FromDateTime(TargetDatePicker.SelectedDate.Value);
+            }
+
+            Result = new TaskEditorResult
+            {
+                IsRecurringRule = false,
+                Title = title,
+                Notes = NullIfEmpty(NotesBox.Text),
+                IsPriority = PriorityCheck.IsChecked == true,
+                ColorTag = _selectedColor,
+                ScheduledDate = scheduled,
+                Reminder = reminder
+            };
+        }
+
+        DialogResult = true;
+        Close();
+    }
+
+    private ReminderConfig? BuildReminderConfig()
+    {
+        if (ReminderEnabledCheck.IsChecked != true)
+            return new ReminderConfig { IsEnabled = false, Mode = ReminderMode.None };
+
+        var tag = (ReminderModeCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "AtTime";
+        var mode = tag switch
+        {
+            "Interval" => ReminderMode.Interval,
+            "AtTimeThenInterval" => ReminderMode.AtTimeThenInterval,
+            _ => ReminderMode.AtTime
+        };
+
+        TimeOnly? timeOfDay = null;
+        if (mode is ReminderMode.AtTime or ReminderMode.AtTimeThenInterval)
+        {
+            if (!int.TryParse(TimeHourBox.Text.Trim(), out int h) || h is < 0 or > 23 ||
+                !int.TryParse(TimeMinuteBox.Text.Trim(), out int m) || m is < 0 or > 59)
+            {
+                System.Windows.MessageBox.Show("Введите корректное время (ЧЧ: 0–23, ММ: 0–59).", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return null;
+            }
+            timeOfDay = new TimeOnly(h, m);
+        }
+
+        int interval = 10;
+        if (mode is ReminderMode.Interval or ReminderMode.AtTimeThenInterval)
+        {
+            if (!int.TryParse(IntervalBox.Text.Trim(), out interval) || interval < 1 || interval > 1440)
+            {
+                System.Windows.MessageBox.Show("Интервал должен быть от 1 до 1440 минут.", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return null;
+            }
+        }
+
+        BuiltInSound? soundOverride = null;
+        var soundTag = (SoundOverrideCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+        if (!string.IsNullOrEmpty(soundTag) && Enum.TryParse<BuiltInSound>(soundTag, out var parsedSound))
+        {
+            soundOverride = parsedSound;
+        }
+
+        return new ReminderConfig
+        {
+            IsEnabled = true,
+            Mode = mode,
+            TimeOfDay = timeOfDay,
+            IntervalMinutes = interval,
+            SoundOverride = soundOverride
+        };
+    }
+
+    private RecurrenceRule? BuildRecurrenceRule(string title, ReminderConfig reminder)
+    {
+        var tag = (RecurrencePatternCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "Daily";
+        var pattern = Enum.TryParse<RecurrencePattern>(tag, out var p) ? p : RecurrencePattern.Daily;
+
+        var rule = _existingRule != null ? new RecurrenceRule { Id = _existingRule.Id, StartDate = _existingRule.StartDate } : new RecurrenceRule { StartDate = _today };
+        rule.Title = title;
+        rule.Notes = NullIfEmpty(NotesBox.Text);
+        rule.ColorTag = _selectedColor;
+        rule.IsPriority = PriorityCheck.IsChecked == true;
+        rule.IsEnabled = _existingRule?.IsEnabled ?? true;
+        rule.Pattern = pattern;
+        rule.ReminderTemplate = reminder.Clone(clearRuntimeState: true);
+        rule.LastGeneratedDate = null; // allow immediate evaluation if matches today
+
+        switch (pattern)
+        {
+            case RecurrencePattern.Daily:
+                if (!int.TryParse(DailyIntervalBox.Text.Trim(), out int di) || di < 1 || di > 365)
+                {
+                    System.Windows.MessageBox.Show("Интервал дней должен быть от 1 до 365.", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return null;
+                }
+                rule.Interval = di;
+                break;
+
+            case RecurrencePattern.Weekly:
+                var days = new List<DayOfWeek>();
+                if (DayMon.IsChecked == true) days.Add(DayOfWeek.Monday);
+                if (DayTue.IsChecked == true) days.Add(DayOfWeek.Tuesday);
+                if (DayWed.IsChecked == true) days.Add(DayOfWeek.Wednesday);
+                if (DayThu.IsChecked == true) days.Add(DayOfWeek.Thursday);
+                if (DayFri.IsChecked == true) days.Add(DayOfWeek.Friday);
+                if (DaySat.IsChecked == true) days.Add(DayOfWeek.Saturday);
+                if (DaySun.IsChecked == true) days.Add(DayOfWeek.Sunday);
+                if (days.Count == 0)
+                {
+                    System.Windows.MessageBox.Show("Выберите хотя бы один день недели.", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return null;
+                }
+                rule.DaysOfWeek = days;
+                break;
+
+            case RecurrencePattern.Monthly:
+                if (!int.TryParse(MonthDayBox.Text.Trim(), out int md) || md is < 1 or > 31)
+                {
+                    System.Windows.MessageBox.Show("Укажите число месяца от 1 до 31.", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return null;
+                }
+                rule.DayOfMonth = md;
+                break;
+
+            case RecurrencePattern.Yearly:
+                if (!int.TryParse(YearDayBox.Text.Trim(), out int yd) || yd is < 1 or > 31)
+                {
+                    System.Windows.MessageBox.Show("Укажите число от 1 до 31.", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return null;
+                }
+                rule.DayOfMonth = yd;
+                rule.MonthOfYear = YearMonthCombo.SelectedIndex + 1;
+                break;
+        }
+
+        rule.Subtasks = ParseSubtaskTemplates(TemplateSubtasksBox.Text);
+        return rule;
+    }
+
+    private static List<SubtaskTemplate> ParseSubtaskTemplates(string raw)
+    {
+        var roots = new List<SubtaskTemplate>();
+        if (string.IsNullOrWhiteSpace(raw))
+            return roots;
+
+        SubtaskTemplate? lastRoot = null;
+        foreach (var rawLine in raw.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None))
+        {
+            if (string.IsNullOrWhiteSpace(rawLine))
+                continue;
+
+            bool indented = rawLine.StartsWith("  ") || rawLine.StartsWith("\t");
+            var clean = rawLine.Trim();
+            if (indented && lastRoot != null)
+            {
+                lastRoot.Subtasks.Add(new SubtaskTemplate { Title = clean });
+            }
+            else
+            {
+                lastRoot = new SubtaskTemplate { Title = clean };
+                roots.Add(lastRoot);
+            }
+        }
+        return roots;
+    }
+
+    private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+        Close();
+    }
+}

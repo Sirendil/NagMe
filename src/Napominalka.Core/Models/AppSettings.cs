@@ -1,0 +1,97 @@
+namespace Napominalka.Core.Models;
+
+public sealed class AppSettings
+{
+    private double _backgroundOpacity = 0.88;
+    private double _soundVolume = 0.75;
+    private int _dayStartHour;
+
+    public WidgetWindowMode WindowMode { get; set; } = WidgetWindowMode.DesktopPinned;
+
+    public bool AlwaysOnTop { get; set; }
+
+    public bool LockPosition { get; set; }
+
+    public bool IsCompactMode { get; set; }
+
+    public double? WindowLeft { get; set; }
+
+    public double? WindowTop { get; set; }
+
+    public double WindowWidth { get; set; } = 380;
+
+    public double WindowHeight { get; set; } = 620;
+
+    public ThemeMode Theme { get; set; } = ThemeMode.System;
+
+    public bool UseSystemAccentColor { get; set; } = true;
+
+    public string AccentColorHex { get; set; } = "#0078D4";
+
+    public double BackgroundOpacity
+    {
+        get => _backgroundOpacity;
+        set => _backgroundOpacity = Math.Clamp(value, 0.25, 1.0);
+    }
+
+    public bool EnableGlassBlur { get; set; }
+
+    public int DayStartHour
+    {
+        get => _dayStartHour;
+        set => _dayStartHour = Math.Clamp(value, 0, 6);
+    }
+
+    public UncompletedRecurringPolicy RecurringRolloverPolicy { get; set; } =
+        UncompletedRecurringPolicy.ReplaceWithoutDuplicate;
+
+    public ReminderDisplayMode ReminderDisplay { get; set; } = ReminderDisplayMode.Both;
+
+    public BuiltInSound DefaultSound { get; set; } = BuiltInSound.Chime;
+
+    public string? CustomSoundPath { get; set; }
+
+    public double SoundVolume
+    {
+        get => _soundVolume;
+        set => _soundVolume = Math.Clamp(value, 0.0, 1.0);
+    }
+
+    public bool StartWithWindows { get; set; }
+
+    public bool QuietModeEnabled { get; set; }
+
+    public DateTime? QuietModeUntilUtc { get; set; }
+
+    public bool GlobalHotkeyEnabled { get; set; } = true;
+
+    public AppSettings Clone()
+    {
+        return new AppSettings
+        {
+            WindowMode = WindowMode,
+            AlwaysOnTop = AlwaysOnTop,
+            LockPosition = LockPosition,
+            IsCompactMode = IsCompactMode,
+            WindowLeft = WindowLeft,
+            WindowTop = WindowTop,
+            WindowWidth = WindowWidth,
+            WindowHeight = WindowHeight,
+            Theme = Theme,
+            UseSystemAccentColor = UseSystemAccentColor,
+            AccentColorHex = AccentColorHex,
+            BackgroundOpacity = BackgroundOpacity,
+            EnableGlassBlur = EnableGlassBlur,
+            DayStartHour = DayStartHour,
+            RecurringRolloverPolicy = RecurringRolloverPolicy,
+            ReminderDisplay = ReminderDisplay,
+            DefaultSound = DefaultSound,
+            CustomSoundPath = CustomSoundPath,
+            SoundVolume = SoundVolume,
+            StartWithWindows = StartWithWindows,
+            QuietModeEnabled = QuietModeEnabled,
+            QuietModeUntilUtc = QuietModeUntilUtc,
+            GlobalHotkeyEnabled = GlobalHotkeyEnabled
+        };
+    }
+}

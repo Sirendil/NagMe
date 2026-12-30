@@ -1,0 +1,1244 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Napominalka.App.Interop;
+using Napominalka.App.Services;
+using Napominalka.App.ViewModels;
+using Napominalka.App.Views;
+using Napominalka.Core.Models;
+using Napominalka.Core.Services;
+using MenuItem = System.Windows.Controls.MenuItem;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+
+namespace Napominalka.App;
+
+public partial class MainWindow : Window
+{
+    private readonly StorageService _storage;
+    private readonly ThemeManager _themeManager;
+    private readonly SoundPlayerService _soundPlayer;
+    private readonly TrayIconService _trayService;
+    private readonly bool _isSmokeTest;
+
+    private AppSettings _settings;
+    private AppDataStore _data;
+    private readonly DispatcherTimer _tickTimer;
+    private readonly List<AlarmPopupWindow> _activePopups = new();
+
+    private double _expandedHeight = 620;
+    private System.Windows.Point _dragStartPoint;
+    private TaskRowViewModel? _dragSourceVm;
+    private HwndSource? _hwndSource;
+    private SettingsWindow? _settingsWindow;
+    private bool _exiting;
+
+    private static readonly CultureInfo RuCulture = CultureInfo.GetCultureInfo("ru-RU");
+
+    public MainWindow(
+        StorageService storage,
+        ThemeManager themeManager,
+        SoundPlayerService soundPlayer,
+        TrayIconService trayService,
+        AppSettings settings,
+        AppDataStore data,
+        bool isSmokeTest = false)
+    {
+        InitializeComponent();
+
+        _storage = storage;
+        _themeManager = themeManager;
+        _soundPlayer = soundPlayer;
+        _trayService = trayService;
+        _settings = settings;
+        _data = data;
+        _isSmokeTest = isSmokeTest;
+
+        _expandedHeight = Math.Max(320, _settings.WindowHeight);
+        RestoreWindowGeometry();
+
+        _themeManager.ThemeChanged += OnSystemThemeChanged;
+
+        _tickTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(15)
+        };
+        _tickTimer.Tick += (_, _) => OnHeartbeat();
+
+        WireTrayEvents();
+
+        SourceInitialized += OnSourceInitialized;
+        Loaded += OnLoaded;
+        Closing += OnClosing;
+        LocationChanged += (_, _) => PersistWindowGeometry();
+        SizeChanged += (_, _) => PersistWindowGeometry();
+
+        RefreshAllViews();
+        UpdateHeaderControls();
+    }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        DesktopWindowHelper.ApplyToolWindowAndRoundedCorners(this);
+        DesktopWindowHelper.ApplyWindowMode(this, _settings.WindowMode, _settings.AlwaysOnTop);
+        DesktopWindowHelper.ApplyBlurBehind(this, _settings.EnableGlassBlur, _themeManager.IsCurrentThemeDark);
+
+        _hwndSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+        _hwndSource?.AddHook(WndProc);
+
+        if (!_isSmokeTest && _settings.GlobalHotkeyEnabled)
+        {
+            GlobalHotkeyHelper.Register(this);
+        }
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (DesktopWindowHelper.IsWindowPosChangingMessage(msg))
+        {
+            bool keepBottom = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
+            return DesktopWindowHelper.HandleWindowPosChanging(lParam, keepBottom);
+        }
+
+        if (msg == GlobalHotkeyHelper.WM_HOTKEY && wParam.ToInt32() == GlobalHotkeyHelper.HOTKEY_ID)
+        {
+            SummonWidget();
+            handled = true;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ApplyCompactState(updateHeight: true);
+
+        if (!_isSmokeTest)
+        {
+            OnHeartbeat();
+            _tickTimer.Start();
+        }
+    }
+
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_exiting && !_isSmokeTest)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        _tickTimer.Stop();
+        GlobalHotkeyHelper.Unregister(this);
+        _themeManager.ThemeChanged -= OnSystemThemeChanged;
+
+        foreach (var popup in _activePopups.ToList())
+        {
+            popup.Close();
+        }
+        _settingsWindow?.Close();
+    }
+
+    public void PrepareExit()
+    {
+        _exiting = true;
+        SaveAll();
+        Close();
+    }
+
+    private void OnSystemThemeChanged()
+    {
+        _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
+        DesktopWindowHelper.ApplyBlurBehind(this, _settings.EnableGlassBlur, _themeManager.IsCurrentThemeDark);
+    }
+
+    private void WireTrayEvents()
+    {
+        _trayService.ShowOrFocusRequested += SummonWidget;
+        _trayService.ToggleVisibilityRequested += () =>
+        {
+            if (IsVisible) Hide();
+            else SummonWidget();
+        };
+        _trayService.ToggleCompactRequested += () => ToggleCompactMode();
+        _trayService.WindowModeRequested += SetWindowMode;
+        _trayService.ToggleTopmostRequested += () =>
+        {
+            _settings.AlwaysOnTop = !_settings.AlwaysOnTop;
+            ApplyWindowBehavior();
+            SaveSettings();
+        };
+        _trayService.ToggleLockPositionRequested += () => ToggleLockPosition();
+        _trayService.SetQuietModeRequested += ApplyQuietMode;
+        _trayService.OpenSettingsRequested += OpenSettings;
+        _trayService.ExitRequested += PrepareExit;
+    }
+
+    public void SummonWidget()
+    {
+        if (!IsVisible)
+            Show();
+
+        if (_settings.IsCompactMode)
+        {
+            _settings.IsCompactMode = false;
+            ApplyCompactState(updateHeight: true);
+            SaveSettings();
+        }
+
+        Activate();
+    }
+
+    private void RestoreWindowGeometry()
+    {
+        var work = SystemParameters.WorkArea;
+        Width = Math.Clamp(_settings.WindowWidth, 310, Math.Max(360, work.Width));
+        Height = _settings.IsCompactMode ? 52 : Math.Clamp(_expandedHeight, 320, work.Height);
+
+        if (!_settings.WindowLeft.HasValue || !_settings.WindowTop.HasValue)
+        {
+            Left = work.Right - Width - 20;
+            Top = work.Top + 20;
+        }
+        else
+        {
+            Left = Math.Clamp(_settings.WindowLeft.Value, work.Left - Width + 80, work.Right - 80);
+            Top = Math.Clamp(_settings.WindowTop.Value, work.Top, work.Bottom - 50);
+        }
+    }
+
+    private void PersistWindowGeometry()
+    {
+        if (!IsLoaded)
+            return;
+
+        _settings.WindowLeft = Left;
+        _settings.WindowTop = Top;
+        _settings.WindowWidth = Width;
+        if (!_settings.IsCompactMode)
+        {
+            _expandedHeight = Height;
+            _settings.WindowHeight = Height;
+        }
+    }
+
+    private DateOnly Today => DayRolloverService.GetLogicalDate(DateTime.Now, _settings.DayStartHour);
+
+    private void OnHeartbeat()
+    {
+        var localNow = DateTime.Now;
+        var utcNow = DateTime.UtcNow;
+
+        bool rolled = DayRolloverService.ProcessDayRollover(_data, _settings, localNow, utcNow);
+        bool wasQuiet = _settings.QuietModeEnabled || _settings.QuietModeUntilUtc.HasValue;
+        var fired = ReminderEngine.EvaluateDueReminders(_data, _settings, localNow, utcNow);
+        bool nowQuiet = ReminderEngine.IsQuietModeActive(_settings, utcNow);
+
+        if (rolled || fired.Count > 0 || wasQuiet != nowQuiet)
+        {
+            SaveData();
+            if (wasQuiet != nowQuiet)
+                SaveSettings();
+
+            RefreshAllViews();
+            UpdateHeaderControls();
+        }
+
+        if (fired.Count > 0)
+        {
+            HandleFiredReminders(fired);
+        }
+    }
+
+    private void HandleFiredReminders(List<FiredReminder> fired)
+    {
+        // Play sound once for the batch (uses first reminder override if present)
+        var first = fired[0];
+        _soundPlayer.PlayReminderSound(
+            _storage.SoundsDirectory,
+            _settings,
+            first.SoundOverride,
+            first.CustomSoundPathOverride);
+
+        foreach (var r in fired)
+        {
+            if (_settings.ReminderDisplay is ReminderDisplayMode.Both or ReminderDisplayMode.WindowsNotificationOnly)
+            {
+                var subtitle = r.MissedCount > 1
+                    ? $"{r.Title} (пропущено: {r.MissedCount})"
+                    : r.Title;
+                _trayService.ShowNotification("Napominalka — Напоминание", subtitle);
+            }
+
+            if (_settings.ReminderDisplay is ReminderDisplayMode.Both or ReminderDisplayMode.PopupOnly)
+            {
+                var popup = new AlarmPopupWindow(r, _activePopups.Count);
+                popup.CompleteRequested += taskId =>
+                {
+                    TaskTreeService.SetCompleted(_data.Tasks, taskId, true, DateTime.UtcNow);
+                    SaveData();
+                    RefreshAllViews();
+                };
+                popup.SnoozeRequested += (taskId, mins) =>
+                {
+                    var task = TaskTreeService.FindById(_data.Tasks, taskId);
+                    if (task != null)
+                    {
+                        ReminderEngine.Snooze(task, mins, DateTime.UtcNow);
+                        SaveData();
+                        RefreshAllViews();
+                    }
+                };
+                popup.DisableRequested += taskId =>
+                {
+                    var task = TaskTreeService.FindById(_data.Tasks, taskId);
+                    if (task != null)
+                    {
+                        ReminderEngine.DisableReminder(task);
+                        SaveData();
+                        RefreshAllViews();
+                    }
+                };
+                popup.Dismissed += p =>
+                {
+                    _activePopups.Remove(p);
+                    for (int i = 0; i < _activePopups.Count; i++)
+                    {
+                        _activePopups[i].PositionBottomRight(i);
+                    }
+                };
+
+                _activePopups.Add(popup);
+                popup.Show();
+            }
+        }
+    }
+
+    private void RefreshAllViews()
+    {
+        var today = Today;
+
+        // Date header
+        var dt = today.ToDateTime(TimeOnly.MinValue);
+        var formatted = dt.ToString("ddd, d MMM", RuCulture);
+        DateTitleText.Text = char.ToUpper(formatted[0], RuCulture) + formatted[1..];
+
+        // TODAY tasks (Active && ScheduledDate <= today)
+        var todayRoots = _data.Tasks
+            .Where(t => t.Status == TaskStatusKind.Active && t.ScheduledDate <= today)
+            .OrderBy(t => t.SortOrder)
+            .ThenBy(t => t.CreatedLogicalDate)
+            .ToList();
+
+        var flatToday = new List<TaskRowViewModel>();
+        foreach (var root in todayRoots)
+        {
+            FlattenTask(root, 0, today, flatToday, isFuture: false);
+        }
+        TodayTasksList.ItemsSource = flatToday;
+        TodayEmptyText.Visibility = flatToday.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        int doneCount = todayRoots.Count(t => t.IsCompleted);
+        int totalCount = todayRoots.Count;
+        int remainingCount = totalCount - doneCount;
+        HeaderCountText.Text = $"{doneCount}/{totalCount}";
+        TabTodayLabel.Text = remainingCount > 0 ? $"Сегодня ({remainingCount})" : "Сегодня";
+
+        // UPCOMING future tasks
+        var upcomingRoots = _data.Tasks
+            .Where(t => t.Status == TaskStatusKind.Active && t.ScheduledDate > today)
+            .OrderBy(t => t.ScheduledDate)
+            .ThenBy(t => t.SortOrder)
+            .ToList();
+
+        var upcomingVms = new List<TaskRowViewModel>();
+        DateOnly? lastUpcomingDate = null;
+        foreach (var task in upcomingRoots)
+        {
+            string header = "";
+            if (lastUpcomingDate != task.ScheduledDate)
+            {
+                header = FormatRussianDateHeading(task.ScheduledDate, today);
+                lastUpcomingDate = task.ScheduledDate;
+            }
+            var (sc, st) = TaskTreeService.GetSubtaskProgress(task);
+            upcomingVms.Add(new TaskRowViewModel
+            {
+                Item = task,
+                Depth = 0,
+                SubtaskCompleted = sc,
+                SubtaskTotal = st,
+                GroupHeader = header,
+                IsFutureScheduled = true
+            });
+        }
+        UpcomingList.ItemsSource = upcomingVms;
+        UpcomingEmptyText.Visibility = upcomingVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // RECURRING rules
+        var ruleVms = _data.RecurrenceRules
+            .OrderByDescending(r => r.IsEnabled)
+            .ThenBy(r => r.Title)
+            .Select(r => new RecurrenceRuleRowViewModel { Rule = r })
+            .ToList();
+        RulesList.ItemsSource = ruleVms;
+        RulesEmptyText.Visibility = ruleVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // DEFERRED tasks
+        var deferredFilter = DeferredSearchBox.Text.Trim();
+        var deferredAll = _data.Tasks
+            .Where(t => t.Status == TaskStatusKind.Deferred)
+            .OrderBy(t => t.Title)
+            .ToList();
+
+        TabDeferredLabel.Text = deferredAll.Count > 0 ? $"Отл. ({deferredAll.Count})" : "Отлож.";
+
+        var deferredFiltered = string.IsNullOrEmpty(deferredFilter)
+            ? deferredAll
+            : deferredAll.Where(t => t.Title.Contains(deferredFilter, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var deferredVms = deferredFiltered.Select(t =>
+        {
+            var (sc, st) = TaskTreeService.GetSubtaskProgress(t);
+            return new TaskRowViewModel
+            {
+                Item = t,
+                Depth = 0,
+                SubtaskCompleted = sc,
+                SubtaskTotal = st
+            };
+        }).ToList();
+        DeferredList.ItemsSource = deferredVms;
+        DeferredEmptyText.Visibility = deferredVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // ARCHIVE tasks
+        var archived = _data.Tasks
+            .Where(t => t.Status == TaskStatusKind.Archived)
+            .OrderByDescending(t => t.ArchivedLogicalDate ?? t.ScheduledDate)
+            .ThenBy(t => t.Title)
+            .ToList();
+
+        var archiveVms = new List<TaskRowViewModel>();
+        DateOnly? lastArchDate = null;
+        foreach (var task in archived)
+        {
+            var archDate = task.ArchivedLogicalDate ?? task.ScheduledDate;
+            string header = "";
+            if (lastArchDate != archDate)
+            {
+                header = FormatRussianDateHeading(archDate, today);
+                lastArchDate = archDate;
+            }
+            archiveVms.Add(new TaskRowViewModel
+            {
+                Item = task,
+                Depth = 0,
+                GroupHeader = header
+            });
+        }
+        ArchiveList.ItemsSource = archiveVms;
+        ArchiveEmptyText.Visibility = archiveVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void FlattenTask(
+        TaskItem node,
+        int depth,
+        DateOnly today,
+        List<TaskRowViewModel> output,
+        bool isFuture)
+    {
+        var (sc, st) = TaskTreeService.GetSubtaskProgress(node);
+        output.Add(new TaskRowViewModel
+        {
+            Item = node,
+            Depth = depth,
+            CarryoverDays = depth == 0 ? DayRolloverService.GetCarryoverDays(node, today) : 0,
+            SubtaskCompleted = sc,
+            SubtaskTotal = st,
+            IsFutureScheduled = isFuture
+        });
+
+        if (node.IsExpanded && depth < TaskTreeService.MaxSubtaskDepth)
+        {
+            foreach (var child in node.Subtasks.OrderBy(s => s.SortOrder))
+            {
+                FlattenTask(child, depth + 1, today, output, isFuture);
+            }
+        }
+    }
+
+    private static string FormatRussianDateHeading(DateOnly date, DateOnly today)
+    {
+        if (date == today) return "Сегодня";
+        if (date == today.AddDays(1)) return "Завтра";
+        if (date == today.AddDays(-1)) return "Вчера";
+        return date.ToDateTime(TimeOnly.MinValue).ToString("d MMMM yyyy, ddd", RuCulture);
+    }
+
+    private void UpdateHeaderControls()
+    {
+        bool quietActive = ReminderEngine.IsQuietModeActive(_settings, DateTime.UtcNow);
+        QuietBtn.Content = quietActive ? "\uE7ED" : "\uEA8F";
+        QuietBtn.Foreground = (System.Windows.Media.Brush)FindResource(quietActive ? "WarningBrush" : "TextSecondaryBrush");
+
+        QuietBanner.Visibility = quietActive && !_settings.IsCompactMode ? Visibility.Visible : Visibility.Collapsed;
+        if (quietActive)
+        {
+            if (_settings.QuietModeUntilUtc.HasValue)
+            {
+                var left = _settings.QuietModeUntilUtc.Value - DateTime.UtcNow;
+                int mins = Math.Max(1, (int)Math.Ceiling(left.TotalMinutes));
+                QuietBannerText.Text = $"Тихий режим: ещё {mins} мин";
+            }
+            else
+            {
+                QuietBannerText.Text = "Тихий режим активен (до отключения)";
+            }
+        }
+
+        bool isDesktop = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
+        ModeBtn.Content = isDesktop ? "\uE718" : "\uE8A7";
+        ModeBtn.ToolTip = isDesktop
+            ? "Режим: на рабочем столе (нажмите для плавающего)"
+            : "Режим: плавающее окно (нажмите для закрепления на столе)";
+
+        LockBtn.Content = _settings.LockPosition ? "\uE72E" : "\uE785";
+        LockBtn.ToolTip = _settings.LockPosition ? "Позиция закреплена" : "Позиция не закреплена";
+        HeaderBar.Cursor = _settings.LockPosition ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
+
+        CompactBtn.Content = _settings.IsCompactMode ? "\uE922" : "\uE921";
+        CompactBtn.ToolTip = _settings.IsCompactMode ? "Развернуть виджет" : "Компактный режим";
+
+        bool canResize = !_settings.LockPosition && !_settings.IsCompactMode;
+        ResizeRight.IsEnabled = canResize;
+        ResizeBottom.IsEnabled = canResize;
+        ResizeCorner.IsEnabled = canResize;
+
+        _trayService.UpdateState(_settings, quietActive);
+    }
+
+    private void ApplyCompactState(bool updateHeight)
+    {
+        BodyPanel.Visibility = _settings.IsCompactMode ? Visibility.Collapsed : Visibility.Visible;
+        if (updateHeight)
+        {
+            if (_settings.IsCompactMode)
+            {
+                if (Height > 100) _expandedHeight = Height;
+                Height = 52;
+            }
+            else
+            {
+                Height = Math.Max(320, _expandedHeight);
+            }
+        }
+        UpdateHeaderControls();
+    }
+
+    private void ApplyWindowBehavior()
+    {
+        DesktopWindowHelper.ApplyWindowMode(this, _settings.WindowMode, _settings.AlwaysOnTop);
+        DesktopWindowHelper.ApplyBlurBehind(this, _settings.EnableGlassBlur, _themeManager.IsCurrentThemeDark);
+
+        if (!_isSmokeTest)
+        {
+            if (_settings.GlobalHotkeyEnabled)
+                GlobalHotkeyHelper.Register(this);
+            else
+                GlobalHotkeyHelper.Unregister(this);
+        }
+
+        UpdateHeaderControls();
+    }
+
+    private void SetWindowMode(WidgetWindowMode mode)
+    {
+        _settings.WindowMode = mode;
+        ApplyWindowBehavior();
+        SaveSettings();
+    }
+
+    private void ToggleCompactMode()
+    {
+        _settings.IsCompactMode = !_settings.IsCompactMode;
+        ApplyCompactState(updateHeight: true);
+        SaveSettings();
+    }
+
+    private void ToggleLockPosition()
+    {
+        _settings.LockPosition = !_settings.LockPosition;
+        UpdateHeaderControls();
+        SaveSettings();
+    }
+
+    private void ApplyQuietMode(int? minutes)
+    {
+        if (minutes == null)
+        {
+            _settings.QuietModeEnabled = false;
+            _settings.QuietModeUntilUtc = null;
+        }
+        else if (minutes < 0)
+        {
+            _settings.QuietModeEnabled = true;
+            _settings.QuietModeUntilUtc = null;
+        }
+        else
+        {
+            _settings.QuietModeEnabled = true;
+            _settings.QuietModeUntilUtc = DateTime.UtcNow.AddMinutes(minutes.Value);
+        }
+
+        SaveSettings();
+        UpdateHeaderControls();
+    }
+
+    // Header actions
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed && !_settings.LockPosition)
+        {
+            DragMove();
+        }
+    }
+
+    private void QuietBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(MakeQuietMenuItem("Выключить тихий режим", null));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MakeQuietMenuItem("На 30 минут", 30));
+        menu.Items.Add(MakeQuietMenuItem("На 1 час", 60));
+        menu.Items.Add(MakeQuietMenuItem("На 2 часа", 120));
+        menu.Items.Add(MakeQuietMenuItem("До отключения", -1));
+        menu.PlacementTarget = QuietBtn;
+        menu.IsOpen = true;
+    }
+
+    private MenuItem MakeQuietMenuItem(string header, int? minutes)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += (_, _) => ApplyQuietMode(minutes);
+        return item;
+    }
+
+    private void DisableQuiet_Click(object sender, RoutedEventArgs e) => ApplyQuietMode(null);
+
+    private void ModeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        SetWindowMode(_settings.WindowMode == WidgetWindowMode.DesktopPinned
+            ? WidgetWindowMode.Floating
+            : WidgetWindowMode.DesktopPinned);
+    }
+
+    private void LockBtn_Click(object sender, RoutedEventArgs e) => ToggleLockPosition();
+
+    private void CompactBtn_Click(object sender, RoutedEventArgs e) => ToggleCompactMode();
+
+    private void SettingsBtn_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private void OpenSettings()
+    {
+        if (_settingsWindow != null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(
+            _settings,
+            _storage,
+            _soundPlayer,
+            onSettingsChanged: () =>
+            {
+                _themeManager.Apply(_settings);
+                _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
+                ApplyWindowBehavior();
+                SaveSettings();
+                RefreshAllViews();
+            },
+            onBackupImported: bundle =>
+            {
+                _settings = bundle.Settings;
+                _data = bundle.Data;
+                _themeManager.Apply(_settings);
+                _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
+                ApplyWindowBehavior();
+                RestoreWindowGeometry();
+                SaveAll();
+                RefreshAllViews();
+            });
+
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
+
+    // Tabs
+    private void Tab_Changed(object sender, RoutedEventArgs e)
+    {
+        if (TodayView == null || ScheduleView == null || DeferredView == null || ArchiveView == null)
+            return;
+
+        TodayView.Visibility = TabToday.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ScheduleView.Visibility = TabSchedule.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DeferredView.Visibility = TabDeferred.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ArchiveView.Visibility = TabArchive.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // Quick Add
+    private void QuickAddBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        QuickAddPlaceholder.Visibility = string.IsNullOrEmpty(QuickAddBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void QuickAddBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            AddQuickTask();
+            e.Handled = true;
+        }
+    }
+
+    private void QuickAdd_Click(object sender, RoutedEventArgs e) => AddQuickTask();
+
+    private void AddQuickTask()
+    {
+        var title = QuickAddBox.Text.Trim();
+        if (string.IsNullOrEmpty(title))
+            return;
+
+        var today = Today;
+        int nextOrder = _data.Tasks.Count > 0 ? _data.Tasks.Max(t => t.SortOrder) + 1 : 0;
+        _data.Tasks.Add(new TaskItem
+        {
+            Title = title,
+            Status = TaskStatusKind.Active,
+            CreatedLogicalDate = today,
+            ScheduledDate = today,
+            SortOrder = nextOrder
+        });
+
+        QuickAddBox.Clear();
+        SaveData();
+        RefreshAllViews();
+    }
+
+    private void QuickAddWithReminder_Click(object sender, RoutedEventArgs e)
+    {
+        OpenCreateTaskDialog(initialTitle: QuickAddBox.Text.Trim(), focusReminder: true);
+        QuickAddBox.Clear();
+    }
+
+    private void QuickAddScheduled_Click(object sender, RoutedEventArgs e)
+    {
+        OpenCreateTaskDialog(initialTitle: QuickAddBox.Text.Trim(), initialDate: Today.AddDays(1));
+        QuickAddBox.Clear();
+    }
+
+    private void OpenCreateTaskDialog(
+        string? initialTitle = null,
+        DateOnly? initialDate = null,
+        bool forceRecurring = false,
+        bool focusReminder = false)
+    {
+        var dialog = new TaskEditorWindow(
+            Today,
+            initialTitle: initialTitle,
+            forceRecurring: forceRecurring,
+            initialDate: initialDate,
+            focusReminder: focusReminder);
+
+        if (dialog.ShowDialog() == true && dialog.Result != null)
+        {
+            ApplyEditorResult(null, null, dialog.Result);
+        }
+    }
+
+    private void ApplyEditorResult(TaskItem? existingTask, RecurrenceRule? existingRule, TaskEditorResult result)
+    {
+        var localNow = DateTime.Now;
+        var utcNow = DateTime.UtcNow;
+
+        if (result.IsRecurringRule && result.Rule != null)
+        {
+            if (existingRule != null)
+            {
+                int idx = _data.RecurrenceRules.FindIndex(r => r.Id == existingRule.Id);
+                if (idx >= 0) _data.RecurrenceRules[idx] = result.Rule;
+                else _data.RecurrenceRules.Add(result.Rule);
+            }
+            else
+            {
+                _data.RecurrenceRules.Add(result.Rule);
+            }
+
+            DayRolloverService.ProcessDayRollover(_data, _settings, localNow, utcNow);
+        }
+        else if (existingTask != null)
+        {
+            existingTask.Title = result.Title;
+            existingTask.Notes = result.Notes;
+            existingTask.IsPriority = result.IsPriority;
+            existingTask.ColorTag = result.ColorTag;
+
+            if (TaskTreeService.FindParentAndDepth(_data.Tasks, existingTask.Id).Depth == 0)
+            {
+                existingTask.ScheduledDate = result.ScheduledDate;
+                if (existingTask.Status == TaskStatusKind.Deferred && result.ScheduledDate > Today)
+                {
+                    existingTask.Status = TaskStatusKind.Active;
+                }
+            }
+
+            existingTask.Reminder = result.Reminder;
+            ReminderEngine.ArmReminder(existingTask.Reminder, existingTask.ScheduledDate, localNow, utcNow);
+        }
+        else
+        {
+            var newTask = new TaskItem
+            {
+                Title = result.Title,
+                Notes = result.Notes,
+                IsPriority = result.IsPriority,
+                ColorTag = result.ColorTag,
+                Status = TaskStatusKind.Active,
+                CreatedLogicalDate = Today,
+                ScheduledDate = result.ScheduledDate,
+                SortOrder = _data.Tasks.Count > 0 ? _data.Tasks.Max(t => t.SortOrder) + 1 : 0,
+                Reminder = result.Reminder
+            };
+            ReminderEngine.ArmReminder(newTask.Reminder, newTask.ScheduledDate, localNow, utcNow);
+            _data.Tasks.Add(newTask);
+        }
+
+        SaveData();
+        RefreshAllViews();
+    }
+
+    // Task Row Interactions
+    private void TaskCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            var task = TaskTreeService.FindById(_data.Tasks, id);
+            if (task != null)
+            {
+                TaskTreeService.SetCompleted(_data.Tasks, id, !task.IsCompleted, DateTime.UtcNow);
+                SaveData();
+                RefreshAllViews();
+            }
+        }
+    }
+
+    private void ToggleExpand_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            var task = TaskTreeService.FindById(_data.Tasks, id);
+            if (task != null)
+            {
+                task.IsExpanded = !task.IsExpanded;
+                SaveData();
+                RefreshAllViews();
+            }
+        }
+    }
+
+    private void AddSubtask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid parentId)
+        {
+            OpenAddSubtaskDialog(parentId);
+        }
+    }
+
+    private void OpenAddSubtaskDialog(Guid parentId)
+    {
+        if (!TaskTreeService.CanAddSubtask(_data.Tasks, parentId))
+            return;
+
+        var dialog = new TaskEditorWindow(Today, isSubtask: true);
+        if (dialog.ShowDialog() == true && dialog.Result != null)
+        {
+            var parent = TaskTreeService.FindById(_data.Tasks, parentId);
+            var child = new TaskItem
+            {
+                Title = dialog.Result.Title,
+                Notes = dialog.Result.Notes,
+                IsPriority = dialog.Result.IsPriority,
+                ColorTag = dialog.Result.ColorTag,
+                Status = TaskStatusKind.Active,
+                CreatedLogicalDate = Today,
+                ScheduledDate = parent?.ScheduledDate ?? Today,
+                Reminder = dialog.Result.Reminder
+            };
+            ReminderEngine.ArmReminder(child.Reminder, child.ScheduledDate, DateTime.Now, DateTime.UtcNow);
+            TaskTreeService.TryAddSubtask(_data.Tasks, parentId, child);
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
+    private void EditReminder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            OpenEditTaskDialog(id, focusReminder: true);
+        }
+    }
+
+    private void EditTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            OpenEditTaskDialog(id, focusReminder: false);
+        }
+    }
+
+    private void TaskRow_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && sender is FrameworkElement el && el.Tag is TaskRowViewModel vm)
+        {
+            OpenEditTaskDialog(vm.Item.Id, focusReminder: false);
+            e.Handled = true;
+        }
+    }
+
+    private void OpenEditTaskDialog(Guid id, bool focusReminder)
+    {
+        var task = TaskTreeService.FindById(_data.Tasks, id);
+        if (task == null) return;
+
+        var (_, _, depth) = TaskTreeService.FindParentAndDepth(_data.Tasks, id);
+        var dialog = new TaskEditorWindow(Today, existingTask: task, isSubtask: depth > 0, focusReminder: focusReminder);
+        if (dialog.ShowDialog() == true && dialog.Result != null)
+        {
+            ApplyEditorResult(task, null, dialog.Result);
+        }
+    }
+
+    private void DeferTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            DeferTask(id);
+        }
+    }
+
+    private void DeferTask(Guid id)
+    {
+        var task = TaskTreeService.FindById(_data.Tasks, id);
+        if (task == null) return;
+
+        task.Status = TaskStatusKind.Deferred;
+        TaskTreeService.DisableRemindersRecursive(task);
+        SaveData();
+        RefreshAllViews();
+    }
+
+    private void MoveToToday_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            var task = TaskTreeService.FindById(_data.Tasks, id);
+            if (task == null) return;
+
+            task.Status = TaskStatusKind.Active;
+            task.ScheduledDate = Today;
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
+    private void RestoreFromArchive_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            var task = TaskTreeService.FindById(_data.Tasks, id);
+            if (task == null) return;
+
+            task.Status = TaskStatusKind.Active;
+            task.ScheduledDate = Today;
+            task.ArchivedLogicalDate = null;
+            TaskTreeService.SetCompleted(_data.Tasks, task.Id, false, DateTime.UtcNow);
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
+    private void DeleteTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid id)
+        {
+            TaskTreeService.RemoveById(_data.Tasks, id);
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
+    // Context Menu on Task Rows
+    private void TaskContextMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ContextMenu menu || menu.PlacementTarget is not FrameworkElement fe || fe.Tag is not TaskRowViewModel vm)
+            return;
+
+        foreach (var obj in menu.Items)
+        {
+            if (obj is not MenuItem item || item.Tag is not string tag)
+                continue;
+
+            item.IsEnabled = tag switch
+            {
+                "AddSubtask" => vm.CanAddSubtask,
+                "Defer" => vm.IsRoot,
+                "Tomorrow" => vm.IsRoot,
+                _ => true
+            };
+        }
+    }
+
+    private void CtxMenuAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem item ||
+            item.Tag is not string tag ||
+            item.Parent is not ContextMenu menu ||
+            menu.PlacementTarget is not FrameworkElement fe ||
+            fe.Tag is not TaskRowViewModel vm)
+            return;
+
+        var id = vm.Item.Id;
+        switch (tag)
+        {
+            case "AddSubtask":
+                OpenAddSubtaskDialog(id);
+                break;
+            case "Reminder":
+                OpenEditTaskDialog(id, focusReminder: true);
+                break;
+            case "Edit":
+                OpenEditTaskDialog(id, focusReminder: false);
+                break;
+            case "Tomorrow":
+                vm.Item.ScheduledDate = Today.AddDays(1);
+                SaveData();
+                RefreshAllViews();
+                break;
+            case "Defer":
+                DeferTask(id);
+                break;
+            case "Priority":
+                vm.Item.IsPriority = !vm.Item.IsPriority;
+                SaveData();
+                RefreshAllViews();
+                break;
+            case "Delete":
+                TaskTreeService.RemoveById(_data.Tasks, id);
+                SaveData();
+                RefreshAllViews();
+                break;
+        }
+    }
+
+    // Drag & Drop Reorder / Nest
+    private void TaskRow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStartPoint = e.GetPosition(null);
+        _dragSourceVm = (sender as FrameworkElement)?.Tag as TaskRowViewModel;
+    }
+
+    private void TaskRow_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragSourceVm == null)
+            return;
+
+        var pos = e.GetPosition(null);
+        if (Math.Abs(pos.X - _dragStartPoint.X) < 8 && Math.Abs(pos.Y - _dragStartPoint.Y) < 8)
+            return;
+
+        var vm = _dragSourceVm;
+        _dragSourceVm = null;
+        DragDrop.DoDragDrop((DependencyObject)sender, new System.Windows.DataObject("NapominalkaTaskId", vm.Item.Id), System.Windows.DragDropEffects.Move);
+    }
+
+    private void TaskRow_DragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent("NapominalkaTaskId") ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void TaskRow_Drop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent("NapominalkaTaskId") || sender is not FrameworkElement el || el.Tag is not TaskRowViewModel targetVm)
+            return;
+
+        var sourceId = (Guid)e.Data.GetData("NapominalkaTaskId");
+        if (sourceId == targetVm.Item.Id)
+            return;
+
+        var dropPos = e.GetPosition(el);
+        double ratio = dropPos.Y / Math.Max(1, el.ActualHeight);
+
+        bool moved;
+        if (ratio is >= 0.28 and <= 0.72 && targetVm.CanAddSubtask)
+        {
+            // Center drop: nest as subtask
+            moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, targetVm.Item.Id, targetVm.Item.Subtasks.Count);
+        }
+        else
+        {
+            // Edge drop: reorder alongside target
+            var (parent, _, _) = TaskTreeService.FindParentAndDepth(_data.Tasks, targetVm.Item.Id);
+            var list = parent != null ? parent.Subtasks : _data.Tasks;
+            int idx = list.IndexOf(targetVm.Item);
+            if (ratio > 0.5) idx++;
+            moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, parent?.Id, idx);
+        }
+
+        if (moved)
+        {
+            SaveData();
+            RefreshAllViews();
+        }
+        e.Handled = true;
+    }
+
+    private void TaskList_DragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent("NapominalkaTaskId") ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+    }
+
+    private void TaskList_Drop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent("NapominalkaTaskId"))
+            return;
+
+        var sourceId = (Guid)e.Data.GetData("NapominalkaTaskId");
+        if (TaskTreeService.TryMoveTask(_data.Tasks, sourceId, null, _data.Tasks.Count))
+        {
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
+    // Schedule / Recurring handlers
+    private void AddFutureTask_Click(object sender, RoutedEventArgs e) =>
+        OpenCreateTaskDialog(initialDate: Today.AddDays(1));
+
+    private void AddRecurrenceRule_Click(object sender, RoutedEventArgs e) =>
+        OpenCreateTaskDialog(forceRecurring: true);
+
+    private void ToggleRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid ruleId)
+        {
+            var rule = _data.RecurrenceRules.FirstOrDefault(r => r.Id == ruleId);
+            if (rule != null)
+            {
+                rule.IsEnabled = !rule.IsEnabled;
+                if (rule.IsEnabled)
+                    DayRolloverService.ProcessDayRollover(_data, _settings, DateTime.Now, DateTime.UtcNow);
+                SaveData();
+                RefreshAllViews();
+            }
+        }
+    }
+
+    private void EditRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid ruleId)
+        {
+            var rule = _data.RecurrenceRules.FirstOrDefault(r => r.Id == ruleId);
+            if (rule == null) return;
+
+            var dialog = new TaskEditorWindow(Today, existingRule: rule);
+            if (dialog.ShowDialog() == true && dialog.Result != null)
+            {
+                ApplyEditorResult(null, rule, dialog.Result);
+            }
+        }
+    }
+
+    private void DeleteRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement el && el.Tag is Guid ruleId)
+        {
+            _data.RecurrenceRules.RemoveAll(r => r.Id == ruleId);
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
+    // Deferred search
+    private void DeferredSearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        DeferredSearchPlaceholder.Visibility = string.IsNullOrEmpty(DeferredSearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        RefreshAllViews();
+    }
+
+    // Archive clear
+    private void ClearArchive_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_data.Tasks.Any(t => t.Status == TaskStatusKind.Archived))
+            return;
+
+        var res = System.Windows.MessageBox.Show(
+            "Удалить все выполненные дела из архива?",
+            "Napominalka",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (res == MessageBoxResult.Yes)
+        {
+            _data.Tasks.RemoveAll(t => t.Status == TaskStatusKind.Archived);
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
+    // Resize thumbs
+    private void ResizeRight_DragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (_settings.LockPosition) return;
+        Width = Math.Max(MinWidth, Width + e.HorizontalChange);
+    }
+
+    private void ResizeBottom_DragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (_settings.LockPosition || _settings.IsCompactMode) return;
+        Height = Math.Max(320, Height + e.VerticalChange);
+    }
+
+    private void ResizeCorner_DragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (_settings.LockPosition || _settings.IsCompactMode) return;
+        Width = Math.Max(MinWidth, Width + e.HorizontalChange);
+        Height = Math.Max(320, Height + e.VerticalChange);
+    }
+
+    // Persistence helpers
+    private void SaveData()
+    {
+        if (_isSmokeTest) return;
+        _storage.SaveData(_data);
+    }
+
+    private void SaveSettings()
+    {
+        if (_isSmokeTest) return;
+        _storage.SaveSettings(_settings);
+    }
+
+    private void SaveAll()
+    {
+        if (_isSmokeTest) return;
+        _storage.SaveData(_data);
+        _storage.SaveSettings(_settings);
+    }
+}
