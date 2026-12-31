@@ -37,23 +37,25 @@ public partial class MainWindow : Window
     private static readonly (string Name, string? Hex)[] QuickColorOptions =
     {
         ("Без цвета", null),
-        ("Красный", "#E74856"),
-        ("Оранжевый", "#FF8C00"),
-        ("Жёлтый", "#F6B94E"),
-        ("Зелёный", "#00CC6A"),
-        ("Бирюзовый", "#00B7C3"),
-        ("Синий", "#0078D4"),
-        ("Фиолетовый", "#8764B8"),
-        ("Розовый", "#E3008C"),
-        ("Лаймовый", "#76B900"),
-        ("Стальной", "#6B7A8F")
+        ("Красный", "#E53935"),
+        ("Оранжевый", "#FB8C00"),
+        ("Жёлтый", "#FFEE58"),
+        ("Зелёный", "#00C853"),
+        ("Голубой", "#00E5FF"),
+        ("Синий", "#2962FF"),
+        ("Фиолетовый", "#AA00FF"),
+        ("Розовый", "#FF4081"),
+        ("Коричневый", "#8D6E63"),
+        ("Серебристый", "#CFD8DC")
     };
 
     private static readonly string[] InlineQuickColors =
     {
-        "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#0078D4",
-        "#8764B8", "#00B7C3", "#E3008C", "#76B900", "#6B7A8F"
+        "#E53935", "#FB8C00", "#FFEE58", "#00C853", "#00E5FF",
+        "#2962FF", "#AA00FF", "#FF4081", "#8D6E63", "#CFD8DC"
     };
+
+    private bool _suppressHeaderCalendarEvent;
 
     private sealed class DragRowSnapshot
     {
@@ -162,6 +164,15 @@ public partial class MainWindow : Window
         };
         QuickColorPopup.Opened += (_, _) => UpdateGhostOpacity();
         QuickColorPopup.Closed += (_, _) =>
+        {
+            if (_settings.GhostHoverMode)
+            {
+                _ghostLeaveTimer.Stop();
+                _ghostLeaveTimer.Start();
+            }
+        };
+        HeaderCalendarPopup.Opened += (_, _) => UpdateGhostOpacity();
+        HeaderCalendarPopup.Closed += (_, _) =>
         {
             if (_settings.GhostHoverMode)
             {
@@ -965,6 +976,7 @@ public partial class MainWindow : Window
                            IsMouseOver ||
                            IsKeyboardFocusWithin ||
                            QuickColorPopup.IsOpen ||
+                           HeaderCalendarPopup.IsOpen ||
                            _isContextMenuOpen ||
                            _isDragging;
 
@@ -1087,6 +1099,36 @@ public partial class MainWindow : Window
         var item = new MenuItem { Header = header };
         item.Click += (_, _) => ApplyQuietMode(minutes);
         return item;
+    }
+
+    private void DateCalendarBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (HeaderCalendarPopup.IsOpen)
+        {
+            HeaderCalendarPopup.IsOpen = false;
+            return;
+        }
+
+        _suppressHeaderCalendarEvent = true;
+        HeaderCalendar.SelectedDate = null;
+        HeaderCalendar.DisplayDate = Today.ToDateTime(TimeOnly.MinValue);
+        _suppressHeaderCalendarEvent = false;
+        HeaderCalendarPopup.IsOpen = true;
+    }
+
+    private void HeaderCalendar_SelectedDatesChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressHeaderCalendarEvent || !HeaderCalendar.SelectedDate.HasValue)
+            return;
+
+        var pickedDate = DateOnly.FromDateTime(HeaderCalendar.SelectedDate.Value);
+        HeaderCalendarPopup.IsOpen = false;
+        Mouse.Capture(null);
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            OpenCreateTaskDialog(initialDate: pickedDate, focusReminder: true);
+        }));
     }
 
     private void DisableQuiet_Click(object sender, RoutedEventArgs e) => ApplyQuietMode(null);

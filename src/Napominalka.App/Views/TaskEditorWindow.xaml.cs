@@ -27,7 +27,7 @@ public partial class TaskEditorWindow : Window
 {
     private static readonly string?[] ColorOptions =
     {
-        null, "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#00B7C3", "#0078D4", "#8764B8", "#E3008C", "#76B900", "#6B7A8F"
+        null, "#E53935", "#FB8C00", "#FFEE58", "#00C853", "#00E5FF", "#2962FF", "#AA00FF", "#FF4081", "#8D6E63", "#CFD8DC"
     };
 
     private readonly DateOnly _today;
