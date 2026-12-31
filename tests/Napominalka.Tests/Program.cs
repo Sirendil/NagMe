@@ -514,6 +514,31 @@ Test("Subtask reminder inherits darkened parent color when unset", () =>
     Assert(grandColor == ReminderEngine.DarkenHex("#0080FF", 0.44), $"Unexpected grandchild color: {grandColor}");
 });
 
+// 11. Reorder up/down, nest into parent, and un-nest back to root
+Test("TaskTreeService reorders up/down, nests, and promotes subtasks cleanly", () =>
+{
+    var a = new TaskItem { Title = "A", SortOrder = 0 };
+    var b = new TaskItem { Title = "B", SortOrder = 1 };
+    var c = new TaskItem { Title = "C", SortOrder = 2 };
+    var roots = new List<TaskItem> { a, b, c };
+
+    // Move A down to after B
+    Assert(TaskTreeService.TryMoveTask(roots, a.Id, null, 2), "Move A after B");
+    Assert(roots[0].Id == b.Id && roots[1].Id == a.Id && roots[2].Id == c.Id, "Order should be B, A, C");
+
+    // Move C up to front
+    Assert(TaskTreeService.TryMoveTask(roots, c.Id, null, 0), "Move C to front");
+    Assert(roots[0].Id == c.Id && roots[1].Id == b.Id && roots[2].Id == a.Id, "Order should be C, B, A");
+
+    // Nest A into C
+    Assert(TaskTreeService.TryMoveTask(roots, a.Id, c.Id, 0), "Nest A into C");
+    Assert(roots.Count == 2 && c.Subtasks.Count == 1 && c.Subtasks[0].Id == a.Id, "A should be child of C");
+
+    // Promote A back to root at index 1
+    Assert(TaskTreeService.TryMoveTask(roots, a.Id, null, 1), "Promote A to root");
+    Assert(roots.Count == 3 && roots[1].Id == a.Id && c.Subtasks.Count == 0, "A should return to root between C and B");
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

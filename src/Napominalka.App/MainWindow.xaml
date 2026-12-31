@@ -278,10 +278,7 @@
                         <!-- Task Tree List -->
                         <ScrollViewer x:Name="TodayScrollViewer" Grid.Row="2" VerticalScrollBarVisibility="Hidden">
                             <StackPanel x:Name="TodayTasksPanel">
-                                <ItemsControl x:Name="TodayTasksList"
-                                              AllowDrop="True"
-                                              DragOver="TaskList_DragOver"
-                                              Drop="TaskList_Drop">
+                                <ItemsControl x:Name="TodayTasksList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border x:Name="RowCard"
@@ -292,9 +289,6 @@
                                                     BorderBrush="{Binding CardBorderBrush}"
                                                     BorderThickness="1"
                                                     ToolTip="{Binding TooltipText}"
-                                                    AllowDrop="True"
-                                                    DragOver="TaskRow_DragOver"
-                                                    Drop="TaskRow_Drop"
                                                     MouseLeftButtonDown="TaskRow_DoubleClick"
                                                     Tag="{Binding}">
                                                 <Border.ContextMenu>
@@ -338,7 +332,8 @@
                                                                 Tag="{Binding}"
                                                                 PreviewMouseLeftButtonDown="DragHandle_PreviewMouseDown"
                                                                 PreviewMouseLeftButtonUp="DragHandle_PreviewMouseUp"
-                                                                MouseMove="DragHandle_MouseMove">
+                                                                MouseMove="DragHandle_MouseMove"
+                                                                LostMouseCapture="DragHandle_LostMouseCapture">
                                                             <UniformGrid Columns="2" Rows="3" Width="8" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                                 <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
                                                                 <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
@@ -552,6 +547,13 @@
                                            Visibility="Collapsed" />
                             </StackPanel>
                         </ScrollViewer>
+
+                        <!-- Floating animated drag-and-drop overlay -->
+                        <Canvas x:Name="DragOverlayCanvas"
+                                Grid.Row="2"
+                                IsHitTestVisible="False"
+                                Panel.ZIndex="100"
+                                ClipToBounds="False" />
                     </Grid>
 
                     <!-- TAB 2: РАСПИСАНИЕ (Future + Recurring) -->
@@ -809,7 +811,7 @@
         <Thumb x:Name="ResizeBottom" Height="6" VerticalAlignment="Bottom" Margin="12,0,12,0" Cursor="SizeNS" Opacity="0" DragDelta="ResizeBottom_DragDelta" />
         <Thumb x:Name="ResizeCorner" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" Opacity="0" DragDelta="ResizeCorner_DragDelta" />
 
-        <!-- Quick 6-color inline picker popup -->
+        <!-- Quick 10-color inline picker popup -->
         <Popup x:Name="QuickColorPopup"
                StaysOpen="False"
                AllowsTransparency="True"
@@ -824,7 +826,7 @@
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.4" Color="#000000" />
                 </Border.Effect>
-                <StackPanel x:Name="QuickColorPopupPanel" Orientation="Horizontal" />
+                <UniformGrid x:Name="QuickColorPopupPanel" Columns="6" />
             </Border>
         </Popup>
     </Grid>

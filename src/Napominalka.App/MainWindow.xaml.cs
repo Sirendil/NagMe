@@ -44,17 +44,46 @@ public partial class MainWindow : Window
         ("Бирюзовый", "#00B7C3"),
         ("Синий", "#0078D4"),
         ("Фиолетовый", "#8764B8"),
-        ("Розовый", "#E3008C")
+        ("Розовый", "#E3008C"),
+        ("Лаймовый", "#76B900"),
+        ("Стальной", "#6B7A8F")
     };
 
     private static readonly string[] InlineQuickColors =
     {
-        "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#0078D4", "#8764B8"
+        "#E74856", "#FF8C00", "#F6B94E", "#00CC6A", "#0078D4",
+        "#8764B8", "#00B7C3", "#E3008C", "#76B900", "#6B7A8F"
     };
+
+    private sealed class DragRowSnapshot
+    {
+        public required int Index { get; init; }
+        public required TaskRowViewModel Vm { get; init; }
+        public required Border Card { get; init; }
+        public required TranslateTransform Transform { get; init; }
+        public required double OriginalTop { get; init; }
+        public required double Height { get; init; }
+        public required System.Windows.Media.Brush OriginalBorderBrush { get; init; }
+    }
 
     private double _expandedHeight = 620;
     private System.Windows.Point _dragStartPoint;
     private TaskRowViewModel? _dragSourceVm;
+    private bool _isDragging;
+    private bool _isSettlingDrag;
+    private FrameworkElement? _dragCaptureElement;
+    private Border? _dragSourceCard;
+    private Border? _dragFloatingCard;
+    private ScaleTransform? _dragFloatingScale;
+    private Border? _dragNestHint;
+    private double _dragGrabOffsetY;
+    private double _dragCardLeft;
+    private double _dragStartScrollOffset;
+    private int _dragSourceIndex = -1;
+    private double _dragSourceSlotHeight;
+    private int _currentInsertSlot = -1;
+    private int _currentNestTargetIndex = -1;
+    private readonly List<DragRowSnapshot> _dragRows = new();
     private HwndSource? _hwndSource;
     private SettingsWindow? _settingsWindow;
     private bool _exiting;
@@ -123,6 +152,14 @@ public partial class MainWindow : Window
             }
         };
         IsKeyboardFocusWithinChanged += (_, _) => UpdateGhostOpacity();
+        PreviewKeyDown += (_, ke) =>
+        {
+            if (_isDragging && ke.Key == Key.Escape)
+            {
+                CancelVisualDrag();
+                ke.Handled = true;
+            }
+        };
         QuickColorPopup.Opened += (_, _) => UpdateGhostOpacity();
         QuickColorPopup.Closed += (_, _) =>
         {
@@ -928,7 +965,8 @@ public partial class MainWindow : Window
                            IsMouseOver ||
                            IsKeyboardFocusWithin ||
                            QuickColorPopup.IsOpen ||
-                           _isContextMenuOpen;
+                           _isContextMenuOpen ||
+                           _isDragging;
 
         double target = keepVisible ? 1.0 : Math.Clamp(_settings.GhostIdleOpacity, 0.05, 0.60);
 
@@ -1309,7 +1347,7 @@ public partial class MainWindow : Window
             {
                 Width = 22,
                 Height = 22,
-                Margin = new Thickness(2, 0, 2, 0),
+                Margin = new Thickness(3),
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = hex
             };
@@ -1342,7 +1380,7 @@ public partial class MainWindow : Window
         {
             Width = 22,
             Height = 22,
-            Margin = new Thickness(4, 0, 0, 0),
+            Margin = new Thickness(3),
             Cursor = System.Windows.Input.Cursors.Hand,
             ToolTip = "Сбросить цвет"
         };
@@ -1639,90 +1677,464 @@ public partial class MainWindow : Window
         }
     }
 
-    // Drag & Drop Reorder / Nest (initiated strictly from the front grip handle)
+    // Animated Drag & Drop Reorder / Nest (initiated strictly from the front grip handle)
     private void DragHandle_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
-        _dragStartPoint = e.GetPosition(null);
-        _dragSourceVm = (sender as FrameworkElement)?.Tag as TaskRowViewModel;
-    }
+        if (_isSettlingDrag)
+            return;
 
-    private void DragHandle_PreviewMouseUp(object sender, MouseButtonEventArgs e)
-    {
-        _dragSourceVm = null;
+        _dragStartPoint = e.GetPosition(TodayScrollViewer);
+        _dragSourceVm = (sender as FrameworkElement)?.Tag as TaskRowViewModel;
+        _dragCaptureElement = sender as FrameworkElement;
+        _dragSourceCard = FindParentRowCard(sender as DependencyObject);
+        e.Handled = true;
     }
 
     private void DragHandle_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _dragSourceVm == null)
+        if (_isSettlingDrag)
             return;
 
-        var pos = e.GetPosition(null);
-        if (Math.Abs(pos.X - _dragStartPoint.X) < 6 && Math.Abs(pos.Y - _dragStartPoint.Y) < 6)
-            return;
-
-        var vm = _dragSourceVm;
-        _dragSourceVm = null;
-        DragDrop.DoDragDrop((DependencyObject)sender, new System.Windows.DataObject("NapominalkaTaskId", vm.Item.Id), System.Windows.DragDropEffects.Move);
-    }
-
-    private void TaskRow_DragOver(object sender, System.Windows.DragEventArgs e)
-    {
-        e.Effects = e.Data.GetDataPresent("NapominalkaTaskId") ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    private void TaskRow_Drop(object sender, System.Windows.DragEventArgs e)
-    {
-        if (!e.Data.GetDataPresent("NapominalkaTaskId") || sender is not FrameworkElement el || el.Tag is not TaskRowViewModel targetVm)
-            return;
-
-        var sourceId = (Guid)e.Data.GetData("NapominalkaTaskId");
-        if (sourceId == targetVm.Item.Id)
-            return;
-
-        var dropPos = e.GetPosition(el);
-        double ratio = dropPos.Y / Math.Max(1, el.ActualHeight);
-
-        bool moved;
-        if (ratio is >= 0.28 and <= 0.72 && targetVm.CanAddSubtask)
+        if (!_isDragging)
         {
-            // Center drop: nest as subtask
-            moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, targetVm.Item.Id, targetVm.Item.Subtasks.Count);
+            if (e.LeftButton != MouseButtonState.Pressed || _dragSourceVm == null || _dragSourceCard == null || _dragCaptureElement == null)
+                return;
+
+            var current = e.GetPosition(TodayScrollViewer);
+            if (Math.Abs(current.X - _dragStartPoint.X) < 5 && Math.Abs(current.Y - _dragStartPoint.Y) < 5)
+                return;
+
+            if (!BeginVisualDrag(current))
+                return;
+        }
+
+        UpdateVisualDrag(e.GetPosition(TodayScrollViewer));
+    }
+
+    private void DragHandle_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_isDragging)
+        {
+            CompleteVisualDrag();
+            e.Handled = true;
+            return;
+        }
+
+        _dragSourceVm = null;
+        _dragCaptureElement = null;
+        _dragSourceCard = null;
+    }
+
+    private void DragHandle_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_isDragging && !_isSettlingDrag)
+        {
+            CancelVisualDrag();
+        }
+    }
+
+    private bool BeginVisualDrag(System.Windows.Point pointerInScroll)
+    {
+        if (_dragSourceVm == null || _dragSourceCard == null || _dragCaptureElement == null)
+            return false;
+
+        _dragRows.Clear();
+        _dragSourceIndex = -1;
+        _currentInsertSlot = -1;
+        _currentNestTargetIndex = -1;
+        _dragStartScrollOffset = TodayScrollViewer.VerticalOffset;
+
+        for (int i = 0; i < TodayTasksList.Items.Count; i++)
+        {
+            if (TodayTasksList.Items[i] is not TaskRowViewModel vm)
+                continue;
+
+            if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(i) is not DependencyObject container)
+                continue;
+
+            var card = FindVisualChildByName<Border>(container, "RowCard");
+            if (card == null)
+                continue;
+
+            var transform = new TranslateTransform(0, 0);
+            card.RenderTransform = transform;
+
+            var topLeft = card.TranslatePoint(new System.Windows.Point(0, 0), TodayScrollViewer);
+            double slotH = card.ActualHeight + card.Margin.Top + card.Margin.Bottom;
+
+            var snap = new DragRowSnapshot
+            {
+                Index = _dragRows.Count,
+                Vm = vm,
+                Card = card,
+                Transform = transform,
+                OriginalTop = topLeft.Y,
+                Height = slotH,
+                OriginalBorderBrush = card.BorderBrush
+            };
+            _dragRows.Add(snap);
+
+            if (vm.Item.Id == _dragSourceVm.Item.Id)
+            {
+                _dragSourceIndex = snap.Index;
+                _dragSourceSlotHeight = slotH;
+                _dragSourceCard = card;
+                _dragCardLeft = topLeft.X;
+                _dragGrabOffsetY = pointerInScroll.Y - topLeft.Y;
+            }
+        }
+
+        if (_dragSourceIndex < 0 || _dragRows.Count <= 1)
+        {
+            _dragRows.Clear();
+            _dragSourceVm = null;
+            return false;
+        }
+
+        // Capture visual snapshot of the dragged card and lift it forward
+        var visualBrush = new VisualBrush(_dragSourceCard)
+        {
+            Stretch = Stretch.None,
+            AlignmentX = AlignmentX.Left,
+            AlignmentY = AlignmentY.Top
+        };
+
+        _dragNestHint = new Border
+        {
+            Background = (System.Windows.Media.Brush)FindResource("AccentBrush"),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(7, 2, 7, 2),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, -10, 8, 0),
+            Visibility = Visibility.Collapsed,
+            Child = new TextBlock
+            {
+                Text = "↳ Вложить",
+                FontFamily = (System.Windows.Media.FontFamily)FindResource("AppFont"),
+                FontSize = 10,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (System.Windows.Media.Brush)FindResource("AccentTextBrush")
+            }
+        };
+
+        _dragFloatingScale = new ScaleTransform(1.0, 1.0);
+        _dragFloatingCard = new Border
+        {
+            Width = _dragSourceCard.ActualWidth,
+            Height = _dragSourceCard.ActualHeight,
+            CornerRadius = new CornerRadius(9),
+            Background = visualBrush,
+            BorderBrush = (System.Windows.Media.Brush)FindResource("AccentBrush"),
+            BorderThickness = new Thickness(1.5),
+            RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
+            RenderTransform = _dragFloatingScale,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                BlurRadius = 22,
+                ShadowDepth = 8,
+                Opacity = 0.52,
+                Color = Colors.Black
+            },
+            Child = _dragNestHint
+        };
+
+        double initialTop = _dragRows[_dragSourceIndex].OriginalTop;
+        Canvas.SetLeft(_dragFloatingCard, _dragCardLeft);
+        Canvas.SetTop(_dragFloatingCard, initialTop);
+        DragOverlayCanvas.Children.Clear();
+        DragOverlayCanvas.Children.Add(_dragFloatingCard);
+
+        // Pop the dragged card forward smoothly
+        var liftAnim = new DoubleAnimation
+        {
+            To = 1.035,
+            Duration = TimeSpan.FromMilliseconds(130),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        _dragFloatingScale.BeginAnimation(ScaleTransform.ScaleXProperty, liftAnim);
+        _dragFloatingScale.BeginAnimation(ScaleTransform.ScaleYProperty, liftAnim);
+
+        // Dim original slot as placeholder
+        _dragSourceCard.Opacity = 0.16;
+        _isDragging = true;
+        _currentInsertSlot = _dragSourceIndex;
+        UpdateGhostOpacity();
+
+        _dragCaptureElement.CaptureMouse();
+        return true;
+    }
+
+    private void UpdateVisualDrag(System.Windows.Point pointerInScroll)
+    {
+        if (!_isDragging || _dragFloatingCard == null || _dragSourceVm == null)
+            return;
+
+        // Gentle auto-scroll near top/bottom edge
+        if (TodayScrollViewer.ScrollableHeight > 0)
+        {
+            const double edge = 24;
+            if (pointerInScroll.Y < edge)
+                TodayScrollViewer.ScrollToVerticalOffset(Math.Max(0, TodayScrollViewer.VerticalOffset - 8));
+            else if (pointerInScroll.Y > TodayScrollViewer.ActualHeight - edge)
+                TodayScrollViewer.ScrollToVerticalOffset(Math.Min(TodayScrollViewer.ScrollableHeight, TodayScrollViewer.VerticalOffset + 8));
+        }
+
+        double maxTop = Math.Max(0, TodayScrollViewer.ActualHeight - _dragFloatingCard.Height + 12);
+        double floatingTop = Math.Clamp(pointerInScroll.Y - _dragGrabOffsetY, -12, maxTop);
+        Canvas.SetTop(_dragFloatingCard, floatingTop);
+
+        double scrollDelta = TodayScrollViewer.VerticalOffset - _dragStartScrollOffset;
+        double pointerY = pointerInScroll.Y + scrollDelta;
+
+        // Check if hovering center of a valid parent row for nesting
+        int nestIdx = -1;
+        foreach (var row in _dragRows)
+        {
+            if (row.Index == _dragSourceIndex)
+                continue;
+
+            if (pointerY >= row.OriginalTop && pointerY <= row.OriginalTop + row.Height)
+            {
+                double ratio = (pointerY - row.OriginalTop) / Math.Max(1, row.Height);
+                if (ratio is >= 0.30 and <= 0.70 && CanMoveTo(_dragSourceVm.Item.Id, row.Vm.Item.Id))
+                {
+                    nestIdx = row.Index;
+                }
+                break;
+            }
+        }
+
+        if (nestIdx >= 0)
+        {
+            if (_currentNestTargetIndex != nestIdx)
+            {
+                ClearNestHighlights();
+                _currentNestTargetIndex = nestIdx;
+                _currentInsertSlot = -1;
+                _dragRows[nestIdx].Card.BorderBrush = (System.Windows.Media.Brush)FindResource("AccentBrush");
+                if (_dragNestHint != null) _dragNestHint.Visibility = Visibility.Visible;
+                AnimateRowsForSlot(_dragSourceIndex);
+            }
+            return;
+        }
+
+        if (_currentNestTargetIndex >= 0)
+        {
+            ClearNestHighlights();
+            _currentNestTargetIndex = -1;
+            if (_dragNestHint != null) _dragNestHint.Visibility = Visibility.Collapsed;
+        }
+
+        // Compute reorder slot and part neighboring rows smoothly
+        int slot = _dragRows.Count - 1;
+        for (int i = 0; i < _dragRows.Count; i++)
+        {
+            var r = _dragRows[i];
+            if (pointerY < r.OriginalTop + r.Height * 0.5)
+            {
+                slot = i;
+                break;
+            }
+        }
+
+        if (slot != _currentInsertSlot)
+        {
+            _currentInsertSlot = slot;
+            AnimateRowsForSlot(slot);
+        }
+    }
+
+    private void AnimateRowsForSlot(int slot)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(160);
+
+        foreach (var row in _dragRows)
+        {
+            if (row.Index == _dragSourceIndex)
+                continue;
+
+            double targetY = 0;
+            if (slot > _dragSourceIndex && row.Index > _dragSourceIndex && row.Index <= slot)
+                targetY = -_dragSourceSlotHeight;
+            else if (slot < _dragSourceIndex && row.Index >= slot && row.Index < _dragSourceIndex)
+                targetY = _dragSourceSlotHeight;
+
+            var anim = new DoubleAnimation
+            {
+                To = targetY,
+                Duration = duration,
+                EasingFunction = ease
+            };
+            row.Transform.BeginAnimation(TranslateTransform.YProperty, anim);
+        }
+    }
+
+    private void ClearNestHighlights()
+    {
+        foreach (var row in _dragRows)
+        {
+            row.Card.BorderBrush = row.OriginalBorderBrush;
+        }
+    }
+
+    private void CompleteVisualDrag()
+    {
+        if (!_isDragging || _dragSourceVm == null || _dragFloatingCard == null || _dragFloatingScale == null)
+        {
+            CleanupVisualDrag();
+            return;
+        }
+
+        _isSettlingDrag = true;
+        _isDragging = false;
+        _dragCaptureElement?.ReleaseMouseCapture();
+
+        var sourceId = _dragSourceVm.Item.Id;
+        int nestIdx = _currentNestTargetIndex;
+        int slot = _currentInsertSlot;
+        int sourceIdx = _dragSourceIndex;
+        double scrollDelta = TodayScrollViewer.VerticalOffset - _dragStartScrollOffset;
+
+        double landingTop;
+        if (nestIdx >= 0 && nestIdx < _dragRows.Count)
+        {
+            landingTop = _dragRows[nestIdx].OriginalTop - scrollDelta;
+        }
+        else if (slot >= 0 && slot < _dragRows.Count)
+        {
+            var slotRow = _dragRows[slot];
+            landingTop = (slot > sourceIdx
+                ? slotRow.OriginalTop + slotRow.Height - _dragSourceSlotHeight
+                : slotRow.OriginalTop) - scrollDelta;
         }
         else
         {
-            // Edge drop: reorder alongside target
-            var (parent, _, _) = TaskTreeService.FindParentAndDepth(_data.Tasks, targetVm.Item.Id);
-            var list = parent != null ? parent.Subtasks : _data.Tasks;
-            int idx = list.IndexOf(targetVm.Item);
-            if (ratio > 0.5) idx++;
-            moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, parent?.Id, idx);
+            landingTop = _dragRows[sourceIdx].OriginalTop - scrollDelta;
         }
 
-        if (moved)
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(115);
+
+        var scaleDown = new DoubleAnimation { To = 1.0, Duration = duration, EasingFunction = ease };
+        var settleY = new DoubleAnimation { To = landingTop, Duration = duration, EasingFunction = ease };
+        settleY.Completed += (_, _) =>
         {
-            SaveData();
-            RefreshAllViews();
-        }
-        e.Handled = true;
+            bool moved = false;
+            if (nestIdx >= 0 && nestIdx < _dragRows.Count)
+            {
+                var target = _dragRows[nestIdx].Vm.Item;
+                moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, target.Id, target.Subtasks.Count);
+            }
+            else if (slot >= 0 && slot < _dragRows.Count && slot != sourceIdx)
+            {
+                var target = _dragRows[slot].Vm.Item;
+                var (parent, _, _) = TaskTreeService.FindParentAndDepth(_data.Tasks, target.Id);
+                var list = parent != null ? parent.Subtasks : _data.Tasks;
+                int insertIdx = list.IndexOf(target);
+                if (slot > sourceIdx) insertIdx++;
+                moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, parent?.Id, insertIdx);
+            }
+
+            CleanupVisualDrag();
+
+            if (moved)
+            {
+                SaveData();
+                RefreshAllViews();
+            }
+        };
+
+        _dragFloatingScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleDown);
+        _dragFloatingScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleDown);
+        _dragFloatingCard.BeginAnimation(Canvas.TopProperty, settleY);
     }
 
-    private void TaskList_DragOver(object sender, System.Windows.DragEventArgs e)
+    private void CancelVisualDrag()
     {
-        e.Effects = e.Data.GetDataPresent("NapominalkaTaskId") ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
-    }
-
-    private void TaskList_Drop(object sender, System.Windows.DragEventArgs e)
-    {
-        if (!e.Data.GetDataPresent("NapominalkaTaskId"))
+        if (!_isDragging && _dragFloatingCard == null)
             return;
 
-        var sourceId = (Guid)e.Data.GetData("NapominalkaTaskId");
-        if (TaskTreeService.TryMoveTask(_data.Tasks, sourceId, null, _data.Tasks.Count))
+        _isDragging = false;
+        _dragCaptureElement?.ReleaseMouseCapture();
+        CleanupVisualDrag();
+    }
+
+    private void CleanupVisualDrag()
+    {
+        foreach (var row in _dragRows)
         {
-            SaveData();
-            RefreshAllViews();
+            row.Transform.BeginAnimation(TranslateTransform.YProperty, null);
+            row.Card.RenderTransform = null;
+            row.Card.Opacity = 1.0;
+            row.Card.BorderBrush = row.OriginalBorderBrush;
         }
+
+        _dragRows.Clear();
+        DragOverlayCanvas.Children.Clear();
+        _dragFloatingCard = null;
+        _dragFloatingScale = null;
+        _dragNestHint = null;
+        _dragSourceCard = null;
+        _dragSourceVm = null;
+        _dragCaptureElement = null;
+        _dragSourceIndex = -1;
+        _currentInsertSlot = -1;
+        _currentNestTargetIndex = -1;
+        _isDragging = false;
+        _isSettlingDrag = false;
+        UpdateGhostOpacity();
+    }
+
+    private bool CanMoveTo(Guid sourceId, Guid? targetParentId)
+    {
+        if (targetParentId == sourceId)
+            return false;
+
+        var sourceNode = TaskTreeService.FindById(_data.Tasks, sourceId);
+        if (sourceNode == null)
+            return false;
+
+        if (!targetParentId.HasValue)
+            return true;
+
+        if (TaskTreeService.IsDescendantOf(sourceNode, targetParentId.Value))
+            return false;
+
+        var (_, _, targetDepth) = TaskTreeService.FindParentAndDepth(_data.Tasks, targetParentId.Value);
+        if (targetDepth < 0)
+            return false;
+
+        int sourceHeight = TaskTreeService.GetSubtreeHeight(sourceNode);
+        return targetDepth + 1 + sourceHeight <= TaskTreeService.MaxSubtaskDepth;
+    }
+
+    private static Border? FindParentRowCard(DependencyObject? d)
+    {
+        while (d != null)
+        {
+            if (d is Border b && b.Name == "RowCard")
+                return b;
+            d = VisualTreeHelper.GetParent(d);
+        }
+        return null;
+    }
+
+    private static T? FindVisualChildByName<T>(DependencyObject parent, string name) where T : FrameworkElement
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T typed && typed.Name == name)
+                return typed;
+
+            var nested = FindVisualChildByName<T>(child, name);
+            if (nested != null)
+                return nested;
+        }
+        return null;
     }
 
     // Schedule / Recurring handlers
