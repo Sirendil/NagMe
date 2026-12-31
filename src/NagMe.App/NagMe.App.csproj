@@ -9,7 +9,12 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>NagMe.App</RootNamespace>
     <AssemblyName>NagMe</AssemblyName>
+    <ApplicationIcon>Assets\NagMe.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\NagMe.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\NagMe.Core\NagMe.Core.csproj" />
