@@ -459,6 +459,61 @@ Test("Reminder color clones, overrides task color, falls back, and persists", ()
     }
 });
 
+// 10. Subtask inherits darker shade of parent color in reminders
+Test("Subtask reminder inherits darkened parent color when unset", () =>
+{
+    var settings = new AppSettings();
+    var localNow = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Local);
+    var utcNow = new DateTime(2026, 12, 30, 7, 0, 0, DateTimeKind.Utc);
+    var today = DateOnly.FromDateTime(localNow);
+
+    Assert(ReminderEngine.DarkenHex("#646464", 0.5) == "#323232", "DarkenHex should scale RGB by (1-factor)");
+
+    var root = new TaskItem
+    {
+        Title = "Parent",
+        ColorTag = "#0080FF",
+        ScheduledDate = today,
+        CreatedLogicalDate = today,
+        Subtasks = new()
+        {
+            new TaskItem
+            {
+                Title = "Child",
+                Reminder = new ReminderConfig
+                {
+                    IsEnabled = true,
+                    Mode = ReminderMode.AtTime,
+                    TimeOfDay = new(10, 0)
+                },
+                Subtasks = new()
+                {
+                    new TaskItem
+                    {
+                        Title = "Grandchild",
+                        Reminder = new ReminderConfig
+                        {
+                            IsEnabled = true,
+                            Mode = ReminderMode.AtTime,
+                            TimeOfDay = new(10, 0)
+                        }
+                    }
+                }
+            }
+        }
+    };
+    ReminderEngine.ArmReminder(root.Subtasks[0].Reminder, today, localNow, utcNow);
+    ReminderEngine.ArmReminder(root.Subtasks[0].Subtasks[0].Reminder, today, localNow, utcNow);
+
+    var store = new AppDataStore { Tasks = new() { root } };
+    var fired = ReminderEngine.EvaluateDueReminders(store, settings, localNow, utcNow);
+
+    var childColor = fired.First(f => f.TaskId == root.Subtasks[0].Id).ColorHex;
+    var grandColor = fired.First(f => f.TaskId == root.Subtasks[0].Subtasks[0].Id).ColorHex;
+    Assert(childColor == ReminderEngine.DarkenHex("#0080FF", 0.28), $"Unexpected child color: {childColor}");
+    Assert(grandColor == ReminderEngine.DarkenHex("#0080FF", 0.44), $"Unexpected grandchild color: {grandColor}");
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

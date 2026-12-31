@@ -99,13 +99,38 @@ public static class ReminderEngine
         return fired;
     }
 
+    public static string? DarkenHex(string? hex, double factor)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+            return null;
+
+        var s = hex.Trim();
+        if (s.StartsWith('#'))
+            s = s[1..];
+        if (s.Length != 6)
+            return hex;
+
+        if (!byte.TryParse(s[0..2], System.Globalization.NumberStyles.HexNumber, null, out byte r) ||
+            !byte.TryParse(s[2..4], System.Globalization.NumberStyles.HexNumber, null, out byte g) ||
+            !byte.TryParse(s[4..6], System.Globalization.NumberStyles.HexNumber, null, out byte b))
+            return hex;
+
+        double mult = Math.Clamp(1.0 - factor, 0.0, 1.0);
+        byte dr = (byte)Math.Clamp((int)Math.Round(r * mult), 0, 255);
+        byte dg = (byte)Math.Clamp((int)Math.Round(g * mult), 0, 255);
+        byte db = (byte)Math.Clamp((int)Math.Round(b * mult), 0, 255);
+        return $"#{dr:X2}{dg:X2}{db:X2}";
+    }
+
     private static void EvaluateNode(
         List<TaskItem> allRoots,
         TaskItem node,
         DateOnly rootScheduledDate,
         DateTime localNow,
         DateTime utcNow,
-        List<FiredReminder> fired)
+        List<FiredReminder> fired,
+        int depth = 0,
+        string? inheritedColorHex = null)
     {
         if (!node.IsCompleted && node.Reminder.IsEnabled && node.Reminder.Mode != ReminderMode.None)
         {
@@ -125,6 +150,13 @@ public static class ReminderEngine
                 }
 
                 var parentPath = TaskTreeService.GetBreadcrumbPath(allRoots, node.Id);
+                string? effectiveColor = !string.IsNullOrWhiteSpace(node.Reminder.ColorHex)
+                    ? node.Reminder.ColorHex
+                    : !string.IsNullOrWhiteSpace(node.ColorTag)
+                        ? node.ColorTag
+                        : !string.IsNullOrWhiteSpace(inheritedColorHex)
+                            ? DarkenHex(inheritedColorHex, depth == 1 ? 0.28 : 0.44)
+                            : null;
 
                 fired.Add(new FiredReminder(
                     node.Id,
@@ -136,7 +168,7 @@ public static class ReminderEngine
                     interval,
                     node.Reminder.SoundOverride,
                     node.Reminder.CustomSoundPathOverride,
-                    node.Reminder.ColorHex ?? node.ColorTag));
+                    effectiveColor));
 
                 node.Reminder.LastTriggeredUtc = utcNow;
                 node.Reminder.SnoozedUntilUtc = null;
@@ -153,9 +185,10 @@ public static class ReminderEngine
             }
         }
 
+        string? nextInherited = !string.IsNullOrWhiteSpace(node.ColorTag) ? node.ColorTag : inheritedColorHex;
         foreach (var child in node.Subtasks)
         {
-            EvaluateNode(allRoots, child, rootScheduledDate, localNow, utcNow, fired);
+            EvaluateNode(allRoots, child, rootScheduledDate, localNow, utcNow, fired, depth + 1, nextInherited);
         }
     }
 

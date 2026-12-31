@@ -517,24 +517,27 @@ public partial class MainWindow : Window
         int depth,
         DateOnly today,
         List<TaskRowViewModel> output,
-        bool isFuture)
+        bool isFuture,
+        string? inheritedColorTag = null)
     {
         var (sc, st) = TaskTreeService.GetSubtaskProgress(node);
         output.Add(new TaskRowViewModel
         {
             Item = node,
             Depth = depth,
+            InheritedColorTag = inheritedColorTag,
             CarryoverDays = depth == 0 ? DayRolloverService.GetCarryoverDays(node, today) : 0,
             SubtaskCompleted = sc,
             SubtaskTotal = st,
             IsFutureScheduled = isFuture
         });
 
+        string? nextInherited = !string.IsNullOrWhiteSpace(node.ColorTag) ? node.ColorTag : inheritedColorTag;
         if (node.IsExpanded && depth < TaskTreeService.MaxSubtaskDepth)
         {
             foreach (var child in node.Subtasks.OrderBy(s => s.SortOrder))
             {
-                FlattenTask(child, depth + 1, today, output, isFuture);
+                FlattenTask(child, depth + 1, today, output, isFuture, nextInherited);
             }
         }
     }
@@ -1636,20 +1639,25 @@ public partial class MainWindow : Window
         }
     }
 
-    // Drag & Drop Reorder / Nest
-    private void TaskRow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    // Drag & Drop Reorder / Nest (initiated strictly from the front grip handle)
+    private void DragHandle_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         _dragStartPoint = e.GetPosition(null);
         _dragSourceVm = (sender as FrameworkElement)?.Tag as TaskRowViewModel;
     }
 
-    private void TaskRow_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    private void DragHandle_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        _dragSourceVm = null;
+    }
+
+    private void DragHandle_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || _dragSourceVm == null)
             return;
 
         var pos = e.GetPosition(null);
-        if (Math.Abs(pos.X - _dragStartPoint.X) < 8 && Math.Abs(pos.Y - _dragStartPoint.Y) < 8)
+        if (Math.Abs(pos.X - _dragStartPoint.X) < 6 && Math.Abs(pos.Y - _dragStartPoint.Y) < 6)
             return;
 
         var vm = _dragSourceVm;

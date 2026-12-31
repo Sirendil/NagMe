@@ -153,7 +153,7 @@
                             <CheckBox x:Name="TopmostCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Поверх всех окон (для плавающего режима)" Margin="0,0,0,6" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
                             <CheckBox x:Name="LockPosCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Заблокировать перемещение и размер" Margin="0,0,0,6" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
                             <CheckBox x:Name="StartupCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Запускать вместе с Windows" Margin="0,0,0,6" Checked="Startup_Changed" Unchecked="Startup_Changed" />
-                            <CheckBox x:Name="HotkeyCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Горячая клавиша вызова (Win + Alt + T)" Margin="0,0,0,12" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
+                            <CheckBox x:Name="HotkeyCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Горячая клавиша вызова (Ctrl + Win + Alt + Space)" Margin="0,0,0,12" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
 
                             <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>

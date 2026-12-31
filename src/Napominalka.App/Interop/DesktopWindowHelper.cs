@@ -240,9 +240,10 @@ public static class GlobalHotkeyHelper
     public const int HOTKEY_ID = 0x4A11;
 
     private const uint MOD_ALT = 0x0001;
+    private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_WIN = 0x0008;
     private const uint MOD_NOREPEAT = 0x4000;
-    private const uint VK_T = 0x54;
+    private const uint VK_SPACE = 0x20;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -257,7 +258,7 @@ public static class GlobalHotkeyHelper
             return false;
 
         UnregisterHotKey(hwnd, HOTKEY_ID);
-        return RegisterHotKey(hwnd, HOTKEY_ID, MOD_WIN | MOD_ALT | MOD_NOREPEAT, VK_T);
+        return RegisterHotKey(hwnd, HOTKEY_ID, MOD_CONTROL | MOD_WIN | MOD_ALT | MOD_NOREPEAT, VK_SPACE);
     }
 
     public static void Unregister(Window window)

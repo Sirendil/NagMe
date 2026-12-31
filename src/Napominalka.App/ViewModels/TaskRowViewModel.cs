@@ -38,16 +38,54 @@ public sealed class TaskRowViewModel
 
     public bool IsPriority => Item.IsPriority;
 
-    public bool HasColorTag => !string.IsNullOrWhiteSpace(Item.ColorTag);
+    public string? InheritedColorTag { get; init; }
+
+    public string? EffectiveBaseColorHex =>
+        !string.IsNullOrWhiteSpace(Item.ColorTag)
+            ? Item.ColorTag
+            : (Depth > 0 && !string.IsNullOrWhiteSpace(InheritedColorTag) ? InheritedColorTag : null);
+
+    public bool HasColorTag => !string.IsNullOrWhiteSpace(EffectiveBaseColorHex);
+
+    private static System.Windows.Media.Color DarkenColor(System.Windows.Media.Color c, double factor)
+    {
+        double mult = Math.Clamp(1.0 - factor, 0.0, 1.0);
+        return System.Windows.Media.Color.FromArgb(
+            c.A,
+            (byte)Math.Clamp((int)Math.Round(c.R * mult), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(c.G * mult), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(c.B * mult), 0, 255));
+    }
+
+    private double StripDarkenFactor => Depth switch
+    {
+        0 => 0.0,
+        1 => 0.25,
+        _ => 0.40
+    };
 
     public System.Windows.Media.Brush ColorTagBrush
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(Item.ColorTag))
+            if (string.IsNullOrWhiteSpace(EffectiveBaseColorHex))
                 return System.Windows.Media.Brushes.Transparent;
-            var c = ThemeManager.ParseHexColor(Item.ColorTag, Colors.Transparent);
-            var b = new SolidColorBrush(c);
+            var c = ThemeManager.ParseHexColor(EffectiveBaseColorHex, Colors.Transparent);
+            var b = new SolidColorBrush(DarkenColor(c, StripDarkenFactor));
+            b.Freeze();
+            return b;
+        }
+    }
+
+    public System.Windows.Media.Brush CardBackgroundBrush
+    {
+        get
+        {
+            var baseBrush = (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CardBrush");
+            if (Depth == 0 || baseBrush is not SolidColorBrush sb)
+                return baseBrush;
+            double factor = Depth == 1 ? 0.20 : 0.34;
+            var b = new SolidColorBrush(DarkenColor(sb.Color, factor));
             b.Freeze();
             return b;
         }
@@ -57,10 +95,23 @@ public sealed class TaskRowViewModel
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(Item.ColorTag))
+            if (string.IsNullOrWhiteSpace(EffectiveBaseColorHex))
                 return System.Windows.Media.Brushes.Transparent;
-            var c = ThemeManager.ParseHexColor(Item.ColorTag, Colors.Transparent);
-            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(26, c.R, c.G, c.B));
+            var c = ThemeManager.ParseHexColor(EffectiveBaseColorHex, Colors.Transparent);
+            double factor = Depth switch
+            {
+                0 => 0.0,
+                1 => 0.30,
+                _ => 0.45
+            };
+            byte alpha = Depth switch
+            {
+                0 => 28,
+                1 => 44,
+                _ => 58
+            };
+            var d = DarkenColor(c, factor);
+            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, d.R, d.G, d.B));
             b.Freeze();
             return b;
         }
@@ -70,17 +121,36 @@ public sealed class TaskRowViewModel
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(Item.ColorTag))
+            if (string.IsNullOrWhiteSpace(EffectiveBaseColorHex))
                 return (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("BorderSubtleBrush");
-            var c = ThemeManager.ParseHexColor(Item.ColorTag, Colors.Transparent);
-            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(95, c.R, c.G, c.B));
+            var c = ThemeManager.ParseHexColor(EffectiveBaseColorHex, Colors.Transparent);
+            double factor = Depth switch
+            {
+                0 => 0.0,
+                1 => 0.28,
+                _ => 0.42
+            };
+            byte alpha = Depth switch
+            {
+                0 => 95,
+                1 => 110,
+                _ => 120
+            };
+            var d = DarkenColor(c, factor);
+            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, d.R, d.G, d.B));
             b.Freeze();
             return b;
         }
     }
 
     public string? EffectiveReminderColorHex =>
-        !string.IsNullOrWhiteSpace(Item.Reminder.ColorHex) ? Item.Reminder.ColorHex : Item.ColorTag;
+        !string.IsNullOrWhiteSpace(Item.Reminder.ColorHex)
+            ? Item.Reminder.ColorHex
+            : !string.IsNullOrWhiteSpace(Item.ColorTag)
+                ? Item.ColorTag
+                : (Depth > 0 && !string.IsNullOrWhiteSpace(InheritedColorTag)
+                    ? ReminderEngine.DarkenHex(InheritedColorTag, Depth == 1 ? 0.28 : 0.44)
+                    : null);
 
     public bool HasCustomReminderColor => !string.IsNullOrWhiteSpace(EffectiveReminderColorHex);
 
