@@ -1,0 +1,204 @@
+using System.IO;
+using System.Threading;
+using System.Windows;
+using NagMe.App.Services;
+using NagMe.Core.Models;
+using NagMe.Core.Services;
+
+namespace NagMe.App;
+
+public partial class App : System.Windows.Application
+{
+    private const string MutexName = "Global\\NagMe_SingleInstance_Mutex";
+    private const string ActivateEventName = "Global\\NagMe_Activate_Event";
+
+    private Mutex? _singleInstanceMutex;
+    private EventWaitHandle? _activateEvent;
+    private RegisteredWaitHandle? _waitHandle;
+    private ThemeManager? _themeManager;
+    private SoundPlayerService? _soundPlayer;
+    private TrayIconService? _trayService;
+    private MainWindow? _mainWindow;
+    private bool _cleanedUp;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        bool isSmokeTest = e.Args.Any(a => string.Equals(a, "--smoke-test", StringComparison.OrdinalIgnoreCase));
+
+        if (!isSmokeTest)
+        {
+            _singleInstanceMutex = new Mutex(true, MutexName, out bool isNew);
+            if (!isNew)
+            {
+                try
+                {
+                    using var evt = EventWaitHandle.OpenExisting(ActivateEventName);
+                    evt.Set();
+                }
+                catch
+                {
+                    // Ignore activation signal errors
+                }
+                Shutdown(0);
+                return;
+            }
+
+            _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+            _waitHandle = ThreadPool.RegisterWaitForSingleObject(
+                _activateEvent,
+                (_, _) => Dispatcher.BeginInvoke(() => _mainWindow?.SummonWidget()),
+                null,
+                Timeout.Infinite,
+                false);
+        }
+
+        string? smokeTempDir = null;
+        try
+        {
+            StorageService storage;
+            if (isSmokeTest)
+            {
+                smokeTempDir = Path.Combine(Path.GetTempPath(), $"NagMe-smoke-{Guid.NewGuid():N}");
+                storage = new StorageService(smokeTempDir, Path.Combine(smokeTempDir, "bootstrap.json"));
+            }
+            else
+            {
+                storage = new StorageService();
+            }
+
+            SoundSynthesizer.EnsureBuiltInSounds(storage.SoundsDirectory);
+
+            var settings = storage.LoadSettings();
+            var data = storage.LoadData();
+
+            if (!isSmokeTest)
+            {
+                Interop.StartupRegistryHelper.MigrateLegacyStartupEntry();
+                if (DayRolloverService.ProcessDayRollover(data, settings, DateTime.Now, DateTime.UtcNow))
+                {
+                    storage.SaveData(data);
+                }
+            }
+
+            _themeManager = new ThemeManager();
+            _themeManager.Apply(settings);
+            if (!isSmokeTest)
+            {
+                _themeManager.SubscribeSystemEvents();
+            }
+
+            _soundPlayer = new SoundPlayerService();
+            _trayService = new TrayIconService(_themeManager.CurrentAccentColor);
+
+            _mainWindow = new MainWindow(
+                storage,
+                _themeManager,
+                _soundPlayer,
+                _trayService,
+                settings,
+                data,
+                isSmokeTest);
+
+            if (isSmokeTest)
+            {
+                // Verify XAML, bindings, styles, and dialogs instantiate cleanly, then exit
+                _mainWindow.Measure(new System.Windows.Size(380, 620));
+                _mainWindow.Arrange(new Rect(0, 0, 380, 620));
+                _mainWindow.UpdateLayout();
+
+                var settingsWin = new Views.SettingsWindow(settings, storage, _soundPlayer, () => { }, _ => { });
+                settingsWin.ApplyTemplate();
+                settingsWin.Measure(new System.Windows.Size(490, 640));
+                settingsWin.Close();
+
+                var editorWin = new Views.TaskEditorWindow(DateOnly.FromDateTime(DateTime.Now));
+                editorWin.ApplyTemplate();
+                editorWin.TargetDatePicker.ApplyTemplate();
+                editorWin.Measure(new System.Windows.Size(440, 600));
+                editorWin.Close();
+
+                var cal = new System.Windows.Controls.Calendar();
+                cal.ApplyTemplate();
+                cal.Measure(new System.Windows.Size(300, 300));
+
+                var smokeReminder = new Core.Services.FiredReminder(
+                    Guid.NewGuid(),
+                    "Тестовое напоминание",
+                    "Родительская задача",
+                    DateTime.UtcNow,
+                    1,
+                    ReminderMode.AtTime,
+                    10,
+                    null,
+                    null,
+                    "#0078D4");
+                var alarmWin = new Views.AlarmPopupWindow(smokeReminder, 0);
+                alarmWin.ApplyTemplate();
+                alarmWin.Measure(new System.Windows.Size(350, 260));
+                alarmWin.Close();
+
+                _mainWindow.PrepareExit();
+                Cleanup();
+                TryDeleteDir(smokeTempDir);
+                Shutdown(0);
+                return;
+            }
+
+            _mainWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            Cleanup();
+            TryDeleteDir(smokeTempDir);
+            if (isSmokeTest)
+            {
+                Console.Error.WriteLine(ex.ToString());
+                Shutdown(1);
+                return;
+            }
+
+            System.Windows.MessageBox.Show(
+                $"Ошибка запуска NagMe:\n{ex.Message}",
+                "NagMe",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Cleanup();
+        base.OnExit(e);
+    }
+
+    private void Cleanup()
+    {
+        if (_cleanedUp)
+            return;
+        _cleanedUp = true;
+
+        _waitHandle?.Unregister(null);
+        _activateEvent?.Dispose();
+        _trayService?.Dispose();
+        _soundPlayer?.Dispose();
+        _themeManager?.Dispose();
+        _singleInstanceMutex?.Dispose();
+    }
+
+    private static void TryDeleteDir(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        try
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path, recursive: true);
+        }
+        catch
+        {
+            // Ignore temp cleanup errors
+        }
+    }
+}
