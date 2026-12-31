@@ -455,10 +455,21 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <ContentPresenter Grid.Column="0"
+                                <ContentPresenter x:Name="IconPresenter"
+                                                  Grid.Column="0"
                                                   ContentSource="Icon"
                                                   VerticalAlignment="Center"
-                                                  HorizontalAlignment="Left" />
+                                                  HorizontalAlignment="Center" />
+                                <TextBlock x:Name="CheckMark"
+                                           Grid.Column="0"
+                                           Text="&#xE73E;"
+                                           FontFamily="{StaticResource IconFont}"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center"
+                                           Visibility="Collapsed" />
                                 <ContentPresenter Grid.Column="1"
                                                   ContentSource="Header"
                                                   RecognizesAccessKey="True"
@@ -498,6 +509,10 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="HasItems" Value="True">
                             <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="IconPresenter" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}" />

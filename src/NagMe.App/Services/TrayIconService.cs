@@ -1,9 +1,20 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+using NagMe.App.Interop;
 using NagMe.Core.Models;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+using MenuItem = System.Windows.Controls.MenuItem;
+using Separator = System.Windows.Controls.Separator;
 using Forms = System.Windows.Forms;
+using MediaBrush = System.Windows.Media.Brush;
+using MediaBrushes = System.Windows.Media.Brushes;
 using MediaColor = System.Windows.Media.Color;
+using MediaFontFamily = System.Windows.Media.FontFamily;
 
 namespace NagMe.App.Services;
 
@@ -12,20 +23,25 @@ public sealed class TrayIconService : IDisposable
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern bool DestroyIcon(IntPtr handle);
 
-    private readonly Forms.NotifyIcon _notifyIcon;
-    private readonly Forms.ToolStripMenuItem _showHideItem;
-    private readonly Forms.ToolStripMenuItem _compactItem;
-    private readonly Forms.ToolStripMenuItem _ghostModeItem;
-    private readonly Forms.ToolStripMenuItem _desktopModeItem;
-    private readonly Forms.ToolStripMenuItem _floatingModeItem;
-    private readonly Forms.ToolStripMenuItem _topmostItem;
-    private readonly Forms.ToolStripMenuItem _lockPosItem;
-    private readonly Forms.ToolStripMenuItem _quietOffItem;
-    private readonly Forms.ToolStripMenuItem _quiet30mItem;
-    private readonly Forms.ToolStripMenuItem _quiet1hItem;
-    private readonly Forms.ToolStripMenuItem _quiet2hItem;
-    private readonly Forms.ToolStripMenuItem _quietIndefItem;
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 
+    private readonly Forms.NotifyIcon _notifyIcon;
+    private readonly ContextMenu _trayMenu;
+    private readonly MenuItem _showHideItem;
+    private readonly MenuItem _compactItem;
+    private readonly MenuItem _ghostModeItem;
+    private readonly MenuItem _desktopModeItem;
+    private readonly MenuItem _floatingModeItem;
+    private readonly MenuItem _topmostItem;
+    private readonly MenuItem _lockPosItem;
+    private readonly MenuItem _quietOffItem;
+    private readonly MenuItem _quiet30mItem;
+    private readonly MenuItem _quiet1hItem;
+    private readonly MenuItem _quiet2hItem;
+    private readonly MenuItem _quietIndefItem;
+
+    private Window? _menuHostWindow;
     private Icon? _currentIcon;
     private readonly bool _usingCustomAppIcon;
 
@@ -42,69 +58,68 @@ public sealed class TrayIconService : IDisposable
 
     public TrayIconService(MediaColor accentColor)
     {
-        var menu = new Forms.ContextMenuStrip();
+        _trayMenu = new ContextMenu();
+        _trayMenu.Closed += (_, _) => _menuHostWindow?.Hide();
 
-        _showHideItem = new Forms.ToolStripMenuItem("Показать / Скрыть");
+        _showHideItem = CreateMenuItem("Показать / Скрыть", "\uE8A7");
         _showHideItem.Click += (_, _) => ToggleVisibilityRequested?.Invoke();
 
-        _compactItem = new Forms.ToolStripMenuItem("Компактный режим");
+        _compactItem = CreateMenuItem("Компактный режим", "\uE921");
         _compactItem.Click += (_, _) => ToggleCompactRequested?.Invoke();
 
-        _ghostModeItem = new Forms.ToolStripMenuItem("Почти прозрачный (при наведении)");
+        _ghostModeItem = CreateMenuItem("Почти прозрачный (при наведении)", "\uED1A");
         _ghostModeItem.Click += (_, _) => ToggleGhostModeRequested?.Invoke();
 
-        var modeMenu = new Forms.ToolStripMenuItem("Режим окна");
-        _desktopModeItem = new Forms.ToolStripMenuItem("На рабочем столе");
+        var modeMenu = CreateMenuItem("Режим окна", "\uE7F4");
+        _desktopModeItem = CreateMenuItem("На рабочем столе");
         _desktopModeItem.Click += (_, _) => WindowModeRequested?.Invoke(WidgetWindowMode.DesktopPinned);
-        _floatingModeItem = new Forms.ToolStripMenuItem("Плавающее окно");
+        _floatingModeItem = CreateMenuItem("Плавающее окно");
         _floatingModeItem.Click += (_, _) => WindowModeRequested?.Invoke(WidgetWindowMode.Floating);
-        modeMenu.DropDownItems.Add(_desktopModeItem);
-        modeMenu.DropDownItems.Add(_floatingModeItem);
+        modeMenu.Items.Add(_desktopModeItem);
+        modeMenu.Items.Add(_floatingModeItem);
 
-        _topmostItem = new Forms.ToolStripMenuItem("Поверх всех окон");
+        _topmostItem = CreateMenuItem("Поверх всех окон", "\uE718");
         _topmostItem.Click += (_, _) => ToggleTopmostRequested?.Invoke();
 
-        _lockPosItem = new Forms.ToolStripMenuItem("Закрепить позицию");
+        _lockPosItem = CreateMenuItem("Закрепить позицию", "\uE72E");
         _lockPosItem.Click += (_, _) => ToggleLockPositionRequested?.Invoke();
 
-        var quietMenu = new Forms.ToolStripMenuItem("Тихий режим");
-        _quietOffItem = new Forms.ToolStripMenuItem("Выключен");
+        var quietMenu = CreateMenuItem("Тихий режим", "\uEA8F");
+        _quietOffItem = CreateMenuItem("Выключен");
         _quietOffItem.Click += (_, _) => SetQuietModeRequested?.Invoke(null);
-        _quiet30mItem = new Forms.ToolStripMenuItem("На 30 минут");
+        _quiet30mItem = CreateMenuItem("На 30 минут");
         _quiet30mItem.Click += (_, _) => SetQuietModeRequested?.Invoke(30);
-        _quiet1hItem = new Forms.ToolStripMenuItem("На 1 час");
+        _quiet1hItem = CreateMenuItem("На 1 час");
         _quiet1hItem.Click += (_, _) => SetQuietModeRequested?.Invoke(60);
-        _quiet2hItem = new Forms.ToolStripMenuItem("На 2 часа");
+        _quiet2hItem = CreateMenuItem("На 2 часа");
         _quiet2hItem.Click += (_, _) => SetQuietModeRequested?.Invoke(120);
-        _quietIndefItem = new Forms.ToolStripMenuItem("До отключения");
+        _quietIndefItem = CreateMenuItem("До отключения");
         _quietIndefItem.Click += (_, _) => SetQuietModeRequested?.Invoke(-1);
-        quietMenu.DropDownItems.AddRange(new Forms.ToolStripItem[]
-        {
-            _quietOffItem, new Forms.ToolStripSeparator(),
-            _quiet30mItem, _quiet1hItem, _quiet2hItem, _quietIndefItem
-        });
+        quietMenu.Items.Add(_quietOffItem);
+        quietMenu.Items.Add(new Separator());
+        quietMenu.Items.Add(_quiet30mItem);
+        quietMenu.Items.Add(_quiet1hItem);
+        quietMenu.Items.Add(_quiet2hItem);
+        quietMenu.Items.Add(_quietIndefItem);
 
-        var settingsItem = new Forms.ToolStripMenuItem("Настройки...");
+        var settingsItem = CreateMenuItem("Настройки...", "\uE713");
         settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke();
 
-        var exitItem = new Forms.ToolStripMenuItem("Выход");
+        var exitItem = CreateMenuItem("Выход", "\uE7E8", "DangerBrush");
         exitItem.Click += (_, _) => ExitRequested?.Invoke();
 
-        menu.Items.AddRange(new Forms.ToolStripItem[]
-        {
-            _showHideItem,
-            _compactItem,
-            _ghostModeItem,
-            new Forms.ToolStripSeparator(),
-            modeMenu,
-            _topmostItem,
-            _lockPosItem,
-            new Forms.ToolStripSeparator(),
-            quietMenu,
-            settingsItem,
-            new Forms.ToolStripSeparator(),
-            exitItem
-        });
+        _trayMenu.Items.Add(_showHideItem);
+        _trayMenu.Items.Add(_compactItem);
+        _trayMenu.Items.Add(_ghostModeItem);
+        _trayMenu.Items.Add(new Separator());
+        _trayMenu.Items.Add(modeMenu);
+        _trayMenu.Items.Add(_topmostItem);
+        _trayMenu.Items.Add(_lockPosItem);
+        _trayMenu.Items.Add(new Separator());
+        _trayMenu.Items.Add(quietMenu);
+        _trayMenu.Items.Add(settingsItem);
+        _trayMenu.Items.Add(new Separator());
+        _trayMenu.Items.Add(exitItem);
 
         var customIcon = LoadAppIcon();
         if (customIcon != null)
@@ -122,15 +137,124 @@ public sealed class TrayIconService : IDisposable
         {
             Icon = _currentIcon,
             Text = "NagMe — Список дел",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = null,
             Visible = true
         };
 
-        _notifyIcon.MouseClick += (_, e) =>
+        _notifyIcon.MouseUp += (_, e) =>
         {
             if (e.Button == Forms.MouseButtons.Left)
+            {
                 ShowOrFocusRequested?.Invoke();
+            }
+            else if (e.Button == Forms.MouseButtons.Right)
+            {
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(ShowTrayMenu);
+            }
         };
+    }
+
+    private void EnsureMenuHostWindow()
+    {
+        if (_menuHostWindow != null)
+            return;
+
+        _menuHostWindow = new Window
+        {
+            WindowStyle = WindowStyle.None,
+            AllowsTransparency = true,
+            Background = MediaBrushes.Transparent,
+            ShowInTaskbar = false,
+            ShowActivated = true,
+            Topmost = true,
+            ResizeMode = ResizeMode.NoResize,
+            Width = 1,
+            Height = 1
+        };
+        _menuHostWindow.SourceInitialized += (_, _) =>
+        {
+            DesktopWindowHelper.ApplyToolWindowAndRoundedCorners(_menuHostWindow);
+        };
+        _menuHostWindow.Deactivated += (_, _) =>
+        {
+            if (_trayMenu.IsOpen)
+            {
+                _trayMenu.IsOpen = false;
+            }
+        };
+    }
+
+    private void ShowTrayMenu()
+    {
+        EnsureMenuHostWindow();
+        if (_menuHostWindow == null)
+            return;
+
+        var cursor = Forms.Control.MousePosition;
+        double scaleX = 1.0;
+        double scaleY = 1.0;
+
+        var source = PresentationSource.FromVisual(_menuHostWindow);
+        if (source?.CompositionTarget != null)
+        {
+            var m = source.CompositionTarget.TransformFromDevice;
+            scaleX = m.M11;
+            scaleY = m.M22;
+        }
+        else
+        {
+            using var g = Graphics.FromHwnd(IntPtr.Zero);
+            scaleX = 96.0 / g.DpiX;
+            scaleY = 96.0 / g.DpiY;
+        }
+
+        _menuHostWindow.Left = cursor.X * scaleX;
+        _menuHostWindow.Top = cursor.Y * scaleY;
+        _menuHostWindow.Show();
+
+        var hwnd = new WindowInteropHelper(_menuHostWindow).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            SetForegroundWindow(hwnd);
+        }
+        _menuHostWindow.Activate();
+
+        _trayMenu.PlacementTarget = _menuHostWindow;
+        _trayMenu.Placement = PlacementMode.MousePoint;
+        _trayMenu.IsOpen = true;
+    }
+
+    private static MenuItem CreateMenuItem(string header, string? glyph = null, string brushResourceKey = "TextSecondaryBrush")
+    {
+        var item = new MenuItem { Header = header };
+        if (!string.IsNullOrEmpty(glyph))
+        {
+            item.Icon = MakeGlyphIcon(glyph, brushResourceKey);
+        }
+        return item;
+    }
+
+    private static TextBlock MakeGlyphIcon(string glyph, string brushResourceKey)
+    {
+        var tb = new TextBlock
+        {
+            Text = glyph,
+            FontSize = 12.5,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+        };
+
+        if (System.Windows.Application.Current?.TryFindResource("IconFont") is MediaFontFamily iconFont)
+        {
+            tb.FontFamily = iconFont;
+        }
+        else
+        {
+            tb.FontFamily = new MediaFontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
+        }
+
+        tb.SetResourceReference(TextBlock.ForegroundProperty, brushResourceKey);
+        return tb;
     }
 
     public void UpdateAccentColor(MediaColor accentColor)
@@ -165,15 +289,24 @@ public sealed class TrayIconService : IDisposable
 
     public void UpdateState(AppSettings settings, bool isQuietActive)
     {
-        _compactItem.Checked = settings.IsCompactMode;
-        _ghostModeItem.Checked = settings.GhostHoverMode;
-        _desktopModeItem.Checked = settings.WindowMode == WidgetWindowMode.DesktopPinned;
-        _floatingModeItem.Checked = settings.WindowMode == WidgetWindowMode.Floating;
-        _topmostItem.Checked = settings.AlwaysOnTop;
-        _topmostItem.Enabled = true;
-        _lockPosItem.Checked = settings.LockPosition;
-        _quietOffItem.Checked = !isQuietActive;
-        _quietIndefItem.Checked = settings.QuietModeEnabled && !settings.QuietModeUntilUtc.HasValue;
+        void Apply()
+        {
+            _compactItem.IsChecked = settings.IsCompactMode;
+            _ghostModeItem.IsChecked = settings.GhostHoverMode;
+            _desktopModeItem.IsChecked = settings.WindowMode == WidgetWindowMode.DesktopPinned;
+            _floatingModeItem.IsChecked = settings.WindowMode == WidgetWindowMode.Floating;
+            _topmostItem.IsChecked = settings.AlwaysOnTop;
+            _topmostItem.IsEnabled = true;
+            _lockPosItem.IsChecked = settings.LockPosition;
+            _quietOffItem.IsChecked = !isQuietActive;
+            _quietIndefItem.IsChecked = settings.QuietModeEnabled && !settings.QuietModeUntilUtc.HasValue;
+        }
+
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+            dispatcher.Invoke(Apply);
+        else
+            Apply();
     }
 
     public void ShowNotification(string title, string message)
@@ -243,6 +376,19 @@ public sealed class TrayIconService : IDisposable
 
     public void Dispose()
     {
+        try
+        {
+            _trayMenu.IsOpen = false;
+        }
+        catch { }
+
+        try
+        {
+            _menuHostWindow?.Close();
+            _menuHostWindow = null;
+        }
+        catch { }
+
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
         _currentIcon?.Dispose();
