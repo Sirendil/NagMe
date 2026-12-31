@@ -27,6 +27,7 @@ public sealed class TrayIconService : IDisposable
     private readonly Forms.ToolStripMenuItem _quietIndefItem;
 
     private Icon? _currentIcon;
+    private readonly bool _usingCustomAppIcon;
 
     public event Action? ShowOrFocusRequested;
     public event Action? ToggleVisibilityRequested;
@@ -105,7 +106,18 @@ public sealed class TrayIconService : IDisposable
             exitItem
         });
 
-        _currentIcon = CreateAccentIcon(accentColor);
+        var customIcon = LoadAppIcon();
+        if (customIcon != null)
+        {
+            _currentIcon = customIcon;
+            _usingCustomAppIcon = true;
+        }
+        else
+        {
+            _currentIcon = CreateAccentIcon(accentColor);
+            _usingCustomAppIcon = false;
+        }
+
         _notifyIcon = new Forms.NotifyIcon
         {
             Icon = _currentIcon,
@@ -123,11 +135,32 @@ public sealed class TrayIconService : IDisposable
 
     public void UpdateAccentColor(MediaColor accentColor)
     {
+        if (_usingCustomAppIcon)
+            return;
+
         var newIcon = CreateAccentIcon(accentColor);
         var oldIcon = _currentIcon;
         _currentIcon = newIcon;
         _notifyIcon.Icon = newIcon;
         oldIcon?.Dispose();
+    }
+
+    private static Icon? LoadAppIcon()
+    {
+        try
+        {
+            var uri = new Uri("pack://application:,,,/Assets/NagMe.ico", UriKind.Absolute);
+            var streamInfo = System.Windows.Application.GetResourceStream(uri);
+            if (streamInfo?.Stream == null)
+                return null;
+
+            using var stream = streamInfo.Stream;
+            return new Icon(stream, Forms.SystemInformation.SmallIconSize);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public void UpdateState(AppSettings settings, bool isQuietActive)
