@@ -121,7 +121,7 @@
                                     <TextBlock Text="Видимость без наведения" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="GhostOpacityValueText" Text="14%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
                                 </Grid>
-                                <Slider x:Name="GhostOpacitySlider" Minimum="0.05" Maximum="0.50" SmallChange="0.01" LargeChange="0.05" ValueChanged="GhostOpacity_Changed" />
+                                <Slider x:Name="GhostOpacitySlider" Minimum="0.0" Maximum="0.50" SmallChange="0.01" LargeChange="0.05" ValueChanged="GhostOpacity_Changed" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

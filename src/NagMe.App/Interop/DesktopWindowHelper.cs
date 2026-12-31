@@ -24,8 +24,12 @@ public static class DesktopWindowHelper
     private static readonly IntPtr HWND_NOTOPMOST = new(-2);
     private static readonly IntPtr HWND_BOTTOM = new(1);
 
+    private const int DWMWA_NCRENDERING_POLICY = 2;
+    private const int DWMNCRP_DISABLED = 1;
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
-    private const int DWMWCP_ROUND = 2;
+    private const int DWMWCP_DONOTROUND = 1;
+    private const int DWMWA_BORDER_COLOR = 34;
+    private const int DWMWA_COLOR_NONE = unchecked((int)0xFFFFFFFE);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WINDOWPOS
@@ -108,8 +112,28 @@ public static class DesktopWindowHelper
 
         try
         {
-            int pref = DWMWCP_ROUND;
+            int ncPolicy = DWMNCRP_DISABLED;
+            DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, ref ncPolicy, sizeof(int));
+        }
+        catch
+        {
+            // Ignore on older Windows versions
+        }
+
+        try
+        {
+            int pref = DWMWCP_DONOTROUND;
             DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, sizeof(int));
+        }
+        catch
+        {
+            // Ignore on older Windows versions
+        }
+
+        try
+        {
+            int borderNone = DWMWA_COLOR_NONE;
+            DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref borderNone, sizeof(int));
         }
         catch
         {

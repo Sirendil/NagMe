@@ -43,7 +43,7 @@ public sealed class AppSettings
     public double GhostIdleOpacity
     {
         get => _ghostIdleOpacity;
-        set => _ghostIdleOpacity = Math.Clamp(value, 0.05, 0.60);
+        set => _ghostIdleOpacity = Math.Clamp(value, 0.0, 0.60);
     }
 
     public bool EnableGlassBlur { get; set; }

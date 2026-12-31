@@ -1155,6 +1155,8 @@ public partial class MainWindow : Window
 
     private void UpdateGhostOpacity(bool immediate = false)
     {
+        GhostHitShield.Visibility = _settings.GhostHoverMode ? Visibility.Visible : Visibility.Collapsed;
+
         bool keepVisible = !_settings.GhostHoverMode ||
                            IsMouseOver ||
                            IsKeyboardFocusWithin ||
@@ -1164,7 +1166,7 @@ public partial class MainWindow : Window
                            _isContextMenuOpen ||
                            _isDragging;
 
-        double target = keepVisible ? 1.0 : Math.Clamp(_settings.GhostIdleOpacity, 0.05, 0.60);
+        double target = keepVisible ? 1.0 : Math.Clamp(_settings.GhostIdleOpacity, 0.0, 0.60);
 
         if (immediate || _isSmokeTest)
         {

@@ -321,8 +321,8 @@ Test("Storage saves/reloads atomically, migrates directory, and round-trips back
                 new RecurrenceRule { Title = "Ежемесячный отчёт", Pattern = RecurrencePattern.Monthly, DayOfMonth = 15 }
             }
         };
-        var settings = new AppSettings { BackgroundOpacity = 0.65, DisableTransparency = true, GhostHoverMode = true, GhostIdleOpacity = 0.01, MaxVisibleTasks = 150, DayStartHour = 4, AccentColorHex = "#E74856" };
-        Assert(Math.Abs(settings.GhostIdleOpacity - 0.05) < 0.001, "GhostIdleOpacity must clamp <0.05 to 0.05");
+        var settings = new AppSettings { BackgroundOpacity = 0.65, DisableTransparency = true, GhostHoverMode = true, GhostIdleOpacity = -0.10, MaxVisibleTasks = 150, DayStartHour = 4, AccentColorHex = "#E74856" };
+        Assert(Math.Abs(settings.GhostIdleOpacity - 0.0) < 0.001, "GhostIdleOpacity must clamp <0.0 to 0.0");
         settings.GhostIdleOpacity = 0.90;
         Assert(Math.Abs(settings.GhostIdleOpacity - 0.60) < 0.001, "GhostIdleOpacity must clamp >0.60 to 0.60");
         settings.GhostIdleOpacity = 0.12;

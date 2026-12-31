@@ -79,7 +79,7 @@ public partial class SettingsWindow : Window
         OpacitySlider.Value = _settings.BackgroundOpacity;
         DisableTransparencyCheck.IsChecked = _settings.DisableTransparency;
         GhostHoverCheck.IsChecked = _settings.GhostHoverMode;
-        GhostOpacitySlider.Value = Math.Clamp(_settings.GhostIdleOpacity, 0.05, 0.50);
+        GhostOpacitySlider.Value = Math.Clamp(_settings.GhostIdleOpacity, 0.0, 0.50);
         GhostOpacityValueText.Text = $"{Math.Round(_settings.GhostIdleOpacity * 100)}%";
         GhostOpacityPanel.Visibility = _settings.GhostHoverMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateTransparencyUiState();
