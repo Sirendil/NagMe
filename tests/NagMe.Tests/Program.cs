@@ -671,6 +671,24 @@ Test("StorageService uses NagMe default AppData and LocalAppData paths", () =>
         $"Unexpected DefaultBootstrapPath: {StorageService.DefaultBootstrapPath}");
 });
 
+// 17. Root-only visible task window counting
+Test("ComputeVisibleRootWindow counts only root tasks and includes their subtasks", () =>
+{
+    // Root 1 with 3 children (one having 2 grandchildren), then Roots 2, 3, 4
+    var depthsA = new[] { 0, 1, 2, 2, 1, 1, 0, 0, 0 };
+    var (totalA, includedA) = TaskTreeService.ComputeVisibleRootWindow(depthsA, maxVisibleRoots: 4);
+    Assert(totalA == 4 && includedA == 9, $"Expected (4, 9), got ({totalA}, {includedA})");
+
+    // 5 roots where Root 1 and Root 2 have subtasks; limit = 2
+    var depthsB = new[] { 0, 1, 2, 0, 1, 0, 0, 1, 0 };
+    var (totalB, includedB) = TaskTreeService.ComputeVisibleRootWindow(depthsB, maxVisibleRoots: 2);
+    Assert(totalB == 5 && includedB == 5, $"Expected (5, 5), got ({totalB}, {includedB})");
+
+    // Empty list
+    var (totalEmpty, includedEmpty) = TaskTreeService.ComputeVisibleRootWindow(Array.Empty<int>(), maxVisibleRoots: 4);
+    Assert(totalEmpty == 0 && includedEmpty == 0, $"Expected (0, 0), got ({totalEmpty}, {includedEmpty})");
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

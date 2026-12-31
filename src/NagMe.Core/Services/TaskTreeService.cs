@@ -356,4 +356,28 @@ public static class TaskTreeService
             }
         }
     }
+
+    public static (int TotalRoots, int IncludedRowCount) ComputeVisibleRootWindow(
+        IReadOnlyList<int> rowDepths,
+        int maxVisibleRoots)
+    {
+        int limit = Math.Max(1, maxVisibleRoots);
+        int totalRoots = 0;
+        int includedRowCount = 0;
+
+        for (int i = 0; i < rowDepths.Count; i++)
+        {
+            if (rowDepths[i] == 0)
+            {
+                totalRoots++;
+            }
+
+            if (totalRoots <= limit)
+            {
+                includedRowCount++;
+            }
+        }
+
+        return (totalRoots, includedRowCount);
+    }
 }

@@ -52,6 +52,8 @@ public sealed class TaskRowViewModel : INotifyPropertyChanged
 
     public string ExpandGlyph => Item.IsExpanded ? "\uE70D" : "\uE76C"; // ChevronDown / ChevronRight
 
+    public double ExpandChevronAngle => Item.IsExpanded ? 90.0 : 0.0;
+
     public Thickness IndentMargin => new(Depth * 20, 0, 0, 0);
 
     public bool ShowTreeLine1 => Depth >= 1;

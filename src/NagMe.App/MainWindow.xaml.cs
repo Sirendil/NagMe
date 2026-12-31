@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _geometrySaveTimer;
     private readonly List<AlarmPopupWindow> _activePopups = new();
     private bool _isContextMenuOpen;
+    private bool _isTreeAnimating;
     private Guid? _expandedTaskId;
     private TaskRowViewModel? _expandedTaskVm;
 
@@ -157,7 +158,11 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         LocationChanged += (_, _) => PersistWindowGeometry();
         SizeChanged += (_, _) => PersistWindowGeometry();
-        TodayTasksPanel.SizeChanged += (_, _) => ScheduleAutoFitHeight();
+        TodayTasksPanel.SizeChanged += (_, _) =>
+        {
+            if (!_isTreeAnimating)
+                ScheduleAutoFitHeight();
+        };
         MouseEnter += (_, _) =>
         {
             _ghostLeaveTimer.Stop();
@@ -269,6 +274,8 @@ public partial class MainWindow : Window
         _tickTimer.Stop();
         _ghostLeaveTimer.Stop();
         _geometrySaveTimer.Stop();
+        _isTreeAnimating = false;
+        BeginAnimation(HeightProperty, null);
         CancelVisualDrag();
         CollapseExpandedTask(updateLayout: false);
         QuickColorPopup.IsOpen = false;
@@ -291,6 +298,8 @@ public partial class MainWindow : Window
     {
         _exiting = true;
         _geometrySaveTimer.Stop();
+        _isTreeAnimating = false;
+        BeginAnimation(HeightProperty, null);
         CancelVisualDrag();
         CollapseExpandedTask(updateLayout: false);
         QuickColorPopup.IsOpen = false;
@@ -501,7 +510,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RefreshAllViews()
+    private void RefreshAllViews(bool skipAutoFit = false)
     {
         var today = Today;
 
@@ -651,7 +660,10 @@ public partial class MainWindow : Window
             _expandedTaskVm = null;
         }
 
-        ScheduleAutoFitHeight();
+        if (!skipAutoFit)
+        {
+            ScheduleAutoFitHeight();
+        }
     }
 
     private static void FlattenTask(
@@ -824,20 +836,26 @@ public partial class MainWindow : Window
     }
 
     private bool _compactRetryPending;
+    private bool _animateNextFit;
 
-    private void ScheduleAutoFitHeight()
+    private void ScheduleAutoFitHeight(bool animate = false)
     {
-        if (!IsLoaded || TabToday.IsChecked != true)
+        if (!IsLoaded || TabToday.IsChecked != true || _isTreeAnimating)
             return;
 
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(FitHeightToContent));
+        if (animate)
+            _animateNextFit = true;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            bool shouldAnimate = _animateNextFit;
+            _animateNextFit = false;
+            FitHeightToContent(shouldAnimate);
+        }));
     }
 
-    private void FitHeightToContent()
+    private double ComputeFitHeight(out bool needsScroll, out bool missingContainers, ISet<Guid>? excludedIds = null)
     {
-        if (!IsLoaded || TabToday.IsChecked != true)
-            return;
-
         HeaderBar.UpdateLayout();
         QuietBanner.UpdateLayout();
         NavTabsBorder.UpdateLayout();
@@ -872,66 +890,101 @@ public partial class MainWindow : Window
                        + VisibleCountBar.Margin.Top + VisibleCountBar.Margin.Bottom;
         }
 
-        int totalRows = TodayTasksList.Items.Count;
+        var work = SystemParameters.WorkArea;
+        double availableBelowTop = Math.Max(220, work.Bottom - Top - 12);
+        double maxScreenHeight = Math.Min(Math.Max(220, work.Height - 24), availableBelowTop);
+
+        var activeRows = new List<(int ContainerIndex, int Depth)>();
+        for (int i = 0; i < TodayTasksList.Items.Count; i++)
+        {
+            if (TodayTasksList.Items[i] is not TaskRowViewModel vm)
+                continue;
+            if (excludedIds != null && excludedIds.Contains(vm.Item.Id))
+                continue;
+            activeRows.Add((i, vm.Depth));
+        }
+
         int limit = Math.Clamp(_settings.MaxVisibleTasks, 1, 99);
-        int showCount = Math.Min(totalRows, limit);
+        var (totalRoots, includedCount) = TaskTreeService.ComputeVisibleRootWindow(
+            activeRows.Select(r => r.Depth).ToList(),
+            limit);
 
+        bool scrollByRootLimit = totalRoots > limit;
+        missingContainers = false;
         double contentH;
-        bool missingContainers = false;
 
-        if (totalRows == 0)
+        double MeasureIncludedRows(double width, out bool anyMissing)
         {
-            TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
-            contentH = TodayTasksPanel.DesiredSize.Height;
-        }
-        else if (totalRows <= limit)
-        {
-            // All tasks fit — measure full panel so ViewportHeight >= ExtentHeight with zero scrollbar
-            TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
-            contentH = TodayTasksPanel.DesiredSize.Height;
-        }
-        else
-        {
+            anyMissing = false;
             double sum = 0;
-            double itemWidth = Math.Max(100, availableWidth - 16);
-            for (int i = 0; i < showCount; i++)
+            for (int i = 0; i < includedCount; i++)
             {
-                if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement container)
+                int containerIdx = activeRows[i].ContainerIndex;
+                if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(containerIdx) is FrameworkElement container)
                 {
-                    container.Measure(new System.Windows.Size(itemWidth, double.PositiveInfinity));
+                    container.Measure(new System.Windows.Size(width, double.PositiveInfinity));
                     double h = container.DesiredSize.Height > 0 ? container.DesiredSize.Height : container.ActualHeight;
                     sum += h;
                 }
                 else
                 {
-                    missingContainers = true;
+                    anyMissing = true;
                     break;
                 }
             }
+            return sum;
+        }
 
-            if (missingContainers || sum <= 0)
+        if (totalRoots == 0)
+        {
+            TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
+            contentH = TodayTasksPanel.DesiredSize.Height;
+        }
+        else
+        {
+            double itemWidth = scrollByRootLimit ? Math.Max(100, availableWidth - 16) : availableWidth;
+            contentH = MeasureIncludedRows(itemWidth, out missingContainers);
+
+            if (missingContainers || contentH <= 0)
             {
                 TodayTasksPanel.Measure(new System.Windows.Size(availableWidth, double.PositiveInfinity));
                 contentH = TodayTasksPanel.DesiredSize.Height;
-                if (missingContainers && !_compactRetryPending)
-                {
-                    _compactRetryPending = true;
-                    Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
-                    {
-                        _compactRetryPending = false;
-                        FitHeightToContent();
-                    }));
-                }
-            }
-            else
-            {
-                contentH = sum;
             }
         }
 
-        double maxScreenHeight = Math.Max(220, SystemParameters.WorkArea.Height - 32);
         double desiredHeight = Math.Ceiling(chromeH + contentH + TodayView.Margin.Top + TodayView.Margin.Bottom + 4);
-        bool needsScroll = (totalRows > limit) || (desiredHeight > maxScreenHeight);
+        needsScroll = scrollByRootLimit || desiredHeight > maxScreenHeight;
+
+        // If screen height triggered scrolling, re-measure with scrollbar width reserved
+        if (needsScroll && !scrollByRootLimit && totalRoots > 0 && !missingContainers)
+        {
+            double remeasured = MeasureIncludedRows(Math.Max(100, availableWidth - 16), out bool reMissing);
+            if (!reMissing && remeasured > 0)
+            {
+                contentH = remeasured;
+                desiredHeight = Math.Ceiling(chromeH + contentH + TodayView.Margin.Top + TodayView.Margin.Bottom + 4);
+            }
+        }
+
+        return Math.Clamp(desiredHeight, 68, maxScreenHeight);
+    }
+
+    private void FitHeightToContent(bool animate = false)
+    {
+        if (!IsLoaded || TabToday.IsChecked != true || _isTreeAnimating)
+            return;
+
+        double targetHeight = ComputeFitHeight(out bool needsScroll, out bool missingContainers);
+
+        if (missingContainers && !_compactRetryPending)
+        {
+            _compactRetryPending = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+            {
+                _compactRetryPending = false;
+                FitHeightToContent(animate);
+            }));
+        }
 
         TodayScrollViewer.VerticalScrollBarVisibility = needsScroll
             ? ScrollBarVisibility.Auto
@@ -943,11 +996,44 @@ public partial class MainWindow : Window
         UpdateVisibleCountControls();
 
         MinHeight = 68;
-        double clamped = Math.Clamp(desiredHeight, 68, maxScreenHeight);
-        if (Math.Abs(Height - clamped) > 0.5)
+        if (animate && !_isSmokeTest)
         {
-            Height = clamped;
+            AnimateWindowHeight(targetHeight, 190);
         }
+        else
+        {
+            BeginAnimation(HeightProperty, null);
+            if (Math.Abs(Height - targetHeight) > 0.5)
+            {
+                Height = targetHeight;
+            }
+        }
+    }
+
+    private void AnimateWindowHeight(double targetHeight, double durationMs, Action? onCompleted = null)
+    {
+        if (_isSmokeTest || Math.Abs(Height - targetHeight) <= 0.5)
+        {
+            BeginAnimation(HeightProperty, null);
+            Height = targetHeight;
+            onCompleted?.Invoke();
+            return;
+        }
+
+        var anim = new DoubleAnimation
+        {
+            From = Height,
+            To = targetHeight,
+            Duration = TimeSpan.FromMilliseconds(durationMs),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        anim.Completed += (_, _) =>
+        {
+            BeginAnimation(HeightProperty, null);
+            Height = targetHeight;
+            onCompleted?.Invoke();
+        };
+        BeginAnimation(HeightProperty, anim);
     }
 
     private void UpdateVisibleCountControls()
@@ -956,7 +1042,7 @@ public partial class MainWindow : Window
             return;
 
         int limit = Math.Clamp(_settings.MaxVisibleTasks, 1, 99);
-        int totalRows = TodayTasksList.Items.Count;
+        int totalRoots = TodayTasksList.Items.OfType<TaskRowViewModel>().Count(vm => vm.Depth == 0);
 
         if (!MaxVisibleBox.IsKeyboardFocused)
         {
@@ -965,8 +1051,8 @@ public partial class MainWindow : Window
 
         DecVisibleBtn.IsEnabled = limit > 1;
         IncVisibleBtn.IsEnabled = limit < 99;
-        VisibleCountLabel.Text = totalRows > limit
-            ? $"Видимых дел (всего {totalRows}):"
+        VisibleCountLabel.Text = totalRoots > limit
+            ? $"Видимых дел (всего {totalRoots}):"
             : "Видимых дел:";
     }
 
@@ -1477,15 +1563,242 @@ public partial class MainWindow : Window
 
     private void ToggleExpand_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement el && el.Tag is Guid id)
+        if (_isTreeAnimating || _isDragging || _isSettlingDrag)
+            return;
+
+        if (sender is not FrameworkElement el || el.Tag is not Guid id)
+            return;
+
+        var task = TaskTreeService.FindById(_data.Tasks, id);
+        if (task == null || task.Subtasks.Count == 0)
+            return;
+
+        e.Handled = true;
+
+        var descendantIds = new HashSet<Guid>();
+        CollectVisibleDescendantIds(task, descendantIds);
+
+        if (_isSmokeTest || descendantIds.Count == 0)
         {
-            var task = TaskTreeService.FindById(_data.Tasks, id);
-            if (task != null)
+            task.IsExpanded = !task.IsExpanded;
+            SaveData();
+            RefreshAllViews();
+            return;
+        }
+
+        if (!task.IsExpanded)
+        {
+            // Expand smoothly
+            task.IsExpanded = true;
+            SaveData();
+
+            double startHeight = Height;
+            _isTreeAnimating = true;
+
+            RefreshAllViews(skipAutoFit: true);
+            TodayTasksList.UpdateLayout();
+
+            double targetHeight = ComputeFitHeight(out bool needsScroll, out _);
+            TodayScrollViewer.VerticalScrollBarVisibility = needsScroll
+                ? ScrollBarVisibility.Auto
+                : ScrollBarVisibility.Hidden;
+            TodayTasksPanel.Margin = needsScroll
+                ? new Thickness(0, 0, 8, 0)
+                : new Thickness(0);
+            UpdateVisibleCountControls();
+            BeginAnimation(HeightProperty, null);
+            Height = startHeight;
+
+            AnimateChevronForTask(id, fromAngle: 0, toAngle: 90, durationMs: 200);
+
+            var animatedCards = new List<(Border Card, ScaleTransform Scale)>();
+            ScaleTransform? lastScale = null;
+            for (int i = 0; i < TodayTasksList.Items.Count; i++)
             {
-                task.IsExpanded = !task.IsExpanded;
+                if (TodayTasksList.Items[i] is not TaskRowViewModel vm || !descendantIds.Contains(vm.Item.Id))
+                    continue;
+                if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(i) is not DependencyObject container)
+                    continue;
+                var card = FindVisualChildByName<Border>(container, "RowCard");
+                if (card == null)
+                    continue;
+
+                var st = new ScaleTransform(1, 0);
+                card.LayoutTransform = st;
+                card.Opacity = 0;
+                animatedCards.Add((card, st));
+                lastScale = st;
+
+                var scaleAnim = new DoubleAnimation
+                {
+                    From = 0,
+                    To = 1,
+                    Duration = TimeSpan.FromMilliseconds(220),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                var fadeAnim = new DoubleAnimation
+                {
+                    From = 0,
+                    To = 1,
+                    Duration = TimeSpan.FromMilliseconds(190),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                st.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
+                card.BeginAnimation(UIElement.OpacityProperty, fadeAnim);
+            }
+
+            bool finished = false;
+            void FinishExpand()
+            {
+                if (finished) return;
+                finished = true;
+
+                foreach (var (card, st) in animatedCards)
+                {
+                    st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                    card.LayoutTransform = null;
+                    card.BeginAnimation(UIElement.OpacityProperty, null);
+                    card.Opacity = 1;
+                }
+
+                _isTreeAnimating = false;
+                FitHeightToContent(animate: false);
+            }
+
+            if (Math.Abs(Height - targetHeight) > 0.5)
+            {
+                AnimateWindowHeight(targetHeight, 220, FinishExpand);
+            }
+            else if (lastScale != null)
+            {
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(230) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    FinishExpand();
+                };
+                timer.Start();
+            }
+            else
+            {
+                FinishExpand();
+            }
+        }
+        else
+        {
+            // Collapse smoothly
+            _isTreeAnimating = true;
+            double targetHeight = ComputeFitHeight(out _, out _, excludedIds: descendantIds);
+
+            AnimateChevronForTask(id, fromAngle: 90, toAngle: 0, durationMs: 180);
+
+            var animatedCards = new List<(Border Card, ScaleTransform Scale)>();
+            for (int i = 0; i < TodayTasksList.Items.Count; i++)
+            {
+                if (TodayTasksList.Items[i] is not TaskRowViewModel vm || !descendantIds.Contains(vm.Item.Id))
+                    continue;
+                if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(i) is not DependencyObject container)
+                    continue;
+                var card = FindVisualChildByName<Border>(container, "RowCard");
+                if (card == null)
+                    continue;
+
+                var st = new ScaleTransform(1, 1);
+                card.LayoutTransform = st;
+                animatedCards.Add((card, st));
+
+                var scaleAnim = new DoubleAnimation
+                {
+                    From = 1,
+                    To = 0,
+                    Duration = TimeSpan.FromMilliseconds(190),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                };
+                var fadeAnim = new DoubleAnimation
+                {
+                    From = 1,
+                    To = 0,
+                    Duration = TimeSpan.FromMilliseconds(160),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+                };
+                st.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
+                card.BeginAnimation(UIElement.OpacityProperty, fadeAnim);
+            }
+
+            bool finished = false;
+            void FinishCollapse()
+            {
+                if (finished) return;
+                finished = true;
+
+                foreach (var (card, st) in animatedCards)
+                {
+                    st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                    card.LayoutTransform = null;
+                    card.BeginAnimation(UIElement.OpacityProperty, null);
+                    card.Opacity = 1;
+                }
+
+                task.IsExpanded = false;
                 SaveData();
+                _isTreeAnimating = false;
                 RefreshAllViews();
             }
+
+            if (Math.Abs(Height - targetHeight) > 0.5)
+            {
+                AnimateWindowHeight(targetHeight, 190, FinishCollapse);
+            }
+            else if (animatedCards.Count > 0)
+            {
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    FinishCollapse();
+                };
+                timer.Start();
+            }
+            else
+            {
+                FinishCollapse();
+            }
+        }
+    }
+
+    private static void CollectVisibleDescendantIds(TaskItem parent, HashSet<Guid> output)
+    {
+        foreach (var child in parent.Subtasks)
+        {
+            output.Add(child.Id);
+            if (child.IsExpanded && child.Subtasks.Count > 0)
+            {
+                CollectVisibleDescendantIds(child, output);
+            }
+        }
+    }
+
+    private void AnimateChevronForTask(Guid taskId, double fromAngle, double toAngle, double durationMs)
+    {
+        for (int i = 0; i < TodayTasksList.Items.Count; i++)
+        {
+            if (TodayTasksList.Items[i] is not TaskRowViewModel vm || vm.Item.Id != taskId)
+                continue;
+            if (TodayTasksList.ItemContainerGenerator.ContainerFromIndex(i) is not DependencyObject container)
+                break;
+            var btn = FindVisualChildByName<System.Windows.Controls.Button>(container, "ExpandChevronBtn");
+            if (btn?.RenderTransform is RotateTransform rt)
+            {
+                var anim = new DoubleAnimation
+                {
+                    From = fromAngle,
+                    To = toAngle,
+                    Duration = TimeSpan.FromMilliseconds(durationMs),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                rt.BeginAnimation(RotateTransform.AngleProperty, anim);
+            }
+            break;
         }
     }
 
@@ -1684,7 +1997,7 @@ public partial class MainWindow : Window
         _expandedTaskId = vm.Item.Id;
         vm.IsDetailExpanded = true;
         UpdateGhostOpacity();
-        ScheduleAutoFitHeight();
+        ScheduleAutoFitHeight(animate: true);
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
@@ -1703,7 +2016,7 @@ public partial class MainWindow : Window
         UpdateGhostOpacity();
         if (updateLayout)
         {
-            ScheduleAutoFitHeight();
+            ScheduleAutoFitHeight(animate: true);
         }
     }
 

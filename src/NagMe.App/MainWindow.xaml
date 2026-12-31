@@ -396,14 +396,20 @@
 
                                                         <!-- Expand/Collapse (keeps column aligned) -->
                                                         <Grid Width="18" Height="18">
-                                                            <Button Width="18"
+                                                            <Button x:Name="ExpandChevronBtn"
+                                                                    Width="18"
                                                                     Height="18"
                                                                     Style="{StaticResource IconButtonStyle}"
                                                                     FontSize="9"
-                                                                    Content="{Binding ExpandGlyph}"
+                                                                    Content="&#xE76C;"
+                                                                    RenderTransformOrigin="0.5,0.5"
                                                                     Visibility="{Binding HasSubtasks, Converter={StaticResource BoolToVis}}"
                                                                     Tag="{Binding Item.Id}"
-                                                                    Click="ToggleExpand_Click" />
+                                                                    Click="ToggleExpand_Click">
+                                                                <Button.RenderTransform>
+                                                                    <RotateTransform Angle="{Binding ExpandChevronAngle}" />
+                                                                </Button.RenderTransform>
+                                                            </Button>
                                                         </Grid>
 
                                                         <!-- Checkbox -->
