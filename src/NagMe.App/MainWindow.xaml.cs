@@ -34,7 +34,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _geometrySaveTimer;
     private readonly List<AlarmPopupWindow> _activePopups = new();
     private bool _isContextMenuOpen;
-    private Guid? _detailTaskId;
+    private Guid? _expandedTaskId;
+    private TaskRowViewModel? _expandedTaskVm;
 
     private static readonly (string Name, string? Hex)[] QuickColorOptions =
     {
@@ -171,12 +172,22 @@ public partial class MainWindow : Window
             }
         };
         IsKeyboardFocusWithinChanged += (_, _) => UpdateGhostOpacity();
+        PreviewMouseLeftButtonDown += MainWindow_PreviewMouseLeftButtonDown;
+        Deactivated += (_, _) => CollapseExpandedTask();
         PreviewKeyDown += (_, ke) =>
         {
-            if (_isDragging && ke.Key == Key.Escape)
+            if (ke.Key == Key.Escape)
             {
-                CancelVisualDrag();
-                ke.Handled = true;
+                if (_isDragging)
+                {
+                    CancelVisualDrag();
+                    ke.Handled = true;
+                }
+                else if (_expandedTaskVm != null)
+                {
+                    CollapseExpandedTask();
+                    ke.Handled = true;
+                }
             }
         };
         QuickColorPopup.Opened += (_, _) => UpdateGhostOpacity();
@@ -191,17 +202,6 @@ public partial class MainWindow : Window
         HeaderCalendarPopup.Opened += (_, _) => UpdateGhostOpacity();
         HeaderCalendarPopup.Closed += (_, _) =>
         {
-            if (_settings.GhostHoverMode)
-            {
-                _ghostLeaveTimer.Stop();
-                _ghostLeaveTimer.Start();
-            }
-        };
-        TaskDetailPopup.Opened += (_, _) => UpdateGhostOpacity();
-        TaskDetailPopup.Closed += (_, _) =>
-        {
-            _detailTaskId = null;
-            DetailCopyBtn.Content = "Копировать";
             if (_settings.GhostHoverMode)
             {
                 _ghostLeaveTimer.Stop();
@@ -270,7 +270,7 @@ public partial class MainWindow : Window
         _ghostLeaveTimer.Stop();
         _geometrySaveTimer.Stop();
         CancelVisualDrag();
-        TaskDetailPopup.IsOpen = false;
+        CollapseExpandedTask(updateLayout: false);
         QuickColorPopup.IsOpen = false;
         HeaderCalendarPopup.IsOpen = false;
         if (!_isSmokeTest)
@@ -292,7 +292,7 @@ public partial class MainWindow : Window
         _exiting = true;
         _geometrySaveTimer.Stop();
         CancelVisualDrag();
-        TaskDetailPopup.IsOpen = false;
+        CollapseExpandedTask(updateLayout: false);
         QuickColorPopup.IsOpen = false;
         HeaderCalendarPopup.IsOpen = false;
         if (!_isSmokeTest)
@@ -628,6 +628,29 @@ public partial class MainWindow : Window
         ArchiveList.ItemsSource = archiveVms;
         ArchiveEmptyText.Visibility = archiveVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        // Re-sync expanded card state across refreshed view models
+        if (_expandedTaskId.HasValue)
+        {
+            var found = flatToday.FirstOrDefault(vm => vm.Item.Id == _expandedTaskId.Value)
+                        ?? upcomingVms.FirstOrDefault(vm => vm.Item.Id == _expandedTaskId.Value)
+                        ?? deferredVms.FirstOrDefault(vm => vm.Item.Id == _expandedTaskId.Value)
+                        ?? archiveVms.FirstOrDefault(vm => vm.Item.Id == _expandedTaskId.Value);
+            if (found != null)
+            {
+                found.IsDetailExpanded = true;
+                _expandedTaskVm = found;
+            }
+            else
+            {
+                _expandedTaskId = null;
+                _expandedTaskVm = null;
+            }
+        }
+        else
+        {
+            _expandedTaskVm = null;
+        }
+
         ScheduleAutoFitHeight();
     }
 
@@ -717,7 +740,7 @@ public partial class MainWindow : Window
         {
             QuickColorPopup.IsOpen = false;
             HeaderCalendarPopup.IsOpen = false;
-            TaskDetailPopup.IsOpen = false;
+            CollapseExpandedTask(updateLayout: false);
         }
 
         GhostBtn.Content = _settings.GhostHoverMode ? "\uED1A" : "\uE890";
@@ -1051,7 +1074,7 @@ public partial class MainWindow : Window
                            IsKeyboardFocusWithin ||
                            QuickColorPopup.IsOpen ||
                            HeaderCalendarPopup.IsOpen ||
-                           TaskDetailPopup.IsOpen ||
+                           _expandedTaskVm != null ||
                            _isContextMenuOpen ||
                            _isDragging;
 
@@ -1270,7 +1293,7 @@ public partial class MainWindow : Window
             return;
 
         bool isToday = TabToday.IsChecked == true;
-        TaskDetailPopup.IsOpen = false;
+        CollapseExpandedTask(updateLayout: false);
         QuickColorPopup.IsOpen = false;
         TodayView.Visibility = isToday ? Visibility.Visible : Visibility.Collapsed;
         ScheduleView.Visibility = TabSchedule.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1604,6 +1627,18 @@ public partial class MainWindow : Window
         }
     }
 
+    private void MainWindow_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_expandedTaskVm == null)
+            return;
+
+        var clickedCard = FindParentRowCard(e.OriginalSource as DependencyObject);
+        if (clickedCard?.Tag is TaskRowViewModel clickedVm && ReferenceEquals(clickedVm, _expandedTaskVm))
+            return;
+
+        CollapseExpandedTask();
+    }
+
     private void TaskRow_Click(object sender, MouseButtonEventArgs e)
     {
         if (_isDragging || _isSettlingDrag)
@@ -1614,7 +1649,10 @@ public partial class MainWindow : Window
 
         if (sender is FrameworkElement el && el.Tag is TaskRowViewModel vm)
         {
-            ShowTaskDetailPopup(el, vm);
+            if (ReferenceEquals(_expandedTaskVm, vm))
+                return;
+
+            ExpandTaskRow(vm, el);
             e.Handled = true;
         }
     }
@@ -1623,7 +1661,8 @@ public partial class MainWindow : Window
     {
         while (d != null)
         {
-            if (d is System.Windows.Controls.Primitives.ButtonBase)
+            if (d is System.Windows.Controls.Primitives.ButtonBase ||
+                d is System.Windows.Controls.Primitives.TextBoxBase)
                 return true;
             if (d is FrameworkElement fe && fe.Name == "DragHandle")
                 return true;
@@ -1634,86 +1673,71 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private void ShowTaskDetailPopup(FrameworkElement anchor, TaskRowViewModel vm)
+    private void ExpandTaskRow(TaskRowViewModel vm, FrameworkElement cardElement)
     {
-        var task = vm.Item;
-        _detailTaskId = task.Id;
-
-        if (vm.HasColorTag)
+        if (_expandedTaskVm != null && !ReferenceEquals(_expandedTaskVm, vm))
         {
-            DetailColorBar.Background = vm.ColorTagBrush;
-            DetailColorBar.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            DetailColorBar.Visibility = Visibility.Collapsed;
+            _expandedTaskVm.IsDetailExpanded = false;
         }
 
-        var metaParts = new List<string>();
-        metaParts.Add(task.Status switch
-        {
-            TaskStatusKind.Deferred => "Отложено",
-            TaskStatusKind.Archived => $"Архив · {(task.ArchivedLogicalDate ?? task.ScheduledDate):dd.MM.yyyy}",
-            _ => FormatRussianDateHeading(task.ScheduledDate, Today)
-        });
-        if (vm.HasCarryover)
-            metaParts.Add(vm.CarryoverText);
-        if (vm.HasProgress)
-            metaParts.Add($"Подзадачи {vm.ProgressText}");
-        if (task.IsCompleted)
-            metaParts.Add("Выполнено");
-        if (task.IsPriority)
-            metaParts.Add("★ Важное");
-        DetailMetaText.Text = string.Join("  ·  ", metaParts);
+        _expandedTaskVm = vm;
+        _expandedTaskId = vm.Item.Id;
+        vm.IsDetailExpanded = true;
+        UpdateGhostOpacity();
+        ScheduleAutoFitHeight();
 
-        DetailTitleBox.Text = task.Title;
-
-        if (vm.HasReminder)
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            DetailReminderText.Text = $"⏰  {vm.ReminderText}";
-            DetailReminderBadge.Background = vm.ReminderBgBrush;
-            DetailReminderText.Foreground = vm.ReminderFgBrush;
-            DetailReminderBadge.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            DetailReminderBadge.Visibility = Visibility.Collapsed;
-        }
-
-        if (vm.HasNotes)
-        {
-            DetailNotesBox.Text = task.Notes;
-            DetailNotesBorder.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            DetailNotesBox.Text = string.Empty;
-            DetailNotesBorder.Visibility = Visibility.Collapsed;
-        }
-
-        DetailCopyBtn.Content = "Копировать";
-        DetailEditBtn.Visibility = task.Status == TaskStatusKind.Archived ? Visibility.Collapsed : Visibility.Visible;
-        TaskDetailPopup.PlacementTarget = anchor;
-        TaskDetailPopup.IsOpen = true;
+            cardElement.BringIntoView();
+        }));
     }
 
-    private void DetailClose_Click(object sender, RoutedEventArgs e)
+    private void CollapseExpandedTask(bool updateLayout = true)
     {
-        TaskDetailPopup.IsOpen = false;
+        if (_expandedTaskVm == null)
+            return;
+
+        _expandedTaskVm.IsDetailExpanded = false;
+        _expandedTaskVm = null;
+        _expandedTaskId = null;
+        UpdateGhostOpacity();
+        if (updateLayout)
+        {
+            ScheduleAutoFitHeight();
+        }
     }
 
-    private void DetailCopy_Click(object sender, RoutedEventArgs e)
+    private void CollapseExpanded_Click(object sender, RoutedEventArgs e)
     {
-        var text = string.IsNullOrWhiteSpace(DetailNotesBox.Text)
-            ? DetailTitleBox.Text
-            : $"{DetailTitleBox.Text}\n\n{DetailNotesBox.Text}";
+        CollapseExpandedTask();
+    }
+
+    private void ExpandedCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not Guid id)
+            return;
+
+        var task = TaskTreeService.FindById(_data.Tasks, id);
+        if (task == null)
+            return;
+
+        var text = string.IsNullOrWhiteSpace(task.Notes)
+            ? task.Title
+            : $"{task.Title}\n\n{task.Notes}";
 
         if (!string.IsNullOrWhiteSpace(text))
         {
             try
             {
                 System.Windows.Clipboard.SetText(text);
-                DetailCopyBtn.Content = "Скопировано!";
+                btn.Content = "Скопировано!";
+                var resetTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) };
+                resetTimer.Tick += (_, _) =>
+                {
+                    resetTimer.Stop();
+                    btn.Content = "Копировать";
+                };
+                resetTimer.Start();
             }
             catch
             {
@@ -1722,21 +1746,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void DetailEdit_Click(object sender, RoutedEventArgs e)
-    {
-        var id = _detailTaskId;
-        TaskDetailPopup.IsOpen = false;
-        if (id.HasValue)
-        {
-            OpenEditTaskDialog(id.Value, focusReminder: false);
-        }
-    }
-
     private void OpenEditTaskDialog(Guid id, bool focusReminder)
     {
         var task = TaskTreeService.FindById(_data.Tasks, id);
         if (task == null) return;
 
+        CollapseExpandedTask(updateLayout: false);
         var (_, _, depth) = TaskTreeService.FindParentAndDepth(_data.Tasks, id);
         var dialog = new TaskEditorWindow(Today, existingTask: task, isSubtask: depth > 0, focusReminder: focusReminder);
         if (dialog.ShowDialog() == true && dialog.Result != null)
@@ -1994,7 +2009,7 @@ public partial class MainWindow : Window
         if (_dragSourceVm == null || _dragSourceCard == null || _dragCaptureElement == null)
             return false;
 
-        TaskDetailPopup.IsOpen = false;
+        CollapseExpandedTask(updateLayout: false);
         QuickColorPopup.IsOpen = false;
         HeaderCalendarPopup.IsOpen = false;
 

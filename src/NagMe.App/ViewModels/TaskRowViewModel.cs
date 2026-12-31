@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
 using NagMe.App.Services;
@@ -6,8 +7,37 @@ using NagMe.Core.Services;
 
 namespace NagMe.App.ViewModels;
 
-public sealed class TaskRowViewModel
+public sealed class TaskRowViewModel : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private bool _isDetailExpanded;
+
+    public bool IsDetailExpanded
+    {
+        get => _isDetailExpanded;
+        set
+        {
+            if (_isDetailExpanded == value)
+                return;
+
+            _isDetailExpanded = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDetailExpanded)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowExpandedNotes)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowExpandedFooter)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowCollapsedNoteBadge)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasAnyBadge)));
+        }
+    }
+
+    public bool ShowExpandedNotes => IsDetailExpanded && HasNotes;
+
+    public bool ShowExpandedFooter => IsDetailExpanded;
+
+    public bool ShowCollapsedNoteBadge => HasNotes && !IsDetailExpanded;
+
+    public bool CanEditDetail => Item.Status != TaskStatusKind.Archived;
+
     public required TaskItem Item { get; init; }
 
     public int Depth { get; init; }
@@ -198,7 +228,7 @@ public sealed class TaskRowViewModel
 
     public bool HasProgress => SubtaskTotal > 0;
 
-    public bool HasAnyBadge => HasProgress || HasReminder || HasCarryover || IsRecurring || HasNotes;
+    public bool HasAnyBadge => HasProgress || HasReminder || HasCarryover || IsRecurring || ShowCollapsedNoteBadge;
 
     public string ProgressText => $"{SubtaskCompleted}/{SubtaskTotal}";
 

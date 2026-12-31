@@ -341,7 +341,13 @@
                                                             IsHitTestVisible="False"
                                                             Visibility="{Binding HasColorTag, Converter={StaticResource BoolToVis}}" />
 
-                                                    <Grid MinHeight="28">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+
+                                                        <Grid Grid.Row="0" MinHeight="28">
                                                     <!-- Indentation + tree guide lines -->
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
@@ -425,16 +431,20 @@
                                                                        FontSize="12.8"
                                                                        LineHeight="17"
                                                                        LineStackingStrategy="BlockLineHeight"
-                                                                       MaxHeight="68"
-                                                                       TextTrimming="CharacterEllipsis"
                                                                        TextWrapping="Wrap">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
                                                                         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsCompleted}" Value="True">
                                                                                 <Setter Property="TextDecorations" Value="Strikethrough" />
                                                                                 <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
+                                                                                <Setter Property="MaxHeight" Value="Infinity" />
+                                                                                <Setter Property="TextTrimming" Value="None" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
@@ -507,7 +517,7 @@
                                                                     CornerRadius="5"
                                                                     Padding="5,1"
                                                                     Margin="0,0,4,0"
-                                                                    Visibility="{Binding HasNotes, Converter={StaticResource BoolToVis}}">
+                                                                    Visibility="{Binding ShowCollapsedNoteBadge, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock Text="Заметка"
                                                                            FontSize="10"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -519,7 +529,7 @@
                                                     <Border x:Name="HoverActions"
                                                             Grid.ColumnSpan="2"
                                                             HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
+                                                            VerticalAlignment="Top"
                                                             Opacity="0"
                                                             IsHitTestVisible="False"
                                                             Background="{DynamicResource DialogBgBrush}"
@@ -527,7 +537,7 @@
                                                             BorderThickness="1"
                                                             CornerRadius="7"
                                                             Padding="2,1"
-                                                            Margin="0,0,1,0">
+                                                            Margin="0,1,1,0">
                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Style="{StaticResource IconButtonStyle}"
                                                                 Width="22" Height="22"
@@ -568,6 +578,54 @@
                                                         </StackPanel>
                                                     </Border>
                                                     </Grid>
+
+                                                        <!-- Inline Expanded Details (expands card vertically in place) -->
+                                                        <StackPanel Grid.Row="1"
+                                                                    Margin="24,8,4,2"
+                                                                    Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
+                                                            <Border Background="{DynamicResource SurfaceBrush}"
+                                                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="8"
+                                                                    Padding="9,7"
+                                                                    Margin="0,0,0,7"
+                                                                    Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
+                                                                <TextBox Text="{Binding Notes, Mode=OneWay}"
+                                                                         IsReadOnly="True"
+                                                                         TextWrapping="Wrap"
+                                                                         Background="Transparent"
+                                                                         BorderThickness="0"
+                                                                         Padding="0"
+                                                                         FontFamily="{StaticResource AppFont}"
+                                                                         FontSize="12"
+                                                                         Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                         MaxHeight="220"
+                                                                         VerticalScrollBarVisibility="Auto" />
+                                                            </Border>
+                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                                <Button Style="{StaticResource SubtleButtonStyle}"
+                                                                        Content="Копировать"
+                                                                        Padding="8,3"
+                                                                        FontSize="11"
+                                                                        Margin="0,0,6,0"
+                                                                        Tag="{Binding Item.Id}"
+                                                                        Click="ExpandedCopy_Click" />
+                                                                <Button Style="{StaticResource SubtleButtonStyle}"
+                                                                        Content="Редактировать"
+                                                                        Padding="8,3"
+                                                                        FontSize="11"
+                                                                        Margin="0,0,6,0"
+                                                                        Tag="{Binding Item.Id}"
+                                                                        Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}"
+                                                                        Click="EditTask_Click" />
+                                                                <Button Style="{StaticResource SubtleButtonStyle}"
+                                                                        Content="Свернуть"
+                                                                        Padding="8,3"
+                                                                        FontSize="11"
+                                                                        Click="CollapseExpanded_Click" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Grid>
                                                 </Grid>
                                             </Border>
 
@@ -577,6 +635,9 @@
                                                     <Setter TargetName="HoverActions" Property="Opacity" Value="1" />
                                                     <Setter TargetName="HoverActions" Property="IsHitTestVisible" Value="True" />
                                                 </Trigger>
+                                                <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
+                                                    <Setter TargetName="RowCard" Property="Background" Value="{DynamicResource CardHoverBrush}" />
+                                                </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -621,7 +682,8 @@
                                                        Foreground="{DynamicResource AccentBrush}"
                                                        Margin="2,6,0,4"
                                                        Visibility="{Binding ShowGroupHeader, Converter={StaticResource BoolToVis}}" />
-                                            <Border Background="{DynamicResource CardBrush}"
+                                            <Border x:Name="RowCard"
+                                                    Background="{DynamicResource CardBrush}"
                                                     BorderBrush="{DynamicResource BorderSubtleBrush}"
                                                     BorderThickness="1"
                                                     CornerRadius="9"
@@ -631,23 +693,48 @@
                                                     Tag="{Binding}"
                                                     ToolTip="{Binding TooltipText}"
                                                     MouseLeftButtonDown="TaskRow_Click">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="17" LineStackingStrategy="BlockLineHeight" MaxHeight="68" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
-                                                        <TextBlock FontSize="10.5" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0" Visibility="{Binding HasReminder, Converter={StaticResource BoolToVis}}">
-                                                            <Run Text="⏰ " /><Run Text="{Binding ReminderText, Mode=OneWay}" />
-                                                        </TextBlock>
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="17" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
+                                                                                <Setter Property="MaxHeight" Value="Infinity" />
+                                                                                <Setter Property="TextTrimming" Value="None" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock FontSize="10.5" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0" Visibility="{Binding HasReminder, Converter={StaticResource BoolToVis}}">
+                                                                <Run Text="⏰ " /><Run Text="{Binding ReminderText, Mode=OneWay}" />
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE72B;" ToolTip="Перенести в Сегодня" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="Редактировать" Tag="{Binding Item.Id}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
+                                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
+                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                        </Border>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Редактировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Свернуть" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
+                                                        </StackPanel>
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE72B;" ToolTip="Перенести в Сегодня" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
-                                                        <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="Редактировать" Tag="{Binding Item.Id}" Click="EditTask_Click" />
-                                                        <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
-                                                    </StackPanel>
-                                                </Grid>
+                                                </StackPanel>
                                             </Border>
                                         </StackPanel>
                                     </DataTemplate>
@@ -750,7 +837,8 @@
                                 <ItemsControl x:Name="DeferredList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="{DynamicResource CardBrush}"
+                                            <Border x:Name="RowCard"
+                                                    Background="{DynamicResource CardBrush}"
                                                     BorderBrush="{DynamicResource BorderSubtleBrush}"
                                                     BorderThickness="1"
                                                     CornerRadius="9"
@@ -760,23 +848,48 @@
                                                     Tag="{Binding}"
                                                     ToolTip="{Binding TooltipText}"
                                                     MouseLeftButtonDown="TaskRow_Click">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
 
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="17" LineStackingStrategy="BlockLineHeight" MaxHeight="68" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
-                                                        <TextBlock Text="{Binding ProgressText}" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}" />
-                                                    </StackPanel>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="17" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
+                                                                                <Setter Property="MaxHeight" Value="Infinity" />
+                                                                                <Setter Property="TextTrimming" Value="None" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding ProgressText}" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}" />
+                                                        </StackPanel>
 
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="В сегодня" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
-                                                        <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="Редактировать" Tag="{Binding Item.Id}" Click="EditTask_Click" />
-                                                        <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="В сегодня" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="Редактировать" Tag="{Binding Item.Id}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
+                                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
+                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                        </Border>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Редактировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Свернуть" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
+                                                        </StackPanel>
                                                     </StackPanel>
-                                                </Grid>
+                                                </StackPanel>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -817,7 +930,8 @@
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            Margin="2,6,0,4"
                                                            Visibility="{Binding ShowGroupHeader, Converter={StaticResource BoolToVis}}" />
-                                                <Border Background="{DynamicResource CardBrush}"
+                                                <Border x:Name="RowCard"
+                                                        Background="{DynamicResource CardBrush}"
                                                         BorderBrush="{DynamicResource BorderSubtleBrush}"
                                                         BorderThickness="1"
                                                         CornerRadius="9"
@@ -827,26 +941,48 @@
                                                         Tag="{Binding}"
                                                         ToolTip="{Binding TooltipText}"
                                                         MouseLeftButtonDown="TaskRow_Click">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Title}"
-                                                                   FontSize="12.5"
-                                                                   TextDecorations="Strikethrough"
-                                                                   Foreground="{DynamicResource TextMutedBrush}"
-                                                                   LineHeight="17"
-                                                                   LineStackingStrategy="BlockLineHeight"
-                                                                   MaxHeight="68"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   TextWrapping="Wrap"
-                                                                   VerticalAlignment="Center" />
-                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Вернуть" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="RestoreFromArchive_Click" />
-                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                    <StackPanel>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Title}"
+                                                                       FontSize="12.5"
+                                                                       TextDecorations="Strikethrough"
+                                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                                       LineHeight="17"
+                                                                       LineStackingStrategy="BlockLineHeight"
+                                                                       TextWrapping="Wrap"
+                                                                       VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
+                                                                                <Setter Property="MaxHeight" Value="Infinity" />
+                                                                                <Setter Property="TextTrimming" Value="None" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="Вернуть" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="RestoreFromArchive_Click" />
+                                                                <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
+                                                            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
+                                                                <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                            </Border>
+                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
+                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="Свернуть" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
+                                                            </StackPanel>
                                                         </StackPanel>
-                                                    </Grid>
+                                                    </StackPanel>
                                                 </Border>
                                             </StackPanel>
                                         </DataTemplate>
@@ -901,113 +1037,6 @@
                PopupAnimation="Fade">
             <Calendar x:Name="HeaderCalendar"
                       SelectedDatesChanged="HeaderCalendar_SelectedDatesChanged" />
-        </Popup>
-
-        <!-- Task Detail Popup (click card to expand full text & notes) -->
-        <Popup x:Name="TaskDetailPopup"
-               StaysOpen="False"
-               AllowsTransparency="True"
-               Placement="Bottom"
-               PopupAnimation="Fade">
-            <Border Width="330"
-                    MaxHeight="420"
-                    Background="{DynamicResource DialogBgBrush}"
-                    BorderBrush="{DynamicResource BorderStrongBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="14,12"
-                    Margin="8">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.45" Color="#000000" />
-                </Border.Effect>
-                <StackPanel>
-                    <Border x:Name="DetailColorBar"
-                            Height="3"
-                            CornerRadius="2"
-                            Margin="0,0,0,8"
-                            Visibility="Collapsed" />
-
-                    <Grid Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="DetailMetaText"
-                                   Grid.Column="0"
-                                   FontFamily="{StaticResource AppFont}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-                        <Button Grid.Column="1"
-                                Style="{StaticResource IconButtonStyle}"
-                                Width="22" Height="22"
-                                FontSize="10"
-                                Content="&#xE711;"
-                                ToolTip="Закрыть"
-                                Click="DetailClose_Click" />
-                    </Grid>
-
-                    <TextBox x:Name="DetailTitleBox"
-                             IsReadOnly="True"
-                             TextWrapping="Wrap"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Padding="0"
-                             FontFamily="{StaticResource AppFont}"
-                             FontSize="13.5"
-                             FontWeight="SemiBold"
-                             Foreground="{DynamicResource TextPrimaryBrush}"
-                             MaxHeight="130"
-                             VerticalScrollBarVisibility="Auto" />
-
-                    <Border x:Name="DetailReminderBadge"
-                            Background="{DynamicResource AccentSubtleBrush}"
-                            CornerRadius="6"
-                            Padding="7,3"
-                            Margin="0,8,0,0"
-                            HorizontalAlignment="Left"
-                            Visibility="Collapsed">
-                        <TextBlock x:Name="DetailReminderText"
-                                   FontFamily="{StaticResource AppFont}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource AccentBrush}" />
-                    </Border>
-
-                    <Border x:Name="DetailNotesBorder"
-                            Background="{DynamicResource SurfaceBrush}"
-                            BorderBrush="{DynamicResource BorderSubtleBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="9,7"
-                            Margin="0,8,0,0"
-                            Visibility="Collapsed">
-                        <TextBox x:Name="DetailNotesBox"
-                                 IsReadOnly="True"
-                                 TextWrapping="Wrap"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 Padding="0"
-                                 FontFamily="{StaticResource AppFont}"
-                                 FontSize="12"
-                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                 MaxHeight="160"
-                                 VerticalScrollBarVisibility="Auto" />
-                    </Border>
-
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                        <Button x:Name="DetailCopyBtn"
-                                Style="{StaticResource SubtleButtonStyle}"
-                                Content="Копировать"
-                                Margin="0,0,6,0"
-                                Click="DetailCopy_Click" />
-                        <Button x:Name="DetailEditBtn"
-                                Style="{StaticResource AccentButtonStyle}"
-                                Content="Редактировать"
-                                Click="DetailEdit_Click" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
         </Popup>
     </Grid>
 </Window>
