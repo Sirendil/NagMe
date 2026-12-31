@@ -246,9 +246,38 @@ public static class TaskTreeService
             NormalizeSortOrder(newList);
 
         if (newParent != null)
+        {
             newParent.IsExpanded = true;
+            SetScheduledDateRecursive(sourceNode, newParent.ScheduledDate);
+        }
+
+        if (newParent != null)
+        {
+            if (!sourceNode.IsCompleted)
+            {
+                UncompleteAncestors(roots, newParent.Id);
+            }
+            else if (newParent.Subtasks.All(s => s.IsCompleted))
+            {
+                ReconcileAncestors(roots, sourceNode.Id, DateTime.UtcNow);
+            }
+        }
+
+        if (oldParent != null && oldParent.Subtasks.Count > 0 && oldParent.Subtasks.All(s => s.IsCompleted))
+        {
+            ReconcileAncestors(roots, oldParent.Subtasks[0].Id, DateTime.UtcNow);
+        }
 
         return true;
+    }
+
+    private static void SetScheduledDateRecursive(TaskItem node, DateOnly scheduledDate)
+    {
+        node.ScheduledDate = scheduledDate;
+        foreach (var child in node.Subtasks)
+        {
+            SetScheduledDateRecursive(child, scheduledDate);
+        }
     }
 
     public static void NormalizeSortOrder(List<TaskItem> list)

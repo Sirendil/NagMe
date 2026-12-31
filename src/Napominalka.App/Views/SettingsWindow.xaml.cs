@@ -50,6 +50,20 @@ public partial class SettingsWindow : Window
         _loading = false;
     }
 
+    public void SyncFromSettings()
+    {
+        _loading = true;
+        try
+        {
+            LoadValues();
+            BuildAccentSwatches();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
     private void LoadValues()
     {
         ThemeSystemRadio.IsChecked = _settings.Theme == AppThemeMode.System;

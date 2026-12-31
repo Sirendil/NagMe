@@ -208,4 +208,24 @@ public static class ReminderEngine
         task.Reminder.NextTriggerUtc = null;
         task.Reminder.SnoozedUntilUtc = null;
     }
+
+    public static bool HasSameScheduleConfig(ReminderConfig a, ReminderConfig b) =>
+        a.IsEnabled == b.IsEnabled &&
+        a.Mode == b.Mode &&
+        a.TimeOfDay == b.TimeOfDay &&
+        a.IntervalMinutes == b.IntervalMinutes;
+
+    public static void RearmTree(TaskItem root, DateOnly scheduledDate, DateTime localNow, DateTime utcNow)
+    {
+        root.ScheduledDate = scheduledDate;
+        if (!root.IsCompleted && root.Reminder.IsEnabled && root.Reminder.Mode != ReminderMode.None)
+        {
+            ArmReminder(root.Reminder, scheduledDate, localNow, utcNow);
+        }
+
+        foreach (var child in root.Subtasks)
+        {
+            RearmTree(child, scheduledDate, localNow, utcNow);
+        }
+    }
 }

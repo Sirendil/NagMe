@@ -198,6 +198,8 @@ public sealed class TaskRowViewModel
 
     public bool HasProgress => SubtaskTotal > 0;
 
+    public bool HasAnyBadge => HasProgress || HasReminder || HasCarryover || IsRecurring || HasNotes;
+
     public string ProgressText => $"{SubtaskCompleted}/{SubtaskTotal}";
 
     public double ProgressFraction => SubtaskTotal > 0 ? (double)SubtaskCompleted / SubtaskTotal : 0;
@@ -218,13 +220,20 @@ public sealed class TaskRowViewModel
     {
         get
         {
-            var parts = new List<string> { Item.Title };
+            var titlePreview = Item.Title.Length > 120 ? Item.Title[..120].TrimEnd() + "…" : Item.Title;
+            var parts = new List<string> { titlePreview };
             if (!string.IsNullOrWhiteSpace(Item.Notes))
-                parts.Add(Item.Notes);
+            {
+                var notes = Item.Notes.Trim();
+                var notePreview = notes.Length > 140 ? notes[..140].TrimEnd() + "…" : notes;
+                parts.Add(notePreview);
+            }
             if (HasReminder)
                 parts.Add($"Напоминание: {ReminderText}");
             if (HasCarryover)
                 parts.Add($"Перенесено с {Item.CreatedLogicalDate:dd.MM.yyyy} ({CarryoverText})");
+            if (HasNotes || Item.Title.Length > 100)
+                parts.Add("Нажмите на задачу, чтобы прочитать целиком");
             return string.Join("\n", parts);
         }
     }

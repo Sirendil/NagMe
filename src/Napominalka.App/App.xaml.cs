@@ -122,6 +122,22 @@ public partial class App : System.Windows.Application
                 cal.ApplyTemplate();
                 cal.Measure(new System.Windows.Size(300, 300));
 
+                var smokeReminder = new Core.Services.FiredReminder(
+                    Guid.NewGuid(),
+                    "Тестовое напоминание",
+                    "Родительская задача",
+                    DateTime.UtcNow,
+                    1,
+                    ReminderMode.AtTime,
+                    10,
+                    null,
+                    null,
+                    "#0078D4");
+                var alarmWin = new Views.AlarmPopupWindow(smokeReminder, 0);
+                alarmWin.ApplyTemplate();
+                alarmWin.Measure(new System.Windows.Size(350, 260));
+                alarmWin.Close();
+
                 _mainWindow.PrepareExit();
                 Cleanup();
                 TryDeleteDir(smokeTempDir);

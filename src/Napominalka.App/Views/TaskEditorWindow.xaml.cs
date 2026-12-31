@@ -150,6 +150,7 @@ public partial class TaskEditorWindow : Window
 
         BuildColorSwatches();
         BuildReminderColorSwatches();
+        UpdateTextCounters();
         UpdateSchedulePanels();
         UpdateReminderPanels();
 
@@ -409,9 +410,21 @@ public partial class TaskEditorWindow : Window
             DragMove();
     }
 
+    private void TitleBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateTextCounters();
+
+    private void NotesBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateTextCounters();
+
+    private void UpdateTextCounters()
+    {
+        if (TitleCounterText != null && TitleBox != null)
+            TitleCounterText.Text = $"{TitleBox.Text.Length} / {TaskItem.MaxTitleLength}";
+        if (NotesCounterText != null && NotesBox != null)
+            NotesCounterText.Text = $"{NotesBox.Text.Length} / {TaskItem.MaxNotesLength}";
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        var title = TitleBox.Text.Trim();
+        var title = TaskItem.ClampTitle(TitleBox.Text);
         if (string.IsNullOrEmpty(title))
         {
             System.Windows.MessageBox.Show("Введите название дела.", "Napominalka", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -423,10 +436,11 @@ public partial class TaskEditorWindow : Window
         if (reminder == null)
             return;
 
+        var notes = TaskItem.ClampNotes(NotesBox.Text);
         bool isRule = !_isSubtask && (SchedRepeatRadio.IsChecked == true || _editingRuleOnly);
         if (isRule)
         {
-            var rule = BuildRecurrenceRule(title, reminder);
+            var rule = BuildRecurrenceRule(title, notes, reminder);
             if (rule == null)
                 return;
 
@@ -434,7 +448,7 @@ public partial class TaskEditorWindow : Window
             {
                 IsRecurringRule = true,
                 Title = title,
-                Notes = NullIfEmpty(NotesBox.Text),
+                Notes = notes,
                 IsPriority = PriorityCheck.IsChecked == true,
                 ColorTag = _selectedColor,
                 ScheduledDate = _today,
@@ -454,7 +468,7 @@ public partial class TaskEditorWindow : Window
             {
                 IsRecurringRule = false,
                 Title = title,
-                Notes = NullIfEmpty(NotesBox.Text),
+                Notes = notes,
                 IsPriority = PriorityCheck.IsChecked == true,
                 ColorTag = _selectedColor,
                 ScheduledDate = scheduled,
@@ -519,14 +533,14 @@ public partial class TaskEditorWindow : Window
         };
     }
 
-    private RecurrenceRule? BuildRecurrenceRule(string title, ReminderConfig reminder)
+    private RecurrenceRule? BuildRecurrenceRule(string title, string? notes, ReminderConfig reminder)
     {
         var tag = (RecurrencePatternCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "Daily";
         var pattern = Enum.TryParse<RecurrencePattern>(tag, out var p) ? p : RecurrencePattern.Daily;
 
         var rule = _existingRule != null ? new RecurrenceRule { Id = _existingRule.Id, StartDate = _existingRule.StartDate } : new RecurrenceRule { StartDate = _today };
         rule.Title = title;
-        rule.Notes = NullIfEmpty(NotesBox.Text);
+        rule.Notes = notes;
         rule.ColorTag = _selectedColor;
         rule.IsPriority = PriorityCheck.IsChecked == true;
         rule.IsEnabled = _existingRule?.IsEnabled ?? true;
@@ -599,7 +613,7 @@ public partial class TaskEditorWindow : Window
                 continue;
 
             bool indented = rawLine.StartsWith("  ") || rawLine.StartsWith("\t");
-            var clean = rawLine.Trim();
+            var clean = TaskItem.ClampTitle(rawLine);
             if (indented && lastRoot != null)
             {
                 lastRoot.Subtasks.Add(new SubtaskTemplate { Title = clean });

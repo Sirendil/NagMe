@@ -539,6 +539,128 @@ Test("TaskTreeService reorders up/down, nests, and promotes subtasks cleanly", (
     Assert(roots.Count == 3 && roots[1].Id == a.Id && c.Subtasks.Count == 0, "A should return to root between C and B");
 });
 
+// 12. TaskItem text limits and whitespace clamping
+Test("TaskItem clamps title and notes to reasonable limits", () =>
+{
+    Assert(TaskItem.ClampTitle("   Привет   ") == "Привет", "ClampTitle trims whitespace");
+    Assert(TaskItem.ClampTitle(new string('A', 300)).Length == TaskItem.MaxTitleLength,
+        $"ClampTitle caps at {TaskItem.MaxTitleLength}");
+    Assert(TaskItem.ClampNotes("   \t\r\n  ") == null, "Blank notes become null");
+    Assert(TaskItem.ClampNotes(new string('B', 700))?.Length == TaskItem.MaxNotesLength,
+        $"ClampNotes caps at {TaskItem.MaxNotesLength}");
+});
+
+// 13. ReminderEngine.RearmTree and HasSameScheduleConfig
+Test("ReminderEngine.RearmTree reschedules root and subtasks; HasSameScheduleConfig works", () =>
+{
+    var localNow = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Local);
+    var utcNow = new DateTime(2026, 12, 30, 7, 0, 0, DateTimeKind.Utc);
+    var today = DateOnly.FromDateTime(localNow);
+    var tomorrow = today.AddDays(1);
+
+    var r1 = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.AtTime, TimeOfDay = new(14, 0), IntervalMinutes = 10 };
+    var r2 = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.AtTime, TimeOfDay = new(14, 0), IntervalMinutes = 10, ColorHex = "#E53935" };
+    var r3 = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.AtTime, TimeOfDay = new(15, 0), IntervalMinutes = 10 };
+    Assert(ReminderEngine.HasSameScheduleConfig(r1, r2), "Color change must not count as schedule change");
+    Assert(!ReminderEngine.HasSameScheduleConfig(r1, r3), "Time change must count as schedule change");
+
+    var root = new TaskItem
+    {
+        Title = "Root",
+        ScheduledDate = today,
+        Reminder = r1,
+        Subtasks = new()
+        {
+            new TaskItem
+            {
+                Title = "Sub",
+                ScheduledDate = today,
+                Reminder = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.AtTime, TimeOfDay = new(16, 0) }
+            }
+        }
+    };
+
+    ReminderEngine.RearmTree(root, tomorrow, localNow, utcNow);
+    Assert(root.ScheduledDate == tomorrow && root.Subtasks[0].ScheduledDate == tomorrow,
+        "RearmTree must update scheduled dates recursively");
+    Assert(root.Reminder.NextTriggerUtc is { } rootTrigger && rootTrigger > utcNow.AddHours(20),
+        "Root reminder must move to tomorrow");
+    Assert(root.Subtasks[0].Reminder.NextTriggerUtc is { } subTrigger && subTrigger > utcNow.AddHours(20),
+        "Subtask reminder must move to tomorrow");
+});
+
+// 14. TryMoveTask reconciles parent completion and scheduled date
+Test("TaskTreeService.TryMoveTask reconciles parent completion and scheduled date", () =>
+{
+    var today = new DateOnly(2026, 12, 30);
+    var tomorrow = today.AddDays(1);
+    var doneParent = new TaskItem
+    {
+        Title = "DoneParent",
+        IsCompleted = true,
+        ScheduledDate = tomorrow,
+        Subtasks = new() { new TaskItem { Title = "DoneChild", IsCompleted = true, ScheduledDate = tomorrow } }
+    };
+    var openTask = new TaskItem { Title = "OpenTask", IsCompleted = false, ScheduledDate = today };
+    var roots = new List<TaskItem> { doneParent, openTask };
+
+    Assert(TaskTreeService.TryMoveTask(roots, openTask.Id, doneParent.Id, 1), "Move open task into completed parent");
+    Assert(!doneParent.IsCompleted, "Parent must reopen when uncompleted task moves inside");
+    Assert(openTask.ScheduledDate == tomorrow, "Moved subtask inherits parent scheduled date");
+
+    // Move open task back out -> remaining child is completed, so parent auto-completes again
+    Assert(TaskTreeService.TryMoveTask(roots, openTask.Id, null, 1), "Move open task back to root");
+    Assert(doneParent.IsCompleted, "Parent must re-complete when only completed children remain");
+});
+
+// 15. Multi-day rollover stress test (3 days skipped)
+Test("Multi-day rollover archives completed tasks, accumulates carryover, and avoids duplicate recurrences", () =>
+{
+    var settings = new AppSettings { DayStartHour = 0 };
+    var store = new AppDataStore
+    {
+        LastProcessedLogicalDate = new(2026, 12, 27),
+        Tasks = new()
+        {
+            new TaskItem
+            {
+                Title = "Done Dec 27",
+                Status = TaskStatusKind.Active,
+                IsCompleted = true,
+                CompletedAtUtc = new DateTime(2026, 12, 27, 15, 0, 0, DateTimeKind.Utc),
+                CreatedLogicalDate = new(2026, 12, 27),
+                ScheduledDate = new(2026, 12, 27)
+            },
+            new TaskItem
+            {
+                Title = "Pending Dec 27",
+                Status = TaskStatusKind.Active,
+                CreatedLogicalDate = new(2026, 12, 27),
+                ScheduledDate = new(2026, 12, 27)
+            }
+        },
+        RecurrenceRules = new()
+        {
+            new RecurrenceRule { Title = "Daily check", Pattern = RecurrencePattern.Daily, StartDate = new(2026, 12, 20) }
+        }
+    };
+
+    var dec30Local = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Local);
+    DayRolloverService.ProcessDayRollover(store, settings, dec30Local, dec30Local.ToUniversalTime());
+
+    var archived = store.Tasks.Single(t => t.Title == "Done Dec 27");
+    Assert(archived.Status == TaskStatusKind.Archived && archived.ArchivedLogicalDate == new DateOnly(2026, 12, 27),
+        "Completed task must archive under its completed logical date");
+
+    var pending = store.Tasks.Single(t => t.Title == "Pending Dec 27");
+    Assert(DayRolloverService.GetCarryoverDays(pending, new DateOnly(2026, 12, 30)) == 3,
+        "Uncompleted task must show +3 days carryover");
+
+    var recurrences = store.Tasks.Where(t => t.Title == "Daily check").ToList();
+    Assert(recurrences.Count == 1 && recurrences[0].RecurrenceOccurrenceDate == new DateOnly(2026, 12, 30),
+        "Only 1 recurring instance for today must be created after skipping 3 days");
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

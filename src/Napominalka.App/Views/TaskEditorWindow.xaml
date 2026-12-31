@@ -55,22 +55,39 @@
                           Padding="18,14">
                 <StackPanel>
                     <!-- Title -->
-                    <TextBlock Text="Название"
-                               FontFamily="{StaticResource AppFont}"
-                               FontSize="11.5"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Margin="0,0,0,4" />
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock Text="Название"
+                                   FontFamily="{StaticResource AppFont}"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock x:Name="TitleCounterText"
+                                   Text="0 / 240"
+                                   FontFamily="{StaticResource AppFont}"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Right" />
+                    </Grid>
                     <TextBox x:Name="TitleBox"
+                             MaxLength="240"
                              Style="{StaticResource ModernTextBoxStyle}"
+                             TextChanged="TitleBox_TextChanged"
                              Margin="0,0,0,10" />
 
                     <!-- Notes -->
-                    <TextBlock Text="Заметка (необязательно)"
-                               FontFamily="{StaticResource AppFont}"
-                               FontSize="11.5"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Margin="0,0,0,4" />
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock Text="Заметка (необязательно)"
+                                   FontFamily="{StaticResource AppFont}"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock x:Name="NotesCounterText"
+                                   Text="0 / 500"
+                                   FontFamily="{StaticResource AppFont}"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Right" />
+                    </Grid>
                     <TextBox x:Name="NotesBox"
+                             MaxLength="500"
                              Style="{StaticResource ModernTextBoxStyle}"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
@@ -78,6 +95,7 @@
                              MaxHeight="100"
                              VerticalContentAlignment="Top"
                              VerticalScrollBarVisibility="Auto"
+                             TextChanged="NotesBox_TextChanged"
                              Margin="0,0,0,12" />
 
                     <!-- Priority & Color Tag -->

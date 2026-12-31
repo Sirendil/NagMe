@@ -31,8 +31,10 @@ public partial class MainWindow : Window
     private AppDataStore _data;
     private readonly DispatcherTimer _tickTimer;
     private readonly DispatcherTimer _ghostLeaveTimer;
+    private readonly DispatcherTimer _geometrySaveTimer;
     private readonly List<AlarmPopupWindow> _activePopups = new();
     private bool _isContextMenuOpen;
+    private Guid? _detailTaskId;
 
     private static readonly (string Name, string? Hex)[] QuickColorOptions =
     {
@@ -132,6 +134,21 @@ public partial class MainWindow : Window
             UpdateGhostOpacity();
         };
 
+        _geometrySaveTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(600)
+        };
+        _geometrySaveTimer.Tick += (_, _) =>
+        {
+            _geometrySaveTimer.Stop();
+            SaveSettings();
+        };
+
+        if (!_isSmokeTest)
+        {
+            Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        }
+
         WireTrayEvents();
 
         SourceInitialized += OnSourceInitialized;
@@ -174,6 +191,17 @@ public partial class MainWindow : Window
         HeaderCalendarPopup.Opened += (_, _) => UpdateGhostOpacity();
         HeaderCalendarPopup.Closed += (_, _) =>
         {
+            if (_settings.GhostHoverMode)
+            {
+                _ghostLeaveTimer.Stop();
+                _ghostLeaveTimer.Start();
+            }
+        };
+        TaskDetailPopup.Opened += (_, _) => UpdateGhostOpacity();
+        TaskDetailPopup.Closed += (_, _) =>
+        {
+            _detailTaskId = null;
+            DetailCopyBtn.Content = "Копировать";
             if (_settings.GhostHoverMode)
             {
                 _ghostLeaveTimer.Stop();
@@ -240,6 +268,15 @@ public partial class MainWindow : Window
 
         _tickTimer.Stop();
         _ghostLeaveTimer.Stop();
+        _geometrySaveTimer.Stop();
+        CancelVisualDrag();
+        TaskDetailPopup.IsOpen = false;
+        QuickColorPopup.IsOpen = false;
+        HeaderCalendarPopup.IsOpen = false;
+        if (!_isSmokeTest)
+        {
+            Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        }
         GlobalHotkeyHelper.Unregister(this);
         _themeManager.ThemeChanged -= OnSystemThemeChanged;
 
@@ -253,6 +290,15 @@ public partial class MainWindow : Window
     public void PrepareExit()
     {
         _exiting = true;
+        _geometrySaveTimer.Stop();
+        CancelVisualDrag();
+        TaskDetailPopup.IsOpen = false;
+        QuickColorPopup.IsOpen = false;
+        HeaderCalendarPopup.IsOpen = false;
+        if (!_isSmokeTest)
+        {
+            Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        }
         try { SaveAll(); } catch { /* Ensure exit is never blocked by save error */ }
         _tickTimer.Stop();
         _ghostLeaveTimer.Stop();
@@ -266,6 +312,14 @@ public partial class MainWindow : Window
         if (!_isSmokeTest)
         {
             System.Windows.Application.Current?.Shutdown(0);
+        }
+    }
+
+    private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+        {
+            Dispatcher.BeginInvoke(OnHeartbeat);
         }
     }
 
@@ -338,6 +392,12 @@ public partial class MainWindow : Window
             _expandedHeight = Height;
             _settings.WindowHeight = Height;
         }
+
+        if (!_isSmokeTest)
+        {
+            _geometrySaveTimer.Stop();
+            _geometrySaveTimer.Start();
+        }
     }
 
     private DateOnly Today => DayRolloverService.GetLogicalDate(DateTime.Now, _settings.DayStartHour);
@@ -390,7 +450,16 @@ public partial class MainWindow : Window
 
             if (_settings.ReminderDisplay is ReminderDisplayMode.Both or ReminderDisplayMode.PopupOnly)
             {
-                var popup = new AlarmPopupWindow(r, _activePopups.Count);
+                var existingPopup = _activePopups.FirstOrDefault(p => p.Reminder.TaskId == r.TaskId);
+                var effectiveReminder = r;
+                if (existingPopup != null)
+                {
+                    effectiveReminder = r with { MissedCount = existingPopup.Reminder.MissedCount + r.MissedCount };
+                    _activePopups.Remove(existingPopup);
+                    existingPopup.Close();
+                }
+
+                var popup = new AlarmPopupWindow(effectiveReminder, _activePopups.Count);
                 popup.CompleteRequested += taskId =>
                 {
                     TaskTreeService.SetCompleted(_data.Tasks, taskId, true, DateTime.UtcNow);
@@ -513,7 +582,9 @@ public partial class MainWindow : Window
 
         var deferredFiltered = string.IsNullOrEmpty(deferredFilter)
             ? deferredAll
-            : deferredAll.Where(t => t.Title.Contains(deferredFilter, StringComparison.OrdinalIgnoreCase)).ToList();
+            : deferredAll.Where(t =>
+                t.Title.Contains(deferredFilter, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(t.Notes) && t.Notes.Contains(deferredFilter, StringComparison.OrdinalIgnoreCase))).ToList();
 
         var deferredVms = deferredFiltered.Select(t =>
         {
@@ -642,9 +713,11 @@ public partial class MainWindow : Window
         HeaderBar.Cursor = locked ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
 
         BodyPanel.IsHitTestVisible = !locked;
-        if (locked && QuickColorPopup.IsOpen)
+        if (locked)
         {
             QuickColorPopup.IsOpen = false;
+            HeaderCalendarPopup.IsOpen = false;
+            TaskDetailPopup.IsOpen = false;
         }
 
         GhostBtn.Content = _settings.GhostHoverMode ? "\uED1A" : "\uE890";
@@ -686,6 +759,7 @@ public partial class MainWindow : Window
         ResizeCorner.IsHitTestVisible = ResizeCorner.IsEnabled;
 
         _trayService.UpdateState(_settings, quietActive);
+        _settingsWindow?.SyncFromSettings();
     }
 
     private void ApplyCompactState(bool updateHeight)
@@ -977,6 +1051,7 @@ public partial class MainWindow : Window
                            IsKeyboardFocusWithin ||
                            QuickColorPopup.IsOpen ||
                            HeaderCalendarPopup.IsOpen ||
+                           TaskDetailPopup.IsOpen ||
                            _isContextMenuOpen ||
                            _isDragging;
 
@@ -1111,6 +1186,7 @@ public partial class MainWindow : Window
 
         _suppressHeaderCalendarEvent = true;
         HeaderCalendar.SelectedDate = null;
+        HeaderCalendar.DisplayDateStart = Today.ToDateTime(TimeOnly.MinValue);
         HeaderCalendar.DisplayDate = Today.ToDateTime(TimeOnly.MinValue);
         _suppressHeaderCalendarEvent = false;
         HeaderCalendarPopup.IsOpen = true;
@@ -1194,6 +1270,8 @@ public partial class MainWindow : Window
             return;
 
         bool isToday = TabToday.IsChecked == true;
+        TaskDetailPopup.IsOpen = false;
+        QuickColorPopup.IsOpen = false;
         TodayView.Visibility = isToday ? Visibility.Visible : Visibility.Collapsed;
         ScheduleView.Visibility = TabSchedule.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         DeferredView.Visibility = TabDeferred.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1230,7 +1308,7 @@ public partial class MainWindow : Window
 
     private void AddQuickTask()
     {
-        var title = QuickAddBox.Text.Trim();
+        var title = TaskItem.ClampTitle(QuickAddBox.Text);
         if (string.IsNullOrEmpty(title))
             return;
 
@@ -1252,17 +1330,17 @@ public partial class MainWindow : Window
 
     private void QuickAddWithReminder_Click(object sender, RoutedEventArgs e)
     {
-        OpenCreateTaskDialog(initialTitle: QuickAddBox.Text.Trim(), focusReminder: true);
-        QuickAddBox.Clear();
+        if (OpenCreateTaskDialog(initialTitle: QuickAddBox.Text.Trim(), focusReminder: true))
+            QuickAddBox.Clear();
     }
 
     private void QuickAddScheduled_Click(object sender, RoutedEventArgs e)
     {
-        OpenCreateTaskDialog(initialTitle: QuickAddBox.Text.Trim(), initialDate: Today.AddDays(1));
-        QuickAddBox.Clear();
+        if (OpenCreateTaskDialog(initialTitle: QuickAddBox.Text.Trim(), initialDate: Today.AddDays(1)))
+            QuickAddBox.Clear();
     }
 
-    private void OpenCreateTaskDialog(
+    private bool OpenCreateTaskDialog(
         string? initialTitle = null,
         DateOnly? initialDate = null,
         bool forceRecurring = false,
@@ -1278,7 +1356,9 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true && dialog.Result != null)
         {
             ApplyEditorResult(null, null, dialog.Result);
+            return true;
         }
+        return false;
     }
 
     private void ApplyEditorResult(TaskItem? existingTask, RecurrenceRule? existingRule, TaskEditorResult result)
@@ -1303,8 +1383,11 @@ public partial class MainWindow : Window
         }
         else if (existingTask != null)
         {
-            existingTask.Title = result.Title;
-            existingTask.Notes = result.Notes;
+            var oldScheduledDate = existingTask.ScheduledDate;
+            var oldReminder = existingTask.Reminder;
+
+            existingTask.Title = TaskItem.ClampTitle(result.Title);
+            existingTask.Notes = TaskItem.ClampNotes(result.Notes);
             existingTask.IsPriority = result.IsPriority;
             existingTask.ColorTag = result.ColorTag;
 
@@ -1317,15 +1400,27 @@ public partial class MainWindow : Window
                 }
             }
 
-            existingTask.Reminder = result.Reminder;
-            ReminderEngine.ArmReminder(existingTask.Reminder, existingTask.ScheduledDate, localNow, utcNow);
+            if (oldScheduledDate == existingTask.ScheduledDate &&
+                ReminderEngine.HasSameScheduleConfig(oldReminder, result.Reminder) &&
+                oldReminder.NextTriggerUtc.HasValue)
+            {
+                result.Reminder.NextTriggerUtc = oldReminder.NextTriggerUtc;
+                result.Reminder.SnoozedUntilUtc = oldReminder.SnoozedUntilUtc;
+                result.Reminder.LastTriggeredUtc = oldReminder.LastTriggeredUtc;
+                existingTask.Reminder = result.Reminder;
+            }
+            else
+            {
+                existingTask.Reminder = result.Reminder;
+                ReminderEngine.ArmReminder(existingTask.Reminder, existingTask.ScheduledDate, localNow, utcNow);
+            }
         }
         else
         {
             var newTask = new TaskItem
             {
-                Title = result.Title,
-                Notes = result.Notes,
+                Title = TaskItem.ClampTitle(result.Title),
+                Notes = TaskItem.ClampNotes(result.Notes),
                 IsPriority = result.IsPriority,
                 ColorTag = result.ColorTag,
                 Status = TaskStatusKind.Active,
@@ -1509,12 +1604,131 @@ public partial class MainWindow : Window
         }
     }
 
-    private void TaskRow_DoubleClick(object sender, MouseButtonEventArgs e)
+    private void TaskRow_Click(object sender, MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2 && sender is FrameworkElement el && el.Tag is TaskRowViewModel vm)
+        if (_isDragging || _isSettlingDrag)
+            return;
+
+        if (e.OriginalSource is DependencyObject src && IsInteractiveRowChild(src))
+            return;
+
+        if (sender is FrameworkElement el && el.Tag is TaskRowViewModel vm)
         {
-            OpenEditTaskDialog(vm.Item.Id, focusReminder: false);
+            ShowTaskDetailPopup(el, vm);
             e.Handled = true;
+        }
+    }
+
+    private static bool IsInteractiveRowChild(DependencyObject? d)
+    {
+        while (d != null)
+        {
+            if (d is System.Windows.Controls.Primitives.ButtonBase)
+                return true;
+            if (d is FrameworkElement fe && fe.Name == "DragHandle")
+                return true;
+            if (d is FrameworkElement card && card.Name == "RowCard")
+                return false;
+            d = VisualTreeHelper.GetParent(d);
+        }
+        return false;
+    }
+
+    private void ShowTaskDetailPopup(FrameworkElement anchor, TaskRowViewModel vm)
+    {
+        var task = vm.Item;
+        _detailTaskId = task.Id;
+
+        if (vm.HasColorTag)
+        {
+            DetailColorBar.Background = vm.ColorTagBrush;
+            DetailColorBar.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DetailColorBar.Visibility = Visibility.Collapsed;
+        }
+
+        var metaParts = new List<string>();
+        metaParts.Add(task.Status switch
+        {
+            TaskStatusKind.Deferred => "Отложено",
+            TaskStatusKind.Archived => $"Архив · {(task.ArchivedLogicalDate ?? task.ScheduledDate):dd.MM.yyyy}",
+            _ => FormatRussianDateHeading(task.ScheduledDate, Today)
+        });
+        if (vm.HasCarryover)
+            metaParts.Add(vm.CarryoverText);
+        if (vm.HasProgress)
+            metaParts.Add($"Подзадачи {vm.ProgressText}");
+        if (task.IsCompleted)
+            metaParts.Add("Выполнено");
+        if (task.IsPriority)
+            metaParts.Add("★ Важное");
+        DetailMetaText.Text = string.Join("  ·  ", metaParts);
+
+        DetailTitleBox.Text = task.Title;
+
+        if (vm.HasReminder)
+        {
+            DetailReminderText.Text = $"⏰  {vm.ReminderText}";
+            DetailReminderBadge.Background = vm.ReminderBgBrush;
+            DetailReminderText.Foreground = vm.ReminderFgBrush;
+            DetailReminderBadge.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DetailReminderBadge.Visibility = Visibility.Collapsed;
+        }
+
+        if (vm.HasNotes)
+        {
+            DetailNotesBox.Text = task.Notes;
+            DetailNotesBorder.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            DetailNotesBox.Text = string.Empty;
+            DetailNotesBorder.Visibility = Visibility.Collapsed;
+        }
+
+        DetailCopyBtn.Content = "Копировать";
+        DetailEditBtn.Visibility = task.Status == TaskStatusKind.Archived ? Visibility.Collapsed : Visibility.Visible;
+        TaskDetailPopup.PlacementTarget = anchor;
+        TaskDetailPopup.IsOpen = true;
+    }
+
+    private void DetailClose_Click(object sender, RoutedEventArgs e)
+    {
+        TaskDetailPopup.IsOpen = false;
+    }
+
+    private void DetailCopy_Click(object sender, RoutedEventArgs e)
+    {
+        var text = string.IsNullOrWhiteSpace(DetailNotesBox.Text)
+            ? DetailTitleBox.Text
+            : $"{DetailTitleBox.Text}\n\n{DetailNotesBox.Text}";
+
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            try
+            {
+                System.Windows.Clipboard.SetText(text);
+                DetailCopyBtn.Content = "Скопировано!";
+            }
+            catch
+            {
+                // Ignore transient clipboard lock errors
+            }
+        }
+    }
+
+    private void DetailEdit_Click(object sender, RoutedEventArgs e)
+    {
+        var id = _detailTaskId;
+        TaskDetailPopup.IsOpen = false;
+        if (id.HasValue)
+        {
+            OpenEditTaskDialog(id.Value, focusReminder: false);
         }
     }
 
@@ -1558,7 +1772,7 @@ public partial class MainWindow : Window
             if (task == null) return;
 
             task.Status = TaskStatusKind.Active;
-            task.ScheduledDate = Today;
+            ReminderEngine.RearmTree(task, Today, DateTime.Now, DateTime.UtcNow);
             SaveData();
             RefreshAllViews();
         }
@@ -1699,7 +1913,7 @@ public partial class MainWindow : Window
                 OpenEditTaskDialog(id, focusReminder: false);
                 break;
             case "Tomorrow":
-                vm.Item.ScheduledDate = Today.AddDays(1);
+                ReminderEngine.RearmTree(vm.Item, Today.AddDays(1), DateTime.Now, DateTime.UtcNow);
                 SaveData();
                 RefreshAllViews();
                 break;
@@ -1779,6 +1993,10 @@ public partial class MainWindow : Window
     {
         if (_dragSourceVm == null || _dragSourceCard == null || _dragCaptureElement == null)
             return false;
+
+        TaskDetailPopup.IsOpen = false;
+        QuickColorPopup.IsOpen = false;
+        HeaderCalendarPopup.IsOpen = false;
 
         _dragRows.Clear();
         _dragSourceIndex = -1;
@@ -1969,13 +2187,16 @@ public partial class MainWindow : Window
         }
 
         // Compute reorder slot and part neighboring rows smoothly
-        int slot = _dragRows.Count - 1;
+        int slot = _dragSourceIndex;
         for (int i = 0; i < _dragRows.Count; i++)
         {
             var r = _dragRows[i];
+            if (r.Index != _dragSourceIndex && TaskTreeService.IsDescendantOf(_dragSourceVm.Item, r.Vm.Item.Id))
+                continue;
+
+            slot = i;
             if (pointerY < r.OriginalTop + r.Height * 0.5)
             {
-                slot = i;
                 break;
             }
         }
@@ -2071,12 +2292,24 @@ public partial class MainWindow : Window
             }
             else if (slot >= 0 && slot < _dragRows.Count && slot != sourceIdx)
             {
+                var sourceNode = TaskTreeService.FindById(_data.Tasks, sourceId);
                 var target = _dragRows[slot].Vm.Item;
-                var (parent, _, _) = TaskTreeService.FindParentAndDepth(_data.Tasks, target.Id);
-                var list = parent != null ? parent.Subtasks : _data.Tasks;
-                int insertIdx = list.IndexOf(target);
-                if (slot > sourceIdx) insertIdx++;
-                moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, parent?.Id, insertIdx);
+                if (sourceNode != null && !TaskTreeService.IsDescendantOf(sourceNode, target.Id))
+                {
+                    var (parent, _, _) = TaskTreeService.FindParentAndDepth(_data.Tasks, target.Id);
+                    var list = parent != null ? parent.Subtasks : _data.Tasks;
+                    var ordered = list.OrderBy(t => t.SortOrder).ToList();
+                    list.Clear();
+                    list.AddRange(ordered);
+                    TaskTreeService.NormalizeSortOrder(list);
+
+                    int insertIdx = list.IndexOf(target);
+                    if (insertIdx >= 0)
+                    {
+                        if (slot > sourceIdx) insertIdx++;
+                        moved = TaskTreeService.TryMoveTask(_data.Tasks, sourceId, parent?.Id, insertIdx);
+                    }
+                }
             }
 
             CleanupVisualDrag();
