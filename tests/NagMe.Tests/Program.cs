@@ -700,13 +700,21 @@ Test("SkinService provides ACNH skins and manages custom skin lifecycle safely",
         var skinService = new SkinService(storage);
 
         var builtIns = SkinService.GetBuiltInSkins();
-        Assert(builtIns.Count == 3, $"Expected 3 built-in skins, got {builtIns.Count}");
+        Assert(builtIns.Count == 6, $"Expected 6 built-in skins, got {builtIns.Count}");
         Assert(builtIns.Any(s => s.Id == SkinService.NookCraftbookSkinId && s.BaseTheme == ThemeMode.Light && s.Pattern == SkinPatternKind.Leaves),
             "Nook Craftbook light ACNH skin must be present");
+        Assert(builtIns.Any(s => s.Id == SkinService.SakuraCraftbookSkinId && s.BaseTheme == ThemeMode.Light),
+            "Sakura Craftbook variant must be present");
+        Assert(builtIns.Any(s => s.Id == SkinService.MintCraftbookSkinId && s.BaseTheme == ThemeMode.Light),
+            "Mint Breeze Craftbook variant must be present");
+        Assert(builtIns.Any(s => s.Id == SkinService.LavenderCraftbookSkinId && s.BaseTheme == ThemeMode.Light),
+            "Nook Miles Lavender variant must be present");
         Assert(builtIns.Any(s => s.Id == SkinService.StarlightHudSkinId && s.BaseTheme == ThemeMode.Dark && s.Pattern == SkinPatternKind.Stars),
             "Starlight Tent HUD dark ACNH skin must be present");
         Assert(!skinService.DeleteCustomSkin(SkinService.NookCraftbookSkinId),
             "Built-in skins must never be deletable");
+        Assert(!skinService.DeleteCustomSkin(SkinService.SakuraCraftbookSkinId),
+            "Built-in Sakura variant must never be deletable");
 
         var custom = new UiSkin
         {
@@ -779,14 +787,22 @@ Test("SkinService parses single/array skin JSON and AppSettings persists backgro
         ActiveSkinId = SkinService.StarlightHudSkinId,
         BackgroundImagePath = @"C:\wallpapers\island.png",
         BackgroundImageOpacity = 2.0,
-        BackgroundImageStretch = BackgroundStretchKind.Uniform
+        BackgroundImageStretch = BackgroundStretchKind.Uniform,
+        CustomFontFamily = "Georgia",
+        TaskFontSize = 35.0
     };
     Assert(Math.Abs(settings.BackgroundImageOpacity - 1.0) < 0.001, "BackgroundImageOpacity clamps to 1.0");
+    Assert(Math.Abs(settings.TaskFontSize - 22.0) < 0.001, "TaskFontSize clamps >22 to 22");
+    settings.TaskFontSize = 5.0;
+    Assert(Math.Abs(settings.TaskFontSize - 10.0) < 0.001, "TaskFontSize clamps <10 to 10");
+    settings.TaskFontSize = 15.5;
     var cloned = settings.Clone();
     Assert(cloned.ActiveSkinId == SkinService.StarlightHudSkinId &&
            cloned.BackgroundImagePath == @"C:\wallpapers\island.png" &&
-           cloned.BackgroundImageStretch == BackgroundStretchKind.Uniform,
-        "AppSettings.Clone must copy skin and background image properties");
+           cloned.BackgroundImageStretch == BackgroundStretchKind.Uniform &&
+           cloned.CustomFontFamily == "Georgia" &&
+           Math.Abs(cloned.TaskFontSize - 15.5) < 0.001,
+        "AppSettings.Clone must copy skin, background image, and font properties");
 });
 
 Console.WriteLine();

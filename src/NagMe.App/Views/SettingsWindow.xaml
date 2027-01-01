@@ -195,6 +195,23 @@
                                 </StackPanel>
                             </StackPanel>
 
+                            <!-- Font Family & Size -->
+                            <Separator Margin="0,0,0,10" />
+                            <TextBlock Text="Шрифт напоминаний" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <ComboBox x:Name="FontFamilyCombo" SelectionChanged="FontFamilyCombo_Changed" Margin="0,0,0,10">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayName}" FontFamily="{Binding PreviewFontFamily}" VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Размер шрифта" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="TaskFontSizeValueText" Text="12.8 px" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Slider x:Name="TaskFontSizeSlider" Minimum="10" Maximum="22" TickFrequency="0.5" IsSnapToTickEnabled="True" SmallChange="0.5" LargeChange="1" ValueChanged="TaskFontSize_Changed" Margin="0,0,0,12" />
+
                             <!-- Transparency -->
                             <Grid Margin="0,0,0,4">
                                 <TextBlock Text="Непрозрачность фона" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />

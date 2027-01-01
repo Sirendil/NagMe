@@ -243,9 +243,19 @@ public sealed class ThemeManager : IDisposable
         double ctrlR = skin?.ControlCornerRadius ?? 7;
         double winBorder = skin?.WindowBorderThickness ?? 1;
         double cardBorder = skin?.CardBorderThickness ?? 1;
-        string fontName = string.IsNullOrWhiteSpace(skin?.FontFamilyName)
-            ? "Segoe UI Variable Text, Segoe UI"
-            : skin.FontFamilyName;
+        string fontName = !string.IsNullOrWhiteSpace(settings.CustomFontFamily)
+            ? settings.CustomFontFamily
+            : (!string.IsNullOrWhiteSpace(skin?.FontFamilyName)
+                ? skin.FontFamilyName
+                : "Segoe UI Variable Text, Segoe UI");
+
+        double taskSize = Math.Clamp(settings.TaskFontSize, 10.0, 22.0);
+        double taskLineHeight = Math.Ceiling(taskSize * 1.34);
+        double taskFourLineMax = taskLineHeight * 4;
+        double taskNotesSize = Math.Max(10.0, Math.Round(taskSize - 0.8, 1));
+        double alarmTitleSize = Math.Clamp(Math.Round(taskSize + 2.5, 1), 13.0, 24.0);
+        double alarmTitleLineHeight = Math.Ceiling(alarmTitleSize * 1.30);
+        double alarmTitleMaxHeight = alarmTitleLineHeight * 4;
 
         res["WindowCornerRadius"] = new CornerRadius(winR);
         res["CardCornerRadius"] = new CornerRadius(cardR);
@@ -253,6 +263,13 @@ public sealed class ThemeManager : IDisposable
         res["WindowBorderThickness"] = new Thickness(winBorder);
         res["CardBorderThickness"] = new Thickness(cardBorder);
         res["AppFont"] = new MediaFontFamily(fontName);
+        res["TaskFontSize"] = taskSize;
+        res["TaskLineHeight"] = taskLineHeight;
+        res["TaskFourLineMaxHeight"] = taskFourLineMax;
+        res["TaskNotesFontSize"] = taskNotesSize;
+        res["AlarmTitleFontSize"] = alarmTitleSize;
+        res["AlarmTitleLineHeight"] = alarmTitleLineHeight;
+        res["AlarmTitleMaxHeight"] = alarmTitleMaxHeight;
 
         // Vector pattern overlay
         res["WindowPatternBrush"] = BuildPatternBrush(skin?.Pattern ?? SkinPatternKind.None, isDark, textPrimary, accent);
@@ -429,7 +446,10 @@ public sealed class ThemeManager : IDisposable
             ControlCornerRadius = baseSkin.ControlCornerRadius,
             WindowBorderThickness = baseSkin.WindowBorderThickness,
             CardBorderThickness = baseSkin.CardBorderThickness,
-            FontFamilyName = baseSkin.FontFamilyName,
+            FontFamilyName = !string.IsNullOrWhiteSpace(settings.CustomFontFamily)
+                ? settings.CustomFontFamily
+                : baseSkin.FontFamilyName,
+            TaskFontSize = settings.TaskFontSize,
             Pattern = baseSkin.Pattern,
             BackgroundOpacity = settings.BackgroundOpacity,
             DisableTransparency = settings.DisableTransparency,

@@ -454,14 +454,14 @@
                                                             <TextBlock Grid.Column="1"
                                                                        Text="{Binding Title}"
                                                                        FontFamily="{DynamicResource AppFont}"
-                                                                       FontSize="12.8"
-                                                                       LineHeight="17"
+                                                                       FontSize="{DynamicResource TaskFontSize}"
+                                                                       LineHeight="{DynamicResource TaskLineHeight}"
                                                                        LineStackingStrategy="BlockLineHeight"
                                                                        TextWrapping="Wrap">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
                                                                         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="MaxHeight" Value="{DynamicResource TaskFourLineMaxHeight}" />
                                                                         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsCompleted}" Value="True">
@@ -623,7 +623,7 @@
                                                                          BorderThickness="0"
                                                                          Padding="0"
                                                                          FontFamily="{DynamicResource AppFont}"
-                                                                         FontSize="12"
+                                                                         FontSize="{DynamicResource TaskNotesFontSize}"
                                                                          Foreground="{DynamicResource TextSecondaryBrush}"
                                                                          MaxHeight="220"
                                                                          VerticalScrollBarVisibility="Auto" />
@@ -726,10 +726,10 @@
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel>
-                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="17" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap">
+                                                            <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskFontSize}" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="{DynamicResource TaskLineHeight}" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
-                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="MaxHeight" Value="{DynamicResource TaskFourLineMaxHeight}" />
                                                                         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
@@ -752,7 +752,7 @@
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
                                                         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
-                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                             <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
@@ -805,7 +805,7 @@
                                                           Click="ToggleRule_Click" />
 
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskFontSize}" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                                     <WrapPanel Margin="0,3,0,0">
                                                         <Border Background="{DynamicResource PillBgBrush}" CornerRadius="5" Padding="5,1" Margin="0,0,4,0">
                                                             <TextBlock Text="{Binding Summary}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -882,10 +882,10 @@
                                                         </Grid.ColumnDefinitions>
 
                                                         <StackPanel>
-                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="17" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap">
+                                                            <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskFontSize}" Foreground="{DynamicResource TextPrimaryBrush}" LineHeight="{DynamicResource TaskLineHeight}" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
-                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="MaxHeight" Value="{DynamicResource TaskFourLineMaxHeight}" />
                                                                         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
@@ -907,7 +907,7 @@
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
                                                         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
-                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                             <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
@@ -974,16 +974,17 @@
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Text="{Binding Title}"
-                                                                       FontSize="12.5"
                                                                        TextDecorations="Strikethrough"
                                                                        Foreground="{DynamicResource TextMutedBrush}"
-                                                                       LineHeight="17"
+                                                                       FontFamily="{DynamicResource AppFont}"
+                                                                       FontSize="{DynamicResource TaskFontSize}"
+                                                                       LineHeight="{DynamicResource TaskLineHeight}"
                                                                        LineStackingStrategy="BlockLineHeight"
                                                                        TextWrapping="Wrap"
                                                                        VerticalAlignment="Center">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
-                                                                        <Setter Property="MaxHeight" Value="68" />
+                                                                        <Setter Property="MaxHeight" Value="{DynamicResource TaskFourLineMaxHeight}" />
                                                                         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
@@ -1001,7 +1002,7 @@
                                                         </Grid>
                                                         <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
                                                             <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
-                                                                <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                                <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                             </Border>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                                 <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />

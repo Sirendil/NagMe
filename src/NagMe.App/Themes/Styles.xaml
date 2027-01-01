@@ -11,6 +11,13 @@
     <SolidColorBrush x:Key="WindowPatternBrush" Color="Transparent" />
     <SolidColorBrush x:Key="WindowBgImageBrush" Color="Transparent" />
     <sys:Double x:Key="WindowBgImageOpacity">0</sys:Double>
+    <sys:Double x:Key="TaskFontSize">12.8</sys:Double>
+    <sys:Double x:Key="TaskLineHeight">17</sys:Double>
+    <sys:Double x:Key="TaskFourLineMaxHeight">68</sys:Double>
+    <sys:Double x:Key="TaskNotesFontSize">12</sys:Double>
+    <sys:Double x:Key="AlarmTitleFontSize">15.5</sys:Double>
+    <sys:Double x:Key="AlarmTitleLineHeight">20</sys:Double>
+    <sys:Double x:Key="AlarmTitleMaxHeight">80</sys:Double>
     <SolidColorBrush x:Key="HeaderPillBgBrush" Color="Transparent" />
     <SolidColorBrush x:Key="HeaderPillFgBrush" Color="#F5F6F8" />
     <SolidColorBrush x:Key="HeaderDotBrush" Color="#0078D4" />

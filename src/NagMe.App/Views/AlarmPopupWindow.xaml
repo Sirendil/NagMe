@@ -79,12 +79,12 @@
             <!-- Task Title -->
             <TextBlock x:Name="TitleText"
                        FontFamily="{DynamicResource AppFont}"
-                       FontSize="15.5"
+                       FontSize="{DynamicResource AlarmTitleFontSize}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimaryBrush}"
-                       LineHeight="20"
+                       LineHeight="{DynamicResource AlarmTitleLineHeight}"
                        LineStackingStrategy="BlockLineHeight"
-                       MaxHeight="80"
+                       MaxHeight="{DynamicResource AlarmTitleMaxHeight}"
                        TextTrimming="CharacterEllipsis"
                        TextWrapping="Wrap"
                        Margin="0,0,0,8" />

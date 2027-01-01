@@ -97,6 +97,8 @@ public sealed class UiSkin
 
     public string FontFamilyName { get; set; } = "Segoe UI Variable Text, Segoe UI";
 
+    public double? TaskFontSize { get; set; }
+
     public SkinPatternKind Pattern { get; set; } = SkinPatternKind.None;
 
     // Optional background settings bundled with skin
@@ -145,6 +147,7 @@ public sealed class UiSkin
         WindowBorderThickness = WindowBorderThickness,
         CardBorderThickness = CardBorderThickness,
         FontFamilyName = FontFamilyName,
+        TaskFontSize = TaskFontSize,
         Pattern = Pattern,
         BackgroundOpacity = BackgroundOpacity,
         DisableTransparency = DisableTransparency,

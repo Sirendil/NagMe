@@ -11,6 +11,9 @@ public sealed class SkinService
 {
     public const string DefaultSkinId = "fluent-default";
     public const string NookCraftbookSkinId = "acnh-nook-craftbook";
+    public const string SakuraCraftbookSkinId = "acnh-sakura-craftbook";
+    public const string MintCraftbookSkinId = "acnh-mint-craftbook";
+    public const string LavenderCraftbookSkinId = "acnh-lavender-craftbook";
     public const string StarlightHudSkinId = "acnh-starlight-hud";
 
     private const long MaxSkinDownloadBytes = 2 * 1024 * 1024;
@@ -99,6 +102,132 @@ public sealed class SkinService
             CardBorderThickness = 2,
             FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
             Pattern = SkinPatternKind.Leaves,
+            BackgroundOpacity = 0.96,
+            DisableTransparency = false
+        },
+        new UiSkin
+        {
+            Id = SakuraCraftbookSkinId,
+            Name = "Sakura Craftbook (ACNH Сакура)",
+            Description = "Вариант Nook Craftbook: нежная сакура, розово-кремовые карточки с белой каймой, сливовый текст и весенне-зелёный счётчик.",
+            Author = "NagMe · Game UI DB #606",
+            IsBuiltIn = true,
+            BaseTheme = ThemeMode.Light,
+            UseCustomPalette = true,
+            WindowBgHex = "#F8E5E8",
+            DialogBgHex = "#FFF4F6",
+            SurfaceBgHex = "#F1D4DA",
+            CardBgHex = "#FFF9FA",
+            CardHoverBgHex = "#FFE3EC",
+            InputBgHex = "#FFFDFE",
+            BorderSubtleHex = "#FFFFFF",
+            BorderStrongHex = "#FFFFFF",
+            TextPrimaryHex = "#5E3A43",
+            TextSecondaryHex = "#805762",
+            TextMutedHex = "#A37E88",
+            PillBgHex = "#ECD0D6",
+            AccentHex = "#E86F92",
+            SecondaryAccentHex = "#68B87E",
+            WarningHex = "#EC8B4E",
+            DangerHex = "#D94A56",
+            SuccessHex = "#4CA86B",
+            UseColoredHeaderPill = true,
+            HeaderPillBgHex = "#E86F92",
+            HeaderPillFgHex = "#FFFFFF",
+            HeaderDotHex = "#FFF9FA",
+            HeaderCountBgHex = "#68B87E",
+            HeaderCountFgHex = "#FFFFFF",
+            WindowCornerRadius = 22,
+            CardCornerRadius = 15,
+            ControlCornerRadius = 12,
+            WindowBorderThickness = 3,
+            CardBorderThickness = 2,
+            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+            Pattern = SkinPatternKind.Leaves,
+            BackgroundOpacity = 0.96,
+            DisableTransparency = false
+        },
+        new UiSkin
+        {
+            Id = MintCraftbookSkinId,
+            Name = "Mint Breeze Craftbook (ACNH Мята)",
+            Description = "Вариант Nook Craftbook: морская мята, светло-мятные карточки с белой каймой, хвойный текст и абрикосовый счётчик.",
+            Author = "NagMe · Game UI DB #606",
+            IsBuiltIn = true,
+            BaseTheme = ThemeMode.Light,
+            UseCustomPalette = true,
+            WindowBgHex = "#DDF1EB",
+            DialogBgHex = "#F0FAF7",
+            SurfaceBgHex = "#CBE6DE",
+            CardBgHex = "#F8FFFC",
+            CardHoverBgHex = "#D4F3E8",
+            InputBgHex = "#FFFFFF",
+            BorderSubtleHex = "#FFFFFF",
+            BorderStrongHex = "#FFFFFF",
+            TextPrimaryHex = "#2C524B",
+            TextSecondaryHex = "#4B756D",
+            TextMutedHex = "#71968E",
+            PillBgHex = "#C4E2DA",
+            AccentHex = "#2FA89B",
+            SecondaryAccentHex = "#F2993A",
+            WarningHex = "#F2993A",
+            DangerHex = "#E35B5B",
+            SuccessHex = "#34A853",
+            UseColoredHeaderPill = true,
+            HeaderPillBgHex = "#2FA89B",
+            HeaderPillFgHex = "#FFFFFF",
+            HeaderDotHex = "#F8FFFC",
+            HeaderCountBgHex = "#F2993A",
+            HeaderCountFgHex = "#FFFFFF",
+            WindowCornerRadius = 22,
+            CardCornerRadius = 15,
+            ControlCornerRadius = 12,
+            WindowBorderThickness = 3,
+            CardBorderThickness = 2,
+            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+            Pattern = SkinPatternKind.Leaves,
+            BackgroundOpacity = 0.96,
+            DisableTransparency = false
+        },
+        new UiSkin
+        {
+            Id = LavenderCraftbookSkinId,
+            Name = "Nook Miles Lavender (ACNH Лаванда)",
+            Description = "Вариант Nook Craftbook: барвинково-лавандовый фон, облачные карточки с белой каймой, кобальтовая дата и фиалковый счётчик.",
+            Author = "NagMe · Game UI DB #606",
+            IsBuiltIn = true,
+            BaseTheme = ThemeMode.Light,
+            UseCustomPalette = true,
+            WindowBgHex = "#E3E6F8",
+            DialogBgHex = "#F4F5FD",
+            SurfaceBgHex = "#D5DAEF",
+            CardBgHex = "#FAF9FF",
+            CardHoverBgHex = "#E4DCFF",
+            InputBgHex = "#FFFFFF",
+            BorderSubtleHex = "#FFFFFF",
+            BorderStrongHex = "#FFFFFF",
+            TextPrimaryHex = "#3F3D63",
+            TextSecondaryHex = "#625F8A",
+            TextMutedHex = "#8684AC",
+            PillBgHex = "#D2D6EE",
+            AccentHex = "#6E63D6",
+            SecondaryAccentHex = "#5382DF",
+            WarningHex = "#E59138",
+            DangerHex = "#DE5566",
+            SuccessHex = "#3E9F72",
+            UseColoredHeaderPill = true,
+            HeaderPillBgHex = "#5382DF",
+            HeaderPillFgHex = "#FFFFFF",
+            HeaderDotHex = "#FFF5A8",
+            HeaderCountBgHex = "#9B6BD6",
+            HeaderCountFgHex = "#FFFFFF",
+            WindowCornerRadius = 22,
+            CardCornerRadius = 15,
+            ControlCornerRadius = 12,
+            WindowBorderThickness = 3,
+            CardBorderThickness = 2,
+            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+            Pattern = SkinPatternKind.Dots,
             BackgroundOpacity = 0.96,
             DisableTransparency = false
         },
@@ -372,6 +501,8 @@ public sealed class SkinService
         skin.Name = SanitizeText(skin.Name, "Пользовательский скин", 60);
         skin.Description = SanitizeText(skin.Description, string.Empty, 200);
         skin.FontFamilyName = SanitizeText(skin.FontFamilyName, "Segoe UI Variable Text, Segoe UI", 120);
+        if (skin.TaskFontSize.HasValue)
+            skin.TaskFontSize = Math.Clamp(skin.TaskFontSize.Value, 10.0, 22.0);
         if (skin.BackgroundOpacity.HasValue)
             skin.BackgroundOpacity = Math.Clamp(skin.BackgroundOpacity.Value, 0.25, 1.0);
         if (skin.BackgroundImageOpacity.HasValue)

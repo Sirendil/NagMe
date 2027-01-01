@@ -11,6 +11,8 @@ using NagMe.Core.Services;
 using Forms = System.Windows.Forms;
 using MediaBrush = System.Windows.Media.Brush;
 using MediaColor = System.Windows.Media.Color;
+using MediaFontFamily = System.Windows.Media.FontFamily;
+using MediaFonts = System.Windows.Media.Fonts;
 using Button = System.Windows.Controls.Button;
 using AppThemeMode = NagMe.Core.Models.ThemeMode;
 
@@ -34,6 +36,13 @@ public partial class SettingsWindow : Window
         public MediaBrush AccentPreviewBrush { get; init; } = System.Windows.Media.Brushes.DodgerBlue;
     }
 
+    private sealed class FontOptionItem
+    {
+        public required string DisplayName { get; init; }
+        public string? FamilyName { get; init; }
+        public required MediaFontFamily PreviewFontFamily { get; init; }
+    }
+
     private readonly AppSettings _settings;
     private readonly StorageService _storage;
     private readonly SkinService _skinService;
@@ -43,6 +52,7 @@ public partial class SettingsWindow : Window
     private readonly Action<BackupBundle> _onBackupImported;
     private bool _loading = true;
     private List<SkinOptionItem> _skinOptions = new();
+    private List<FontOptionItem> _fontOptions = new();
 
     public SettingsWindow(
         AppSettings settings,
@@ -62,10 +72,39 @@ public partial class SettingsWindow : Window
         _onSettingsChanged = onSettingsChanged;
         _onBackupImported = onBackupImported;
 
+        LoadFontOptions();
         LoadSkinsList();
         LoadValues();
         BuildAccentSwatches();
         _loading = false;
+    }
+
+    private void LoadFontOptions()
+    {
+        var items = new List<FontOptionItem>
+        {
+            new()
+            {
+                DisplayName = "По умолчанию (из скина)",
+                FamilyName = null,
+                PreviewFontFamily = new MediaFontFamily("Segoe UI Variable Text, Segoe UI")
+            }
+        };
+
+        foreach (var ff in MediaFonts.SystemFontFamilies.OrderBy(f => f.Source, StringComparer.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(ff.Source))
+                continue;
+            items.Add(new FontOptionItem
+            {
+                DisplayName = ff.Source,
+                FamilyName = ff.Source,
+                PreviewFontFamily = ff
+            });
+        }
+
+        _fontOptions = items;
+        FontFamilyCombo.ItemsSource = _fontOptions;
     }
 
     public void SyncFromSettings()
@@ -144,6 +183,15 @@ public partial class SettingsWindow : Window
         CustomAccentPanel.IsEnabled = !_settings.UseSystemAccentColor;
         CustomAccentPanel.Opacity = _settings.UseSystemAccentColor ? 0.5 : 1.0;
         UpdateAccentPreview();
+
+        var selectedFont = string.IsNullOrWhiteSpace(_settings.CustomFontFamily)
+            ? _fontOptions.FirstOrDefault()
+            : _fontOptions.FirstOrDefault(f => string.Equals(f.FamilyName, _settings.CustomFontFamily, StringComparison.OrdinalIgnoreCase))
+              ?? _fontOptions.FirstOrDefault();
+        FontFamilyCombo.SelectedItem = selectedFont;
+
+        TaskFontSizeSlider.Value = Math.Clamp(_settings.TaskFontSize, 10.0, 22.0);
+        TaskFontSizeValueText.Text = $"{_settings.TaskFontSize:0.#} px";
 
         OpacitySlider.Value = _settings.BackgroundOpacity;
         DisableTransparencyCheck.IsChecked = _settings.DisableTransparency;
@@ -278,6 +326,9 @@ public partial class SettingsWindow : Window
                 _settings.Theme = skin.BaseTheme;
             }
 
+            _settings.CustomFontFamily = null;
+            if (skin.TaskFontSize.HasValue)
+                _settings.TaskFontSize = skin.TaskFontSize.Value;
             if (skin.BackgroundOpacity.HasValue)
                 _settings.BackgroundOpacity = skin.BackgroundOpacity.Value;
             if (skin.DisableTransparency.HasValue)
@@ -425,6 +476,9 @@ public partial class SettingsWindow : Window
                 _settings.AccentColorHex = skin.AccentHex;
             }
         }
+        _settings.CustomFontFamily = null;
+        if (skin.TaskFontSize.HasValue)
+            _settings.TaskFontSize = skin.TaskFontSize.Value;
         if (skin.BackgroundOpacity.HasValue)
             _settings.BackgroundOpacity = skin.BackgroundOpacity.Value;
         if (skin.DisableTransparency.HasValue)
@@ -666,6 +720,24 @@ public partial class SettingsWindow : Window
             BuildAccentSwatches();
             NotifyChanged();
         }
+    }
+
+    private void FontFamilyCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (FontFamilyCombo.SelectedItem is FontOptionItem opt)
+        {
+            _settings.CustomFontFamily = opt.FamilyName;
+            NotifyChanged();
+        }
+    }
+
+    private void TaskFontSize_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _settings.TaskFontSize = TaskFontSizeSlider.Value;
+        TaskFontSizeValueText.Text = $"{_settings.TaskFontSize:0.#} px";
+        NotifyChanged();
     }
 
     private void Opacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)

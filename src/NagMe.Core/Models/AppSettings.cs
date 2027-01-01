@@ -4,6 +4,7 @@ public sealed class AppSettings
 {
     private double _backgroundOpacity = 0.88;
     private double _backgroundImageOpacity = 0.40;
+    private double _taskFontSize = 12.8;
     private double _ghostIdleOpacity = 0.14;
     private double _soundVolume = 0.75;
     private int _dayStartHour;
@@ -42,6 +43,14 @@ public sealed class AppSettings
     }
 
     public BackgroundStretchKind BackgroundImageStretch { get; set; } = BackgroundStretchKind.UniformToFill;
+
+    public string? CustomFontFamily { get; set; }
+
+    public double TaskFontSize
+    {
+        get => _taskFontSize;
+        set => _taskFontSize = Math.Clamp(value, 10.0, 22.0);
+    }
 
     public double BackgroundOpacity
     {
@@ -115,6 +124,8 @@ public sealed class AppSettings
             BackgroundImagePath = BackgroundImagePath,
             BackgroundImageOpacity = BackgroundImageOpacity,
             BackgroundImageStretch = BackgroundImageStretch,
+            CustomFontFamily = CustomFontFamily,
+            TaskFontSize = TaskFontSize,
             BackgroundOpacity = BackgroundOpacity,
             DisableTransparency = DisableTransparency,
             GhostHoverMode = GhostHoverMode,
