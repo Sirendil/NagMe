@@ -1,0 +1,359 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Common -->
+    <sys:String x:Key="Str_AppName">NagMe</sys:String>
+    <sys:String x:Key="Str_Common_Done">Готово</sys:String>
+    <sys:String x:Key="Str_Common_Save">Сохранить</sys:String>
+    <sys:String x:Key="Str_Common_Cancel">Отмена</sys:String>
+    <sys:String x:Key="Str_Common_Delete">Удалить</sys:String>
+    <sys:String x:Key="Str_Common_Edit">Редактировать</sys:String>
+    <sys:String x:Key="Str_Common_Copy">Копировать</sys:String>
+    <sys:String x:Key="Str_Common_Copied">Скопировано!</sys:String>
+    <sys:String x:Key="Str_Common_Collapse">Свернуть</sys:String>
+    <sys:String x:Key="Str_Common_Close">Закрыть</sys:String>
+    <sys:String x:Key="Str_Common_Clear">Очистить</sys:String>
+    <sys:String x:Key="Str_Common_Off">Выкл</sys:String>
+    <sys:String x:Key="Str_Common_Today">Сегодня</sys:String>
+    <sys:String x:Key="Str_Common_Tomorrow">Завтра</sys:String>
+    <sys:String x:Key="Str_Common_Yesterday">Вчера</sys:String>
+    <sys:String x:Key="Str_Common_Loading">Загрузка...</sys:String>
+    <sys:String x:Key="Str_Common_Default">По умолчанию</sys:String>
+    <sys:String x:Key="Str_Common_Browse">Выбрать...</sys:String>
+    <sys:String x:Key="Str_Common_Remove">Убрать</sys:String>
+    <sys:String x:Key="Str_Common_Download">Скачать</sys:String>
+    <sys:String x:Key="Str_Common_Load">Загрузить</sys:String>
+    <sys:String x:Key="Str_Common_AllFiles">Все файлы (*.*)|*.*</sys:String>
+    <sys:String x:Key="Str_StartupError">Ошибка запуска NagMe:&#x0a;{0}</sys:String>
+
+    <!-- MainWindow Header & Toolbar -->
+    <sys:String x:Key="Str_Main_DateCalendarTooltip">Открыть календарь и создать напоминание на дату</sys:String>
+    <sys:String x:Key="Str_Main_QuietTooltip">Тихий режим (пауза напоминаний)</sys:String>
+    <sys:String x:Key="Str_Main_ModeDesktopTooltip">Режим: на рабочем столе (нажмите для плавающего)</sys:String>
+    <sys:String x:Key="Str_Main_ModeFloatingTooltip">Режим: плавающее окно (нажмите для закрепления на столе)</sys:String>
+    <sys:String x:Key="Str_Main_PinOnTooltip">Закреплено поверх всех окон (нажмите, чтобы открепить)</sys:String>
+    <sys:String x:Key="Str_Main_PinOffTooltip">Закрепить поверх всех окон</sys:String>
+    <sys:String x:Key="Str_Main_LockOnTooltip">Позиция и список заблокированы (нажмите, чтобы разблокировать)</sys:String>
+    <sys:String x:Key="Str_Main_LockOffTooltip">Заблокировать позицию и нажатия</sys:String>
+    <sys:String x:Key="Str_Main_GhostOnTooltip">Почти прозрачный режим включён (нажмите, чтобы выключить)</sys:String>
+    <sys:String x:Key="Str_Main_GhostOffTooltip">Включить почти прозрачный режим (проявлять при наведении)</sys:String>
+    <sys:String x:Key="Str_Main_CompactOnTooltip">Обычный режим</sys:String>
+    <sys:String x:Key="Str_Main_CompactOffTooltip">Компактный режим (только дела)</sys:String>
+    <sys:String x:Key="Str_Main_SettingsTooltip">Настройки</sys:String>
+    <sys:String x:Key="Str_Main_QuietBannerActive">Тихий режим активен (до отключения)</sys:String>
+    <sys:String x:Key="Str_Main_QuietBannerMinutes">Тихий режим: ещё {0} мин</sys:String>
+
+    <!-- Quiet Menu -->
+    <sys:String x:Key="Str_Quiet_TurnOff">Выключить тихий режим</sys:String>
+    <sys:String x:Key="Str_Quiet_30m">На 30 минут</sys:String>
+    <sys:String x:Key="Str_Quiet_1h">На 1 час</sys:String>
+    <sys:String x:Key="Str_Quiet_2h">На 2 часа</sys:String>
+    <sys:String x:Key="Str_Quiet_UntilOff">До отключения</sys:String>
+
+    <!-- Main Tabs -->
+    <sys:String x:Key="Str_Tab_Today">Сегодня</sys:String>
+    <sys:String x:Key="Str_Tab_TodayCount">Сегодня ({0})</sys:String>
+    <sys:String x:Key="Str_Tab_Plan">План</sys:String>
+    <sys:String x:Key="Str_Tab_PlanTooltip">Расписание и повторы</sys:String>
+    <sys:String x:Key="Str_Tab_Deferred">Отлож.</sys:String>
+    <sys:String x:Key="Str_Tab_DeferredShort">Отл. ({0})</sys:String>
+    <sys:String x:Key="Str_Tab_DeferredTooltip">Отложенные дела</sys:String>
+    <sys:String x:Key="Str_Tab_Archive">Архив</sys:String>
+
+    <!-- Today View -->
+    <sys:String x:Key="Str_QuickAdd_Placeholder">Новое дело... (Enter)</sys:String>
+    <sys:String x:Key="Str_QuickAdd_AddTooltip">Добавить дело</sys:String>
+    <sys:String x:Key="Str_QuickAdd_ReminderTooltip">Новое дело с будильником</sys:String>
+    <sys:String x:Key="Str_QuickAdd_ScheduleTooltip">Запланировать на дату или повтор</sys:String>
+    <sys:String x:Key="Str_InlineSub_Target">Подзадача для «{0}»</sys:String>
+    <sys:String x:Key="Str_InlineSub_CloseTooltip">Закрыть (Esc)</sys:String>
+    <sys:String x:Key="Str_InlineSub_AddTooltip">Добавить подзадачу (Enter)</sys:String>
+    <sys:String x:Key="Str_InlineSub_FullDialogTooltip">Открыть полную форму с будильником</sys:String>
+    <sys:String x:Key="Str_Visible_Label">Видимых дел:</sys:String>
+    <sys:String x:Key="Str_Visible_LabelTotal">Видимых дел (всего {0}):</sys:String>
+    <sys:String x:Key="Str_Visible_DecTooltip">Уменьшить количество видимых задач</sys:String>
+    <sys:String x:Key="Str_Visible_IncTooltip">Увеличить количество видимых задач</sys:String>
+    <sys:String x:Key="Str_Visible_BoxTooltip">Количество видимых задач (1–99)</sys:String>
+    <sys:String x:Key="Str_ArchiveDone">В архив ({0})</sys:String>
+    <sys:String x:Key="Str_ArchiveDone_Tooltip">Перенести выполненные сегодня дела в архив</sys:String>
+    <sys:String x:Key="Str_Today_Empty">Список на сегодня пуст. Добавьте дело выше!</sys:String>
+
+    <!-- Task Card & Actions -->
+    <sys:String x:Key="Str_Task_DragTooltip">Перетащите для изменения порядка или вложенности</sys:String>
+    <sys:String x:Key="Str_Task_RecurringTooltip">Повторяющееся дело</sys:String>
+    <sys:String x:Key="Str_Task_NoteBadge">Заметка</sys:String>
+    <sys:String x:Key="Str_Task_ColorTooltip">Выбрать цвет</sys:String>
+    <sys:String x:Key="Str_Task_AddSubtaskTooltip">Добавить подзадачу</sys:String>
+    <sys:String x:Key="Str_Task_AlarmTooltip">Будильник</sys:String>
+    <sys:String x:Key="Str_Task_DeferTooltip">Отложить</sys:String>
+    <sys:String x:Key="Str_Task_ClearColorTooltip">Сбросить цвет</sys:String>
+    <sys:String x:Key="Str_Task_NestHint">↳ Вложить</sys:String>
+    <sys:String x:Key="Str_Task_CarryoverFormat">+{0} дн.</sys:String>
+    <sys:String x:Key="Str_Task_TooltipReminder">Напоминание: {0}</sys:String>
+    <sys:String x:Key="Str_Task_TooltipCarryover">Перенесено с {0} ({1})</sys:String>
+    <sys:String x:Key="Str_Task_TooltipExpandHint">Нажмите на задачу, чтобы прочитать целиком</sys:String>
+    <sys:String x:Key="Str_Rule_SubtasksCount">Подзадач: {0}</sys:String>
+
+    <!-- Task Context Menu -->
+    <sys:String x:Key="Str_Ctx_AddSubtask">Добавить подзадачу</sys:String>
+    <sys:String x:Key="Str_Ctx_Reminder">Настроить будильник...</sys:String>
+    <sys:String x:Key="Str_Ctx_Edit">Редактировать...</sys:String>
+    <sys:String x:Key="Str_Ctx_ColorMenu">Цвет...</sys:String>
+    <sys:String x:Key="Str_Ctx_CustomColor">Выбрать свой цвет...</sys:String>
+    <sys:String x:Key="Str_Ctx_Tomorrow">Перенести на завтра</sys:String>
+    <sys:String x:Key="Str_Ctx_Defer">Отложить</sys:String>
+    <sys:String x:Key="Str_Ctx_Priority">Отметить важным</sys:String>
+    <sys:String x:Key="Str_Ctx_Delete">Удалить</sys:String>
+
+    <!-- Quick Colors -->
+    <sys:String x:Key="Str_Color_None">Без цвета</sys:String>
+    <sys:String x:Key="Str_Color_Red">Красный</sys:String>
+    <sys:String x:Key="Str_Color_Orange">Оранжевый</sys:String>
+    <sys:String x:Key="Str_Color_Yellow">Жёлтый</sys:String>
+    <sys:String x:Key="Str_Color_Green">Зелёный</sys:String>
+    <sys:String x:Key="Str_Color_Cyan">Голубой</sys:String>
+    <sys:String x:Key="Str_Color_Blue">Синий</sys:String>
+    <sys:String x:Key="Str_Color_Purple">Фиолетовый</sys:String>
+    <sys:String x:Key="Str_Color_Pink">Розовый</sys:String>
+    <sys:String x:Key="Str_Color_Brown">Коричневый</sys:String>
+    <sys:String x:Key="Str_Color_Silver">Серебристый</sys:String>
+
+    <!-- Schedule / Plan Tab -->
+    <sys:String x:Key="Str_Sched_UpcomingHeader">ПО ДАТАМ</sys:String>
+    <sys:String x:Key="Str_Sched_AddDate">+ На дату</sys:String>
+    <sys:String x:Key="Str_Sched_MoveTodayTooltip">Перенести в Сегодня</sys:String>
+    <sys:String x:Key="Str_Sched_UpcomingEmpty">Нет задач на будущие даты.</sys:String>
+    <sys:String x:Key="Str_Sched_RulesHeader">ПОВТОРЯЮЩИЕСЯ ДЕЛА</sys:String>
+    <sys:String x:Key="Str_Sched_AddRule">+ Повтор</sys:String>
+    <sys:String x:Key="Str_Sched_ToggleRuleTooltip">Включить / выключить правило</sys:String>
+    <sys:String x:Key="Str_Sched_RulesEmpty">Нет повторяющихся правил.</sys:String>
+
+    <!-- Deferred Tab -->
+    <sys:String x:Key="Str_Deferred_SearchPlaceholder">Поиск в отложенных...</sys:String>
+    <sys:String x:Key="Str_Deferred_MoveToday">В сегодня</sys:String>
+    <sys:String x:Key="Str_Deferred_Empty">Список отложенных дел пуст.</sys:String>
+    <sys:String x:Key="Str_Deferred_NoMatches">По запросу ничего не найдено.</sys:String>
+
+    <!-- Archive Tab -->
+    <sys:String x:Key="Str_Archive_Header">ИСТОРИЯ ВЫПОЛНЕННЫХ</sys:String>
+    <sys:String x:Key="Str_Archive_Restore">Вернуть</sys:String>
+    <sys:String x:Key="Str_Archive_Empty">Архив пока пуст. Завершённые дела появятся здесь на следующий день.</sys:String>
+    <sys:String x:Key="Str_Archive_ClearConfirm">Удалить все выполненные дела из архива?</sys:String>
+
+    <!-- Tray Menu -->
+    <sys:String x:Key="Str_Tray_Tooltip">NagMe — Список дел</sys:String>
+    <sys:String x:Key="Str_Tray_DefaultAlertTitle">NagMe — Напоминание</sys:String>
+    <sys:String x:Key="Str_Tray_DefaultAlertMsg">Напоминание о деле</sys:String>
+    <sys:String x:Key="Str_Tray_MissedSuffix">{0} (пропущено: {1})</sys:String>
+    <sys:String x:Key="Str_Tray_ShowHide">Показать / Скрыть</sys:String>
+    <sys:String x:Key="Str_Tray_Compact">Компактный режим</sys:String>
+    <sys:String x:Key="Str_Tray_Ghost">Почти прозрачный (при наведении)</sys:String>
+    <sys:String x:Key="Str_Tray_WindowMode">Режим окна</sys:String>
+    <sys:String x:Key="Str_Tray_DesktopMode">На рабочем столе</sys:String>
+    <sys:String x:Key="Str_Tray_FloatingMode">Плавающее окно</sys:String>
+    <sys:String x:Key="Str_Tray_AlwaysOnTop">Поверх всех окон</sys:String>
+    <sys:String x:Key="Str_Tray_LockPosition">Закрепить позицию</sys:String>
+    <sys:String x:Key="Str_Tray_QuietMode">Тихий режим</sys:String>
+    <sys:String x:Key="Str_Tray_QuietOff">Выключен</sys:String>
+    <sys:String x:Key="Str_Tray_Settings">Настройки...</sys:String>
+    <sys:String x:Key="Str_Tray_Exit">Выход</sys:String>
+
+    <!-- Alarm Popup Window -->
+    <sys:String x:Key="Str_Alarm_WindowTitle">Напоминание — NagMe</sys:String>
+    <sys:String x:Key="Str_Alarm_Header">НАПОМИНАНИЕ</sys:String>
+    <sys:String x:Key="Str_Alarm_DismissTooltip">Скрыть</sys:String>
+    <sys:String x:Key="Str_Alarm_Dismiss">Скрыть</sys:String>
+    <sys:String x:Key="Str_Alarm_Complete">✓  Выполнено</sys:String>
+    <sys:String x:Key="Str_Alarm_Snooze5">+5 мин</sys:String>
+    <sys:String x:Key="Str_Alarm_Snooze10">+10 мин</sys:String>
+    <sys:String x:Key="Str_Alarm_Snooze15">+15 мин</sys:String>
+    <sys:String x:Key="Str_Alarm_Disable">Выкл. будильник</sys:String>
+    <sys:String x:Key="Str_Alarm_MetaInterval">Повтор каждые {0} мин</sys:String>
+    <sys:String x:Key="Str_Alarm_MetaTimeInterval">По времени · далее каждые {0} мин</sys:String>
+    <sys:String x:Key="Str_Alarm_MetaOnce">Одноразовое напоминание</sys:String>
+    <sys:String x:Key="Str_Alarm_Missed">Пропущено сигналов: {0} (объединены в один)</sys:String>
+
+    <!-- Task Editor Window -->
+    <sys:String x:Key="Str_Editor_WindowTitle">Задача — NagMe</sys:String>
+    <sys:String x:Key="Str_Editor_NewTask">Новое дело</sys:String>
+    <sys:String x:Key="Str_Editor_EditTask">Редактирование дела</sys:String>
+    <sys:String x:Key="Str_Editor_NewSubtask">Новая подзадача</sys:String>
+    <sys:String x:Key="Str_Editor_EditSubtask">Редактирование подзадачи</sys:String>
+    <sys:String x:Key="Str_Editor_NewRecurring">Новое повторяющееся дело</sys:String>
+    <sys:String x:Key="Str_Editor_EditRecurring">Редактирование повтора</sys:String>
+    <sys:String x:Key="Str_Editor_TitleLabel">Название</sys:String>
+    <sys:String x:Key="Str_Editor_NotesLabel">Заметка (необязательно)</sys:String>
+    <sys:String x:Key="Str_Editor_Priority">★  Важное дело</sys:String>
+    <sys:String x:Key="Str_Editor_ColorLabel">Цвет:</sys:String>
+    <sys:String x:Key="Str_Editor_TaskColorDialog">Цвет задачи</sys:String>
+    <sys:String x:Key="Str_Editor_ReminderColorDialog">Цвет напоминания</sys:String>
+    <sys:String x:Key="Str_Editor_CustomColorTooltip">{0}: выбрать произвольный цвет</sys:String>
+    <sys:String x:Key="Str_Editor_ScheduleHeader">РАСПИСАНИЕ</sys:String>
+    <sys:String x:Key="Str_Editor_SchedToday">Сегодня</sys:String>
+    <sys:String x:Key="Str_Editor_SchedDate">На дату</sys:String>
+    <sys:String x:Key="Str_Editor_SchedRepeat">Повторять</sys:String>
+    <sys:String x:Key="Str_Editor_PatternDaily">Ежедневно</sys:String>
+    <sys:String x:Key="Str_Editor_PatternWeekly">По дням недели</sys:String>
+    <sys:String x:Key="Str_Editor_PatternMonthly">Ежемесячно</sys:String>
+    <sys:String x:Key="Str_Editor_PatternYearly">Ежегодно</sys:String>
+    <sys:String x:Key="Str_Editor_RepeatEvery">Повторять каждые</sys:String>
+    <sys:String x:Key="Str_Editor_DaysUnit">дн.</sys:String>
+    <sys:String x:Key="Str_Editor_DayMon">Пн</sys:String>
+    <sys:String x:Key="Str_Editor_DayTue">Вт</sys:String>
+    <sys:String x:Key="Str_Editor_DayWed">Ср</sys:String>
+    <sys:String x:Key="Str_Editor_DayThu">Чт</sys:String>
+    <sys:String x:Key="Str_Editor_DayFri">Пт</sys:String>
+    <sys:String x:Key="Str_Editor_DaySat">Сб</sys:String>
+    <sys:String x:Key="Str_Editor_DaySun">Вс</sys:String>
+    <sys:String x:Key="Str_Editor_MonthDayLabel">Число месяца (1–31):</sys:String>
+    <sys:String x:Key="Str_Editor_YearDateLabel">Дата:</sys:String>
+    <sys:String x:Key="Str_Editor_SubtaskTemplatesLabel">Шаблоны подзадач (сбрасываются каждый день):</sys:String>
+    <sys:String x:Key="Str_Editor_SubtaskTemplatesTooltip">Каждая строка — подзадача. Для подзадачи 2-го уровня добавьте отступ в 2 пробела.</sys:String>
+    <sys:String x:Key="Str_Editor_SubtaskTemplatesHint">По одной на строку; отступ 2 пробела = 2-й уровень вложенности.</sys:String>
+    <sys:String x:Key="Str_Editor_ReminderEnable">⏰  Включить будильник / напоминание</sys:String>
+    <sys:String x:Key="Str_Editor_RemModeAtTime">В точное время</sys:String>
+    <sys:String x:Key="Str_Editor_RemModeInterval">Повторять каждые N минут</sys:String>
+    <sys:String x:Key="Str_Editor_RemModeBoth">В время + повторять каждые N мин</sys:String>
+    <sys:String x:Key="Str_Editor_TimeLabel">Время (ЧЧ:ММ):</sys:String>
+    <sys:String x:Key="Str_Editor_EveryLabel">Каждые</sys:String>
+    <sys:String x:Key="Str_Editor_MinUnit">мин.</sys:String>
+    <sys:String x:Key="Str_Editor_Preset5">5 м</sys:String>
+    <sys:String x:Key="Str_Editor_Preset10">10 м</sys:String>
+    <sys:String x:Key="Str_Editor_Preset15">15 м</sys:String>
+    <sys:String x:Key="Str_Editor_Preset30">30 м</sys:String>
+    <sys:String x:Key="Str_Editor_Preset60">60 м</sys:String>
+    <sys:String x:Key="Str_Editor_SoundLabel">Звук:</sys:String>
+    <sys:String x:Key="Str_Editor_ReminderColorLabel">Цвет напоминания:</sys:String>
+    <sys:String x:Key="Str_Editor_ErrEmptyTitle">Введите название дела.</sys:String>
+    <sys:String x:Key="Str_Editor_ErrInvalidTime">Введите корректное время (ЧЧ: 0–23, ММ: 0–59).</sys:String>
+    <sys:String x:Key="Str_Editor_ErrInvalidInterval">Интервал должен быть от 1 до 1440 минут.</sys:String>
+    <sys:String x:Key="Str_Editor_ErrDailyInterval">Интервал дней должен быть от 1 до 365.</sys:String>
+    <sys:String x:Key="Str_Editor_ErrNoDays">Выберите хотя бы один день недели.</sys:String>
+    <sys:String x:Key="Str_Editor_ErrMonthDay">Укажите число месяца от 1 до 31.</sys:String>
+    <sys:String x:Key="Str_Editor_ErrYearDay">Укажите число от 1 до 31.</sys:String>
+
+    <!-- Sounds -->
+    <sys:String x:Key="Str_Sound_Default">По умолчанию</sys:String>
+    <sys:String x:Key="Str_Sound_Chime">Перезвон</sys:String>
+    <sys:String x:Key="Str_Sound_Bell">Колокольчик</sys:String>
+    <sys:String x:Key="Str_Sound_SoftPulse">Мягкий пульс</sys:String>
+    <sys:String x:Key="Str_Sound_DigitalAlarm">Будильник</sys:String>
+    <sys:String x:Key="Str_Sound_CustomFile">Свой файл (.wav/.mp3)</sys:String>
+    <sys:String x:Key="Str_Sound_None">Без звука</sys:String>
+
+    <!-- Settings Window -->
+    <sys:String x:Key="Str_Settings_WindowTitle">Настройки — NagMe</sys:String>
+    <sys:String x:Key="Str_Settings_Title">Настройки</sys:String>
+    <sys:String x:Key="Str_Settings_TabSkins">Скины</sys:String>
+    <sys:String x:Key="Str_Settings_TabAppearance">Вид</sys:String>
+    <sys:String x:Key="Str_Settings_TabWidget">Виджет</sys:String>
+    <sys:String x:Key="Str_Settings_TabSoundData">Звук и данные</sys:String>
+
+    <!-- Settings: Skins Tab -->
+    <sys:String x:Key="Str_Settings_SkinsHeader">СКИНЫ ИНТЕРФЕЙСА</sys:String>
+    <sys:String x:Key="Str_Settings_CustomSkinSuffix"> (свой)</sys:String>
+    <sys:String x:Key="Str_Settings_SaveCurrent">Сохранить текущий...</sys:String>
+    <sys:String x:Key="Str_Settings_DownloadUrl">Загрузить из сети...</sys:String>
+    <sys:String x:Key="Str_Settings_Import">Импорт...</sys:String>
+    <sys:String x:Key="Str_Settings_Export">Экспорт...</sys:String>
+    <sys:String x:Key="Str_Settings_NewSkinName">Название нового скина:</sys:String>
+    <sys:String x:Key="Str_Settings_SkinUrlLabel">Ссылка на JSON-файл скина (http/https):</sys:String>
+    <sys:String x:Key="Str_Settings_BgImageHeader">ФОНОВОЕ ИЗОБРАЖЕНИЕ ВИДЖЕТА</sys:String>
+    <sys:String x:Key="Str_Settings_BgNotSelected">Не выбрано</sys:String>
+    <sys:String x:Key="Str_Settings_BgChooseFile">Выбрать файл...</sys:String>
+    <sys:String x:Key="Str_Settings_BgFromUrl">По URL...</sys:String>
+    <sys:String x:Key="Str_Settings_BgUrlLabel">Ссылка на изображение (PNG, JPG, WEBP, BMP):</sys:String>
+    <sys:String x:Key="Str_Settings_BgOpacity">Непрозрачность картинки</sys:String>
+    <sys:String x:Key="Str_Settings_BgStretch">Режим заполнения</sys:String>
+    <sys:String x:Key="Str_Settings_StretchFillCrop">Заполнить (с обрезкой)</sys:String>
+    <sys:String x:Key="Str_Settings_StretchFit">Вместить целиком</sys:String>
+    <sys:String x:Key="Str_Settings_StretchStretch">Растянуть</sys:String>
+    <sys:String x:Key="Str_Settings_ErrSkinName">Введите название скина.</sys:String>
+    <sys:String x:Key="Str_Settings_ErrSkinSave">Не удалось сохранить скин: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_ErrSkinUrl">Введите ссылку на JSON-файл скина.</sys:String>
+    <sys:String x:Key="Str_Settings_SkinDownloaded">Загружено скинов: {0}. Активирован «{1}».</sys:String>
+    <sys:String x:Key="Str_Settings_ErrDownload">Ошибка загрузки: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_SkinImportTitle">Импорт скина</sys:String>
+    <sys:String x:Key="Str_Settings_SkinFilter">Скин NagMe (*.json)|*.json|Все файлы (*.*)|*.*</sys:String>
+    <sys:String x:Key="Str_Settings_ErrSkinImport">Не удалось импортировать скин: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_SkinExportTitle">Экспорт скина</sys:String>
+    <sys:String x:Key="Str_Settings_SkinExportFilter">Скин NagMe (*.json)|*.json</sys:String>
+    <sys:String x:Key="Str_Settings_SkinExported">Скин сохранён в файл.</sys:String>
+    <sys:String x:Key="Str_Settings_ErrSkinExport">Не удалось экспортировать скин: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_SkinDeleteConfirm">Удалить пользовательский скин «{0}»?</sys:String>
+    <sys:String x:Key="Str_Settings_BgDialogTitle">Выберите фоновую картинку для виджета</sys:String>
+    <sys:String x:Key="Str_Settings_BgFilter">Изображения (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp|Все файлы (*.*)|*.*</sys:String>
+    <sys:String x:Key="Str_Settings_ErrBgLoad">Не удалось загрузить картинку: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_ErrBgUrl">Введите ссылку на изображение.</sys:String>
+
+    <!-- Settings: Appearance Tab -->
+    <sys:String x:Key="Str_Settings_PaletteTitle">Тема и акцентный цвет</sys:String>
+    <sys:String x:Key="Str_Settings_PaletteActive">Активно</sys:String>
+    <sys:String x:Key="Str_Settings_PaletteLocked">Задаётся скином</sys:String>
+    <sys:String x:Key="Str_Settings_PaletteLockedHint">Палитра зафиксирована скином «{0}».</sys:String>
+    <sys:String x:Key="Str_Settings_SwitchToFluent">Включить Fluent 2</sys:String>
+    <sys:String x:Key="Str_Settings_ThemeLabel">Тема</sys:String>
+    <sys:String x:Key="Str_Settings_ThemeSystem">Как в Windows</sys:String>
+    <sys:String x:Key="Str_Settings_ThemeDark">Тёмная</sys:String>
+    <sys:String x:Key="Str_Settings_ThemeLight">Светлая</sys:String>
+    <sys:String x:Key="Str_Settings_UseSystemAccent">Использовать акцентный цвет Windows</sys:String>
+    <sys:String x:Key="Str_Settings_PalettePicker">Палитра...</sys:String>
+    <sys:String x:Key="Str_Settings_FontOpacityHeader">ШРИФТ И ПРОЗРАЧНОСТЬ</sys:String>
+    <sys:String x:Key="Str_Settings_FontLabel">Шрифт напоминаний</sys:String>
+    <sys:String x:Key="Str_Settings_FontDefaultSkin">По умолчанию (из скина)</sys:String>
+    <sys:String x:Key="Str_Settings_FontSize">Размер шрифта</sys:String>
+    <sys:String x:Key="Str_Settings_BgWindowOpacity">Непрозрачность фона</sys:String>
+    <sys:String x:Key="Str_Settings_OpacityDisabled">100% (откл.)</sys:String>
+    <sys:String x:Key="Str_Settings_DisableTransparency">Отключить прозрачность (непрозрачный фон)</sys:String>
+    <sys:String x:Key="Str_Settings_GhostHover">Почти полная прозрачность (проявлять при наведении)</sys:String>
+    <sys:String x:Key="Str_Settings_GhostIdleOpacity">Видимость без наведения</sys:String>
+
+    <!-- Settings: Widget Tab -->
+    <sys:String x:Key="Str_Settings_WidgetHeader">ВИДЖЕТ И РАСПИСАНИЕ</sys:String>
+    <sys:String x:Key="Str_Settings_LanguageLabel">Язык интерфейса</sys:String>
+    <sys:String x:Key="Str_Settings_LangAuto">Авто (по региону системы)</sys:String>
+    <sys:String x:Key="Str_Settings_LangEnglish">English</sys:String>
+    <sys:String x:Key="Str_Settings_LangRussian">Русский</sys:String>
+    <sys:String x:Key="Str_Settings_WindowModeLabel">Режим окна</sys:String>
+    <sys:String x:Key="Str_Settings_ModeDesktop">На рабочем столе</sys:String>
+    <sys:String x:Key="Str_Settings_ModeFloating">Плавающее окно</sys:String>
+    <sys:String x:Key="Str_Settings_Topmost">Поверх всех окон (для плавающего режима)</sys:String>
+    <sys:String x:Key="Str_Settings_LockPos">Заблокировать перемещение и размер</sys:String>
+    <sys:String x:Key="Str_Settings_Startup">Запускать вместе с Windows</sys:String>
+    <sys:String x:Key="Str_Settings_Hotkey">Горячая клавиша вызова (Ctrl + Win + Alt + Space)</sys:String>
+    <sys:String x:Key="Str_Settings_DayStart">Начало нового дня</sys:String>
+    <sys:String x:Key="Str_Settings_RolloverPolicy">Невыполненные повторяющиеся дела на следующий день</sys:String>
+    <sys:String x:Key="Str_Settings_RolloverReplace">Заменять свежей копией без дубликатов</sys:String>
+    <sys:String x:Key="Str_Settings_RolloverKeep">Оставлять просроченной (одна копия)</sys:String>
+
+    <!-- Settings: Sound & Data Tab -->
+    <sys:String x:Key="Str_Settings_RemindersHeader">НАПОМИНАНИЯ И ЗВУК</sys:String>
+    <sys:String x:Key="Str_Settings_DisplayMode">Способ оповещения</sys:String>
+    <sys:String x:Key="Str_Settings_DisplayBoth">Окно будильника + уведомление Windows</sys:String>
+    <sys:String x:Key="Str_Settings_DisplayPopup">Только окно будильника</sys:String>
+    <sys:String x:Key="Str_Settings_DisplayToast">Только уведомление Windows</sys:String>
+    <sys:String x:Key="Str_Settings_DefaultSound">Звук будильника</sys:String>
+    <sys:String x:Key="Str_Settings_TestSound">▶ Тест</sys:String>
+    <sys:String x:Key="Str_Settings_Volume">Громкость</sys:String>
+    <sys:String x:Key="Str_Settings_SoundDialogTitle">Выберите звук будильника</sys:String>
+    <sys:String x:Key="Str_Settings_SoundFilter">Аудио файлы (*.wav;*.mp3)|*.wav;*.mp3|Все файлы (*.*)|*.*</sys:String>
+    <sys:String x:Key="Str_Settings_StorageHeader">ХРАНЕНИЕ ДАННЫХ И РЕЗЕРВНЫЕ КОПИИ</sys:String>
+    <sys:String x:Key="Str_Settings_ChangeFolder">Изменить папку...</sys:String>
+    <sys:String x:Key="Str_Settings_OpenFolder">Открыть папку</sys:String>
+    <sys:String x:Key="Str_Settings_ExportBackup">Экспорт бэкапа...</sys:String>
+    <sys:String x:Key="Str_Settings_ImportBackup">Импорт бэкапа...</sys:String>
+    <sys:String x:Key="Str_Settings_FolderDialogDesc">Выберите папку для хранения данных NagMe</sys:String>
+    <sys:String x:Key="Str_Settings_FolderUpdated">Папка хранения обновлена, данные скопированы.</sys:String>
+    <sys:String x:Key="Str_Settings_ErrFolder">Не удалось изменить папку: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_ErrOpenFolder">Не удалось открыть папку: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_BackupFilter">Резервная копия JSON (*.json)|*.json</sys:String>
+    <sys:String x:Key="Str_Settings_BackupExportTitle">Экспорт резервной копии</sys:String>
+    <sys:String x:Key="Str_Settings_BackupSaved">Резервная копия сохранена.</sys:String>
+    <sys:String x:Key="Str_Settings_ErrExport">Ошибка экспорта: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_BackupImportTitle">Импорт резервной копии</sys:String>
+    <sys:String x:Key="Str_Settings_BackupImportConfirm">Текущие задачи и настройки будут заменены данными из резервной копии. Продолжить?</sys:String>
+    <sys:String x:Key="Str_Settings_BackupRestored">Резервная копия восстановлена.</sys:String>
+    <sys:String x:Key="Str_Settings_ErrImport">Ошибка импорта: {0}</sys:String>
+
+</ResourceDictionary>

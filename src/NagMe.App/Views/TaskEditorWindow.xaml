@@ -1,7 +1,7 @@
 <Window x:Class="NagMe.App.Views.TaskEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Задача — NagMe"
+        Title="{DynamicResource Str_Editor_WindowTitle}"
         Icon="pack://application:,,,/Assets/NagMe.ico"
         Width="440"
         MaxHeight="740"
@@ -36,7 +36,7 @@
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <TextBlock x:Name="HeaderTitle"
-                               Text="Новое дело"
+                               Text="{DynamicResource Str_Editor_NewTask}"
                                FontFamily="{DynamicResource AppFont}"
                                FontSize="15"
                                FontWeight="SemiBold"
@@ -57,7 +57,7 @@
                 <StackPanel>
                     <!-- Title -->
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="Название"
+                        <TextBlock Text="{DynamicResource Str_Editor_TitleLabel}"
                                    FontFamily="{DynamicResource AppFont}"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -76,7 +76,7 @@
 
                     <!-- Notes -->
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="Заметка (необязательно)"
+                        <TextBlock Text="{DynamicResource Str_Editor_NotesLabel}"
                                    FontFamily="{DynamicResource AppFont}"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -109,12 +109,12 @@
                         <CheckBox x:Name="PriorityCheck"
                                   Grid.Column="0"
                                   Style="{StaticResource ModernCheckBoxStyle}"
-                                  Content="★  Важное дело"
+                                  Content="{DynamicResource Str_Editor_Priority}"
                                   VerticalAlignment="Center"
                                   Margin="0,0,16,0" />
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <TextBlock Text="Цвет:"
+                            <TextBlock Text="{DynamicResource Str_Editor_ColorLabel}"
                                        FontFamily="{DynamicResource AppFont}"
                                        FontSize="11.5"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
@@ -133,7 +133,7 @@
                             Padding="12"
                             Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="РАСПИСАНИЕ"
+                            <TextBlock Text="{DynamicResource Str_Editor_ScheduleHeader}"
                                        FontFamily="{DynamicResource AppFont}"
                                        FontSize="10.5"
                                        FontWeight="Bold"
@@ -148,9 +148,9 @@
                                     <ColumnDefinition Width="6" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <RadioButton x:Name="SchedTodayRadio" Grid.Column="0" GroupName="Sched" Style="{StaticResource SegmentTabStyle}" Content="Сегодня" IsChecked="True" Checked="ScheduleMode_Changed" />
-                                <RadioButton x:Name="SchedDateRadio" Grid.Column="2" GroupName="Sched" Style="{StaticResource SegmentTabStyle}" Content="На дату" Checked="ScheduleMode_Changed" />
-                                <RadioButton x:Name="SchedRepeatRadio" Grid.Column="4" GroupName="Sched" Style="{StaticResource SegmentTabStyle}" Content="Повторять" Checked="ScheduleMode_Changed" />
+                                <RadioButton x:Name="SchedTodayRadio" Grid.Column="0" GroupName="Sched" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Editor_SchedToday}" IsChecked="True" Checked="ScheduleMode_Changed" />
+                                <RadioButton x:Name="SchedDateRadio" Grid.Column="2" GroupName="Sched" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Editor_SchedDate}" Checked="ScheduleMode_Changed" />
+                                <RadioButton x:Name="SchedRepeatRadio" Grid.Column="4" GroupName="Sched" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Editor_SchedRepeat}" Checked="ScheduleMode_Changed" />
                             </Grid>
 
                             <!-- Specific Date -->
@@ -163,46 +163,46 @@
                                 <ComboBox x:Name="RecurrencePatternCombo"
                                           Margin="0,0,0,8"
                                           SelectionChanged="RecurrencePattern_Changed">
-                                    <ComboBoxItem Content="Ежедневно" Tag="Daily" />
-                                    <ComboBoxItem Content="По дням недели" Tag="Weekly" />
-                                    <ComboBoxItem Content="Ежемесячно" Tag="Monthly" />
-                                    <ComboBoxItem Content="Ежегодно" Tag="Yearly" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Editor_PatternDaily}" Tag="Daily" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Editor_PatternWeekly}" Tag="Weekly" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Editor_PatternMonthly}" Tag="Monthly" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Editor_PatternYearly}" Tag="Yearly" />
                                 </ComboBox>
 
                                 <!-- Daily interval -->
                                 <StackPanel x:Name="DailyPanel" Orientation="Horizontal" Margin="0,0,0,4">
-                                    <TextBlock Text="Повторять каждые" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="{DynamicResource Str_Editor_RepeatEvery}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <TextBox x:Name="DailyIntervalBox" Style="{StaticResource ModernTextBoxStyle}" Width="54" Text="1" Padding="6,4" />
-                                    <TextBlock Text="дн." Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    <TextBlock Text="{DynamicResource Str_Editor_DaysUnit}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                 </StackPanel>
 
                                 <!-- Weekly days -->
                                 <UniformGrid x:Name="WeeklyPanel" Columns="7" Visibility="Collapsed" Margin="0,2,0,4">
-                                    <ToggleButton x:Name="DayMon" Style="{StaticResource ToggleChipStyle}" Content="Пн" Padding="0,5" Margin="2,0" />
-                                    <ToggleButton x:Name="DayTue" Style="{StaticResource ToggleChipStyle}" Content="Вт" Padding="0,5" Margin="2,0" />
-                                    <ToggleButton x:Name="DayWed" Style="{StaticResource ToggleChipStyle}" Content="Ср" Padding="0,5" Margin="2,0" />
-                                    <ToggleButton x:Name="DayThu" Style="{StaticResource ToggleChipStyle}" Content="Чт" Padding="0,5" Margin="2,0" />
-                                    <ToggleButton x:Name="DayFri" Style="{StaticResource ToggleChipStyle}" Content="Пт" Padding="0,5" Margin="2,0" />
-                                    <ToggleButton x:Name="DaySat" Style="{StaticResource ToggleChipStyle}" Content="Сб" Padding="0,5" Margin="2,0" />
-                                    <ToggleButton x:Name="DaySun" Style="{StaticResource ToggleChipStyle}" Content="Вс" Padding="0,5" Margin="2,0" />
+                                    <ToggleButton x:Name="DayMon" Style="{StaticResource ToggleChipStyle}" Content="{DynamicResource Str_Editor_DayMon}" Padding="0,5" Margin="2,0" />
+                                    <ToggleButton x:Name="DayTue" Style="{StaticResource ToggleChipStyle}" Content="{DynamicResource Str_Editor_DayTue}" Padding="0,5" Margin="2,0" />
+                                    <ToggleButton x:Name="DayWed" Style="{StaticResource ToggleChipStyle}" Content="{DynamicResource Str_Editor_DayWed}" Padding="0,5" Margin="2,0" />
+                                    <ToggleButton x:Name="DayThu" Style="{StaticResource ToggleChipStyle}" Content="{DynamicResource Str_Editor_DayThu}" Padding="0,5" Margin="2,0" />
+                                    <ToggleButton x:Name="DayFri" Style="{StaticResource ToggleChipStyle}" Content="{DynamicResource Str_Editor_DayFri}" Padding="0,5" Margin="2,0" />
+                                    <ToggleButton x:Name="DaySat" Style="{StaticResource ToggleChipStyle}" Content="{DynamicResource Str_Editor_DaySat}" Padding="0,5" Margin="2,0" />
+                                    <ToggleButton x:Name="DaySun" Style="{StaticResource ToggleChipStyle}" Content="{DynamicResource Str_Editor_DaySun}" Padding="0,5" Margin="2,0" />
                                 </UniformGrid>
 
                                 <!-- Monthly day -->
                                 <StackPanel x:Name="MonthlyPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,2,0,4">
-                                    <TextBlock Text="Число месяца (1–31):" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="{DynamicResource Str_Editor_MonthDayLabel}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <TextBox x:Name="MonthDayBox" Style="{StaticResource ModernTextBoxStyle}" Width="58" Text="1" Padding="6,4" />
                                 </StackPanel>
 
                                 <!-- Yearly month + day -->
                                 <StackPanel x:Name="YearlyPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,2,0,4">
-                                    <TextBlock Text="Дата:" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="{DynamicResource Str_Editor_YearDateLabel}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <TextBox x:Name="YearDayBox" Style="{StaticResource ModernTextBoxStyle}" Width="50" Text="1" Padding="6,4" Margin="0,0,8,0" />
                                     <ComboBox x:Name="YearMonthCombo" Width="130" />
                                 </StackPanel>
 
                                 <!-- Template subtasks for recurring rules -->
                                 <StackPanel Margin="0,10,0,0">
-                                    <TextBlock Text="Шаблоны подзадач (сбрасываются каждый день):"
+                                    <TextBlock Text="{DynamicResource Str_Editor_SubtaskTemplatesLabel}"
                                                FontSize="11"
                                                Foreground="{DynamicResource TextMutedBrush}"
                                                Margin="0,0,0,4" />
@@ -214,8 +214,8 @@
                                              MaxHeight="100"
                                              VerticalContentAlignment="Top"
                                              VerticalScrollBarVisibility="Auto"
-                                             ToolTip="Каждая строка — подзадача. Для подзадачи 2-го уровня добавьте отступ в 2 пробела." />
-                                    <TextBlock Text="По одной на строку; отступ 2 пробела = 2-й уровень вложенности."
+                                             ToolTip="{DynamicResource Str_Editor_SubtaskTemplatesTooltip}" />
+                                    <TextBlock Text="{DynamicResource Str_Editor_SubtaskTemplatesHint}"
                                                FontSize="10"
                                                Foreground="{DynamicResource TextMutedBrush}"
                                                Margin="0,3,0,0" />
@@ -233,7 +233,7 @@
                         <StackPanel>
                             <CheckBox x:Name="ReminderEnabledCheck"
                                       Style="{StaticResource ModernCheckBoxStyle}"
-                                      Content="⏰  Включить будильник / напоминание"
+                                      Content="{DynamicResource Str_Editor_ReminderEnable}"
                                       FontWeight="SemiBold"
                                       Checked="ReminderEnabled_Changed"
                                       Unchecked="ReminderEnabled_Changed" />
@@ -242,14 +242,14 @@
                                 <ComboBox x:Name="ReminderModeCombo"
                                           Margin="0,0,0,10"
                                           SelectionChanged="ReminderMode_Changed">
-                                    <ComboBoxItem Content="В точное время" Tag="AtTime" />
-                                    <ComboBoxItem Content="Повторять каждые N минут" Tag="Interval" />
-                                    <ComboBoxItem Content="В время + повторять каждые N мин" Tag="AtTimeThenInterval" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Editor_RemModeAtTime}" Tag="AtTime" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Editor_RemModeInterval}" Tag="Interval" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Editor_RemModeBoth}" Tag="AtTimeThenInterval" />
                                 </ComboBox>
 
                                 <!-- Time of day -->
                                 <StackPanel x:Name="TimePanel" Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBlock Text="Время (ЧЧ:ММ):"
+                                    <TextBlock Text="{DynamicResource Str_Editor_TimeLabel}"
                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                VerticalAlignment="Center"
                                                Margin="0,0,8,0" />
@@ -281,7 +281,7 @@
                                 <!-- Interval minutes -->
                                 <StackPanel x:Name="IntervalPanel" Visibility="Collapsed" Margin="0,0,0,10">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <TextBlock Text="Каждые" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="{DynamicResource Str_Editor_EveryLabel}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                         <TextBox x:Name="IntervalBox"
                                                  MaxLength="4"
                                                  Style="{StaticResource ModernTextBoxStyle}"
@@ -292,33 +292,33 @@
                                                  PreviewTextInput="IntervalBox_PreviewTextInput"
                                                  PreviewKeyDown="DigitsOnly_PreviewKeyDown"
                                                  DataObject.Pasting="IntervalBox_Pasting" />
-                                        <TextBlock Text="мин." Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        <TextBlock Text="{DynamicResource Str_Editor_MinUnit}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                     </StackPanel>
                                     <WrapPanel>
-                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="5 м" Padding="8,3" Margin="0,0,4,0" Tag="5" Click="PresetInterval_Click" />
-                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="10 м" Padding="8,3" Margin="0,0,4,0" Tag="10" Click="PresetInterval_Click" />
-                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="15 м" Padding="8,3" Margin="0,0,4,0" Tag="15" Click="PresetInterval_Click" />
-                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="30 м" Padding="8,3" Margin="0,0,4,0" Tag="30" Click="PresetInterval_Click" />
-                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="60 м" Padding="8,3" Tag="60" Click="PresetInterval_Click" />
+                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Editor_Preset5}" Padding="8,3" Margin="0,0,4,0" Tag="5" Click="PresetInterval_Click" />
+                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Editor_Preset10}" Padding="8,3" Margin="0,0,4,0" Tag="10" Click="PresetInterval_Click" />
+                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Editor_Preset15}" Padding="8,3" Margin="0,0,4,0" Tag="15" Click="PresetInterval_Click" />
+                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Editor_Preset30}" Padding="8,3" Margin="0,0,4,0" Tag="30" Click="PresetInterval_Click" />
+                                        <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Editor_Preset60}" Padding="8,3" Tag="60" Click="PresetInterval_Click" />
                                     </WrapPanel>
                                 </StackPanel>
 
                                 <!-- Sound override -->
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBlock Text="Звук:" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="{DynamicResource Str_Editor_SoundLabel}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <ComboBox x:Name="SoundOverrideCombo" Width="190">
-                                        <ComboBoxItem Content="По умолчанию" Tag="" />
-                                        <ComboBoxItem Content="Перезвон" Tag="Chime" />
-                                        <ComboBoxItem Content="Колокольчик" Tag="Bell" />
-                                        <ComboBoxItem Content="Мягкий пульс" Tag="SoftPulse" />
-                                        <ComboBoxItem Content="Будильник" Tag="DigitalAlarm" />
-                                        <ComboBoxItem Content="Без звука" Tag="None" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_Default}" Tag="" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_Chime}" Tag="Chime" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_Bell}" Tag="Bell" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_SoftPulse}" Tag="SoftPulse" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_DigitalAlarm}" Tag="DigitalAlarm" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_None}" Tag="None" />
                                     </ComboBox>
                                 </StackPanel>
 
                                 <!-- Reminder Color -->
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Цвет напоминания:"
+                                    <TextBlock Text="{DynamicResource Str_Editor_ReminderColorLabel}"
                                                FontSize="11.5"
                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                VerticalAlignment="Center"
@@ -338,11 +338,11 @@
                     BorderThickness="0,1,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Style="{StaticResource SubtleButtonStyle}"
-                            Content="Отмена"
+                            Content="{DynamicResource Str_Common_Cancel}"
                             Margin="0,0,8,0"
                             Click="Cancel_Click" />
                     <Button Style="{StaticResource AccentButtonStyle}"
-                            Content="Сохранить"
+                            Content="{DynamicResource Str_Common_Save}"
                             IsDefault="True"
                             Click="Save_Click" />
                 </StackPanel>

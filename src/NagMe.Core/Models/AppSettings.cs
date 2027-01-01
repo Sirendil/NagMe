@@ -28,6 +28,8 @@ public sealed class AppSettings
 
     public ThemeMode Theme { get; set; } = ThemeMode.System;
 
+    public AppLanguage Language { get; set; } = AppLanguage.Auto;
+
     public bool UseSystemAccentColor { get; set; } = true;
 
     public string AccentColorHex { get; set; } = "#0078D4";
@@ -118,6 +120,7 @@ public sealed class AppSettings
             WindowWidth = WindowWidth,
             WindowHeight = WindowHeight,
             Theme = Theme,
+            Language = Language,
             UseSystemAccentColor = UseSystemAccentColor,
             AccentColorHex = AccentColorHex,
             ActiveSkinId = ActiveSkinId,

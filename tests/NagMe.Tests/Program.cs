@@ -854,6 +854,66 @@ Test("Manual archiving moves completed tasks and disables reminders recursively"
         "Uncompleted task and its reminder must stay active");
 });
 
+// 21. Language resolution (Auto defaults to English unless Russia) & AppSettings persistence
+Test("LocalizationCore resolves Auto to English unless region is Russia and persists Language", () =>
+{
+    Assert(LocalizationCore.ResolveEffectiveLanguage(AppLanguage.Auto, isSystemRegionRussia: false) == AppLanguage.English,
+        "Auto in non-Russia region must resolve to English");
+    Assert(LocalizationCore.ResolveEffectiveLanguage(AppLanguage.Auto, isSystemRegionRussia: true) == AppLanguage.Russian,
+        "Auto in Russia region must resolve to Russian");
+    Assert(LocalizationCore.ResolveEffectiveLanguage(AppLanguage.English, isSystemRegionRussia: true) == AppLanguage.English,
+        "Explicit English must override Russia region");
+    Assert(LocalizationCore.ResolveEffectiveLanguage(AppLanguage.Russian, isSystemRegionRussia: false) == AppLanguage.Russian,
+        "Explicit Russian must override non-Russia region");
+
+    var settings = new AppSettings { Language = AppLanguage.Russian };
+    Assert(settings.Clone().Language == AppLanguage.Russian, "AppSettings.Clone must copy Language");
+
+    var tmpDir = Path.Combine(Path.GetTempPath(), $"NagMe-lang-{Guid.NewGuid():N}");
+    try
+    {
+        var storage = new StorageService(tmpDir, Path.Combine(tmpDir, "bootstrap.json"));
+        storage.SaveSettings(settings);
+        var loaded = storage.LoadSettings();
+        Assert(loaded.Language == AppLanguage.Russian, "Language must persist through JSON round-trip");
+    }
+    finally
+    {
+        if (Directory.Exists(tmpDir))
+            Directory.Delete(tmpDir, recursive: true);
+    }
+});
+
+// 22. Localized recurrence and reminder summaries in English and Russian
+Test("RecurrenceRule and ReminderConfig format summaries cleanly in English and Russian", () =>
+{
+    var daily = new RecurrenceRule { Pattern = RecurrencePattern.Daily, Interval = 1 };
+    Assert(daily.GetSummary(false) == "Every day", $"Unexpected EN daily: {daily.GetSummary(false)}");
+    Assert(daily.GetSummary(true) == "Каждый день", $"Unexpected RU daily: {daily.GetSummary(true)}");
+
+    var weekdays = new RecurrenceRule
+    {
+        Pattern = RecurrencePattern.Weekly,
+        DaysOfWeek = new() { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday }
+    };
+    Assert(weekdays.GetSummary(false) == "Weekdays", $"Unexpected EN weekdays: {weekdays.GetSummary(false)}");
+    Assert(weekdays.GetSummary(true) == "По будням", $"Unexpected RU weekdays: {weekdays.GetSummary(true)}");
+
+    var monthly = new RecurrenceRule { Pattern = RecurrencePattern.Monthly, DayOfMonth = 15 };
+    Assert(monthly.GetSummary(false) == "Monthly on day 15", $"Unexpected EN monthly: {monthly.GetSummary(false)}");
+
+    var yearly = new RecurrenceRule { Pattern = RecurrencePattern.Yearly, MonthOfYear = 5, DayOfMonth = 1 };
+    Assert(yearly.GetSummary(false) == "Yearly on May 1", $"Unexpected EN yearly: {yearly.GetSummary(false)}");
+
+    var intervalRem = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.Interval, IntervalMinutes = 15 };
+    Assert(intervalRem.GetShortSummary(false) == "every 15m", $"Unexpected EN interval: {intervalRem.GetShortSummary(false)}");
+    Assert(intervalRem.GetShortSummary(true) == "каждые 15 м", $"Unexpected RU interval: {intervalRem.GetShortSummary(true)}");
+
+    var bothRem = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.AtTimeThenInterval, TimeOfDay = new(9, 30), IntervalMinutes = 10 };
+    Assert(bothRem.GetShortSummary(false) == "09:30 · 10m", $"Unexpected EN both: {bothRem.GetShortSummary(false)}");
+    Assert(bothRem.GetShortSummary(true) == "09:30 · 10 м", $"Unexpected RU both: {bothRem.GetShortSummary(true)}");
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

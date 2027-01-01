@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -42,19 +43,19 @@ public partial class MainWindow : Window
     private int _lastDoneCount;
     private int _lastTotalCount;
 
-    private static readonly (string Name, string? Hex)[] QuickColorOptions =
+    private static readonly (string NameKey, string? Hex)[] QuickColorOptions =
     {
-        ("Без цвета", null),
-        ("Красный", "#E53935"),
-        ("Оранжевый", "#FB8C00"),
-        ("Жёлтый", "#FFEE58"),
-        ("Зелёный", "#00C853"),
-        ("Голубой", "#00E5FF"),
-        ("Синий", "#2962FF"),
-        ("Фиолетовый", "#AA00FF"),
-        ("Розовый", "#FF4081"),
-        ("Коричневый", "#8D6E63"),
-        ("Серебристый", "#CFD8DC")
+        ("Str_Color_None", null),
+        ("Str_Color_Red", "#E53935"),
+        ("Str_Color_Orange", "#FB8C00"),
+        ("Str_Color_Yellow", "#FFEE58"),
+        ("Str_Color_Green", "#00C853"),
+        ("Str_Color_Cyan", "#00E5FF"),
+        ("Str_Color_Blue", "#2962FF"),
+        ("Str_Color_Purple", "#AA00FF"),
+        ("Str_Color_Pink", "#FF4081"),
+        ("Str_Color_Brown", "#8D6E63"),
+        ("Str_Color_Silver", "#CFD8DC")
     };
 
     private static readonly string[] InlineQuickColors =
@@ -98,8 +99,6 @@ public partial class MainWindow : Window
     private SettingsWindow? _settingsWindow;
     private bool _exiting;
 
-    private static readonly CultureInfo RuCulture = CultureInfo.GetCultureInfo("ru-RU");
-
     public MainWindow(
         StorageService storage,
         SkinService skinService,
@@ -125,6 +124,8 @@ public partial class MainWindow : Window
         RestoreWindowGeometry();
 
         _themeManager.ThemeChanged += OnSystemThemeChanged;
+        LocalizationManager.LanguageChanged += OnLanguageChanged;
+        ApplyCurrentLanguageToWindow();
 
         _tickTimer = new DispatcherTimer
         {
@@ -307,6 +308,7 @@ public partial class MainWindow : Window
         }
         GlobalHotkeyHelper.Unregister(this);
         _themeManager.ThemeChanged -= OnSystemThemeChanged;
+        LocalizationManager.LanguageChanged -= OnLanguageChanged;
 
         foreach (var popup in _activePopups.ToList())
         {
@@ -357,6 +359,21 @@ public partial class MainWindow : Window
     {
         _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
         DesktopWindowHelper.ApplyBlurBehind(this, false, _themeManager.IsCurrentThemeDark);
+    }
+
+    private void OnLanguageChanged()
+    {
+        ApplyCurrentLanguageToWindow();
+        RefreshAllViews();
+        UpdateHeaderControls();
+    }
+
+    private void ApplyCurrentLanguageToWindow()
+    {
+        var xmlLang = XmlLanguage.GetLanguage(LocalizationCore.CurrentLanguageTag);
+        Language = xmlLang;
+        if (HeaderCalendar != null)
+            HeaderCalendar.Language = xmlLang;
     }
 
     private void WireTrayEvents()
@@ -473,9 +490,9 @@ public partial class MainWindow : Window
             if (_settings.ReminderDisplay is ReminderDisplayMode.Both or ReminderDisplayMode.WindowsNotificationOnly)
             {
                 var subtitle = r.MissedCount > 1
-                    ? $"{r.Title} (пропущено: {r.MissedCount})"
+                    ? LocalizationManager.Format("Str_Tray_MissedSuffix", r.Title, r.MissedCount)
                     : r.Title;
-                _trayService.ShowNotification("NagMe — Напоминание", subtitle);
+                _trayService.ShowNotification(LocalizationManager.Get("Str_Tray_DefaultAlertTitle"), subtitle);
             }
 
             if (_settings.ReminderDisplay is ReminderDisplayMode.Both or ReminderDisplayMode.PopupOnly)
@@ -537,8 +554,10 @@ public partial class MainWindow : Window
 
         // Date header
         var dt = today.ToDateTime(TimeOnly.MinValue);
-        var formatted = dt.ToString("ddd, d MMM", RuCulture);
-        DateTitleText.Text = char.ToUpper(formatted[0], RuCulture) + formatted[1..];
+        var culture = LocalizationCore.CurrentCulture;
+        var datePattern = LocalizationCore.IsRussian ? "ddd, d MMM" : "ddd, MMM d";
+        var formatted = dt.ToString(datePattern, culture);
+        DateTitleText.Text = char.ToUpper(formatted[0], culture) + formatted[1..];
 
         // TODAY tasks (Active && ScheduledDate <= today)
         var todayRoots = _data.Tasks
@@ -559,9 +578,11 @@ public partial class MainWindow : Window
         int totalCount = todayRoots.Count;
         int remainingCount = totalCount - doneCount;
         HeaderCountText.Text = $"{doneCount}/{totalCount}";
-        TabTodayLabel.Text = remainingCount > 0 ? $"Сегодня ({remainingCount})" : "Сегодня";
+        TabTodayLabel.Text = remainingCount > 0
+            ? LocalizationManager.Format("Str_Tab_TodayCount", remainingCount)
+            : LocalizationManager.Get("Str_Tab_Today");
         ArchiveDoneBtn.Visibility = doneCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ArchiveDoneBtn.Content = $"В архив ({doneCount})";
+        ArchiveDoneBtn.Content = LocalizationManager.Format("Str_ArchiveDone", doneCount);
         _lastDoneCount = doneCount;
         _lastTotalCount = totalCount;
         UpdateDailyProgressBar(animate: IsLoaded && !_isSmokeTest);
@@ -580,7 +601,7 @@ public partial class MainWindow : Window
             string header = "";
             if (lastUpcomingDate != task.ScheduledDate)
             {
-                header = FormatRussianDateHeading(task.ScheduledDate, today);
+                header = FormatDateHeading(task.ScheduledDate, today);
                 lastUpcomingDate = task.ScheduledDate;
             }
             var (sc, st) = TaskTreeService.GetSubtaskProgress(task);
@@ -613,7 +634,9 @@ public partial class MainWindow : Window
             .OrderBy(t => t.Title)
             .ToList();
 
-        TabDeferredLabel.Text = deferredAll.Count > 0 ? $"Отл. ({deferredAll.Count})" : "Отлож.";
+        TabDeferredLabel.Text = deferredAll.Count > 0
+            ? LocalizationManager.Format("Str_Tab_DeferredShort", deferredAll.Count)
+            : LocalizationManager.Get("Str_Tab_Deferred");
 
         var deferredFiltered = string.IsNullOrEmpty(deferredFilter)
             ? deferredAll
@@ -634,8 +657,8 @@ public partial class MainWindow : Window
         }).ToList();
         DeferredList.ItemsSource = deferredVms;
         DeferredEmptyText.Text = !string.IsNullOrEmpty(deferredFilter)
-            ? "По запросу ничего не найдено."
-            : "Список отложенных дел пуст.";
+            ? LocalizationManager.Get("Str_Deferred_NoMatches")
+            : LocalizationManager.Get("Str_Deferred_Empty");
         DeferredEmptyText.Visibility = deferredVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // ARCHIVE tasks
@@ -653,7 +676,7 @@ public partial class MainWindow : Window
             string header = "";
             if (lastArchDate != archDate)
             {
-                header = FormatRussianDateHeading(archDate, today);
+                header = FormatDateHeading(archDate, today);
                 lastArchDate = archDate;
             }
             archiveVms.Add(new TaskRowViewModel
@@ -725,12 +748,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private static string FormatRussianDateHeading(DateOnly date, DateOnly today)
+    private static string FormatDateHeading(DateOnly date, DateOnly today)
     {
-        if (date == today) return "Сегодня";
-        if (date == today.AddDays(1)) return "Завтра";
-        if (date == today.AddDays(-1)) return "Вчера";
-        return date.ToDateTime(TimeOnly.MinValue).ToString("d MMMM yyyy, ddd", RuCulture);
+        if (date == today) return LocalizationManager.Get("Str_Common_Today");
+        if (date == today.AddDays(1)) return LocalizationManager.Get("Str_Common_Tomorrow");
+        if (date == today.AddDays(-1)) return LocalizationManager.Get("Str_Common_Yesterday");
+        var fmt = LocalizationCore.IsRussian ? "d MMMM yyyy, ddd" : "ddd, MMM d, yyyy";
+        return date.ToDateTime(TimeOnly.MinValue).ToString(fmt, LocalizationCore.CurrentCulture);
     }
 
     private void UpdateHeaderControls()
@@ -753,35 +777,29 @@ public partial class MainWindow : Window
             {
                 var left = _settings.QuietModeUntilUtc.Value - DateTime.UtcNow;
                 int mins = Math.Max(1, (int)Math.Ceiling(left.TotalMinutes));
-                QuietBannerText.Text = $"Тихий режим: ещё {mins} мин";
+                QuietBannerText.Text = LocalizationManager.Format("Str_Main_QuietBannerMinutes", mins);
             }
             else
             {
-                QuietBannerText.Text = "Тихий режим активен (до отключения)";
+                QuietBannerText.Text = LocalizationManager.Get("Str_Main_QuietBannerActive");
             }
         }
 
         bool isDesktop = _settings.WindowMode == WidgetWindowMode.DesktopPinned && !_settings.AlwaysOnTop;
         ModeBtn.Content = isDesktop ? "\uE7F4" : "\uE8A7";
-        ModeBtn.ToolTip = isDesktop
-            ? "Режим: на рабочем столе (нажмите для плавающего)"
-            : "Режим: плавающее окно (нажмите для закрепления на столе)";
+        ModeBtn.ToolTip = LocalizationManager.Get(isDesktop ? "Str_Main_ModeDesktopTooltip" : "Str_Main_ModeFloatingTooltip");
         ModeBtn.Background = transparentBrush;
 
         PinTopBtn.Content = _settings.AlwaysOnTop ? "\uE840" : "\uE718";
         PinTopBtn.Foreground = (System.Windows.Media.Brush)FindResource(_settings.AlwaysOnTop ? "AccentBrush" : "TextSecondaryBrush");
         PinTopBtn.Background = _settings.AlwaysOnTop ? accentSubtleBrush : transparentBrush;
-        PinTopBtn.ToolTip = _settings.AlwaysOnTop
-            ? "Закреплено поверх всех окон (нажмите, чтобы открепить)"
-            : "Закрепить поверх всех окон";
+        PinTopBtn.ToolTip = LocalizationManager.Get(_settings.AlwaysOnTop ? "Str_Main_PinOnTooltip" : "Str_Main_PinOffTooltip");
 
         bool locked = _settings.LockPosition;
         LockBtn.Content = locked ? "\uE72E" : "\uE785";
         LockBtn.Foreground = (System.Windows.Media.Brush)FindResource(locked ? "AccentBrush" : "TextSecondaryBrush");
         LockBtn.Background = locked ? accentSubtleBrush : transparentBrush;
-        LockBtn.ToolTip = locked
-            ? "Позиция и список заблокированы (нажмите, чтобы разблокировать)"
-            : "Заблокировать позицию и нажатия";
+        LockBtn.ToolTip = LocalizationManager.Get(locked ? "Str_Main_LockOnTooltip" : "Str_Main_LockOffTooltip");
         HeaderBar.Cursor = locked ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
 
         BodyPanel.IsHitTestVisible = !locked;
@@ -796,14 +814,12 @@ public partial class MainWindow : Window
         GhostBtn.Content = _settings.GhostHoverMode ? "\uED1A" : "\uE890";
         GhostBtn.Foreground = (System.Windows.Media.Brush)FindResource(_settings.GhostHoverMode ? "AccentBrush" : "TextSecondaryBrush");
         GhostBtn.Background = _settings.GhostHoverMode ? accentSubtleBrush : transparentBrush;
-        GhostBtn.ToolTip = _settings.GhostHoverMode
-            ? "Почти прозрачный режим включён (нажмите, чтобы выключить)"
-            : "Включить почти прозрачный режим (проявлять при наведении)";
+        GhostBtn.ToolTip = LocalizationManager.Get(_settings.GhostHoverMode ? "Str_Main_GhostOnTooltip" : "Str_Main_GhostOffTooltip");
 
         CompactBtn.Content = compact ? "\uE922" : "\uE921";
         CompactBtn.Foreground = (System.Windows.Media.Brush)FindResource(compact ? "AccentBrush" : "TextSecondaryBrush");
         CompactBtn.Background = compact ? accentSubtleBrush : transparentBrush;
-        CompactBtn.ToolTip = compact ? "Обычный режим" : "Компактный режим (только дела)";
+        CompactBtn.ToolTip = LocalizationManager.Get(compact ? "Str_Main_CompactOnTooltip" : "Str_Main_CompactOffTooltip");
 
         // Keep all 7 top toolbar icons visible in both normal and compact modes
         QuietBtn.Visibility = Visibility.Visible;
@@ -1099,8 +1115,8 @@ public partial class MainWindow : Window
         DecVisibleBtn.IsEnabled = limit > 1;
         IncVisibleBtn.IsEnabled = limit < 99;
         VisibleCountLabel.Text = totalRoots > limit
-            ? $"Видимых дел (всего {totalRoots}):"
-            : "Видимых дел:";
+            ? LocalizationManager.Format("Str_Visible_LabelTotal", totalRoots)
+            : LocalizationManager.Get("Str_Visible_Label");
     }
 
     private void SetMaxVisibleTasks(int value)
@@ -1307,12 +1323,12 @@ public partial class MainWindow : Window
     private void QuietBtn_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu();
-        menu.Items.Add(MakeQuietMenuItem("Выключить тихий режим", null));
+        menu.Items.Add(MakeQuietMenuItem(LocalizationManager.Get("Str_Quiet_TurnOff"), null));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MakeQuietMenuItem("На 30 минут", 30));
-        menu.Items.Add(MakeQuietMenuItem("На 1 час", 60));
-        menu.Items.Add(MakeQuietMenuItem("На 2 часа", 120));
-        menu.Items.Add(MakeQuietMenuItem("До отключения", -1));
+        menu.Items.Add(MakeQuietMenuItem(LocalizationManager.Get("Str_Quiet_30m"), 30));
+        menu.Items.Add(MakeQuietMenuItem(LocalizationManager.Get("Str_Quiet_1h"), 60));
+        menu.Items.Add(MakeQuietMenuItem(LocalizationManager.Get("Str_Quiet_2h"), 120));
+        menu.Items.Add(MakeQuietMenuItem(LocalizationManager.Get("Str_Quiet_UntilOff"), -1));
         menu.Opened += (_, _) => { _isContextMenuOpen = true; UpdateGhostOpacity(); };
         menu.Closed += (_, _) =>
         {
@@ -1913,7 +1929,7 @@ public partial class MainWindow : Window
             Height = 22,
             Margin = new Thickness(3),
             Cursor = System.Windows.Input.Cursors.Hand,
-            ToolTip = "Сбросить цвет"
+            ToolTip = LocalizationManager.Get("Str_Task_ClearColorTooltip")
         };
         var clearDot = new Border
         {
@@ -2028,7 +2044,7 @@ public partial class MainWindow : Window
 
         _inlineSubtaskParentId = parentId;
         var previewTitle = parent.Title.Length > 34 ? parent.Title[..34].TrimEnd() + "…" : parent.Title;
-        InlineSubtaskTargetLabel.Text = $"Подзадача для «{previewTitle}»";
+        InlineSubtaskTargetLabel.Text = LocalizationManager.Format("Str_InlineSub_Target", previewTitle);
         InlineSubtaskBox.Clear();
         InlineSubtaskBar.Visibility = Visibility.Visible;
         InlineSubtaskBox.Focus();
@@ -2257,12 +2273,12 @@ public partial class MainWindow : Window
             try
             {
                 System.Windows.Clipboard.SetText(text);
-                btn.Content = "Скопировано!";
+                btn.Content = LocalizationManager.Get("Str_Common_Copied");
                 var resetTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) };
                 resetTimer.Tick += (_, _) =>
                 {
                     resetTimer.Stop();
-                    btn.Content = "Копировать";
+                    btn.Content = LocalizationManager.Get("Str_Common_Copy");
                 };
                 resetTimer.Start();
             }
@@ -2365,9 +2381,9 @@ public partial class MainWindow : Window
             if (tag == "ColorMenu")
             {
                 item.Items.Clear();
-                foreach (var (name, hex) in QuickColorOptions)
+                foreach (var (nameKey, hex) in QuickColorOptions)
                 {
-                    var colorItem = new MenuItem { Header = name };
+                    var colorItem = new MenuItem { Header = LocalizationManager.Get(nameKey) };
                     if (hex != null)
                     {
                         var mc = ThemeManager.ParseHexColor(hex, Colors.Gray);
@@ -2384,7 +2400,7 @@ public partial class MainWindow : Window
                     item.Items.Add(colorItem);
                 }
                 item.Items.Add(new Separator());
-                var customItem = new MenuItem { Header = "Выбрать свой цвет..." };
+                var customItem = new MenuItem { Header = LocalizationManager.Get("Str_Ctx_CustomColor") };
                 customItem.Click += (_, _) => PickCustomTaskColor(vm.Item);
                 item.Items.Add(customItem);
                 continue;
@@ -2612,7 +2628,7 @@ public partial class MainWindow : Window
             Visibility = Visibility.Collapsed,
             Child = new TextBlock
             {
-                Text = "↳ Вложить",
+                Text = LocalizationManager.Get("Str_Task_NestHint"),
                 FontFamily = (System.Windows.Media.FontFamily)FindResource("AppFont"),
                 FontSize = 10,
                 FontWeight = FontWeights.SemiBold,
@@ -3016,7 +3032,7 @@ public partial class MainWindow : Window
             return;
 
         var res = System.Windows.MessageBox.Show(
-            "Удалить все выполненные дела из архива?",
+            LocalizationManager.Get("Str_Archive_ClearConfirm"),
             "NagMe",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
@@ -3069,4 +3085,64 @@ public partial class MainWindow : Window
         _storage.SaveData(_data);
         _storage.SaveSettings(_settings);
     }
+
+    // Internal hooks for automated showcase screenshot generator
+    internal void SelectTabForCapture(int index)
+    {
+        TabToday.IsChecked = index == 0;
+        TabSchedule.IsChecked = index == 1;
+        TabDeferred.IsChecked = index == 2;
+        TabArchive.IsChecked = index == 3;
+        RefreshAllViews(skipAutoFit: index != 0);
+    }
+
+    internal void SetCompactForCapture(bool compact)
+    {
+        _settings.IsCompactMode = compact;
+        ApplyCompactState(updateHeight: true);
+    }
+
+    internal void ExpandTaskForCapture(Guid taskId)
+    {
+        if (TodayTasksList.ItemsSource is IEnumerable<TaskRowViewModel> rows)
+        {
+            var target = rows.FirstOrDefault(r => r.Item.Id == taskId);
+            if (target != null)
+            {
+                if (_expandedTaskVm != null && !ReferenceEquals(_expandedTaskVm, target))
+                    _expandedTaskVm.IsDetailExpanded = false;
+                _expandedTaskVm = target;
+                _expandedTaskId = target.Item.Id;
+                target.IsDetailExpanded = true;
+                UpdateGhostOpacity(immediate: true);
+                FitHeightToContent(animate: false);
+            }
+        }
+    }
+
+    internal void CollapseExpandedForCapture() => CollapseExpandedTask(updateLayout: false);
+
+    internal void OpenInlineSubtaskForCapture(Guid parentId)
+    {
+        OpenInlineSubtaskBar(parentId);
+    }
+
+    internal void CloseInlineSubtaskForCapture() => CloseInlineSubtaskBar(updateLayout: false);
+
+    internal void RefreshForCapture()
+    {
+        ApplyCurrentLanguageToWindow();
+        RefreshAllViews();
+        UpdateHeaderControls();
+    }
+
+    internal void FitHeightNowForCapture() => FitHeightToContent(animate: false);
+
+    internal System.Windows.Controls.Calendar HeaderCalendarForCapture => HeaderCalendar;
+
+    internal static string GetQuickColorNameForCapture(string nameKey) => LocalizationManager.Get(nameKey);
+
+    internal static (string NameKey, string? Hex)[] QuickColorOptionsForCapture => QuickColorOptions;
+
+    internal static string[] InlineQuickColorsForCapture => InlineQuickColors;
 }

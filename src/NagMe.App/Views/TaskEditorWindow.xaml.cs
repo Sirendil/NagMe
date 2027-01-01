@@ -1,9 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using NagMe.App.Services;
 using NagMe.Core.Models;
+using NagMe.Core.Services;
 using MediaColor = System.Windows.Media.Color;
 using Button = System.Windows.Controls.Button;
 using Panel = System.Windows.Controls.Panel;
@@ -50,6 +52,7 @@ public partial class TaskEditorWindow : Window
         bool focusReminder = false)
     {
         InitializeComponent();
+        Language = XmlLanguage.GetLanguage(LocalizationCore.CurrentLanguageTag);
         _today = today;
         _isSubtask = isSubtask;
         _existingRule = existingRule;
@@ -57,7 +60,7 @@ public partial class TaskEditorWindow : Window
 
         for (int m = 1; m <= 12; m++)
         {
-            YearMonthCombo.Items.Add(new ComboBoxItem { Content = RecurrenceRule.GetMonthNominative(m), Tag = m });
+            YearMonthCombo.Items.Add(new ComboBoxItem { Content = RecurrenceRule.GetMonthNominative(m, LocalizationCore.IsRussian), Tag = m });
         }
         YearMonthCombo.SelectedIndex = today.Month - 1;
         YearDayBox.Text = today.Day.ToString();
@@ -66,7 +69,7 @@ public partial class TaskEditorWindow : Window
 
         if (existingRule != null)
         {
-            HeaderTitle.Text = "Редактирование повтора";
+            HeaderTitle.Text = LocalizationManager.Get("Str_Editor_EditRecurring");
             TitleBox.Text = existingRule.Title;
             NotesBox.Text = existingRule.Notes ?? "";
             PriorityCheck.IsChecked = existingRule.IsPriority;
@@ -80,7 +83,9 @@ public partial class TaskEditorWindow : Window
         }
         else if (existingTask != null)
         {
-            HeaderTitle.Text = isSubtask ? "Редактирование подзадачи" : "Редактирование дела";
+            HeaderTitle.Text = isSubtask
+                ? LocalizationManager.Get("Str_Editor_EditSubtask")
+                : LocalizationManager.Get("Str_Editor_EditTask");
             TitleBox.Text = existingTask.Title;
             NotesBox.Text = existingTask.Notes ?? "";
             PriorityCheck.IsChecked = existingTask.IsPriority;
@@ -110,8 +115,10 @@ public partial class TaskEditorWindow : Window
         else
         {
             HeaderTitle.Text = forceRecurring
-                ? "Новое повторяющееся дело"
-                : isSubtask ? "Новая подзадача" : "Новое дело";
+                ? LocalizationManager.Get("Str_Editor_NewRecurring")
+                : isSubtask
+                    ? LocalizationManager.Get("Str_Editor_NewSubtask")
+                    : LocalizationManager.Get("Str_Editor_NewTask");
 
             TitleBox.Text = initialTitle ?? "";
 
@@ -167,7 +174,7 @@ public partial class TaskEditorWindow : Window
         {
             _selectedColor = hex;
             BuildColorSwatches();
-        }, "Цвет задачи");
+        }, LocalizationManager.Get("Str_Editor_TaskColorDialog"));
     }
 
     private void BuildReminderColorSwatches()
@@ -176,7 +183,7 @@ public partial class TaskEditorWindow : Window
         {
             _selectedReminderColor = hex;
             BuildReminderColorSwatches();
-        }, "Цвет напоминания");
+        }, LocalizationManager.Get("Str_Editor_ReminderColorDialog"));
     }
 
     private void BuildSwatchStrip(Panel panel, string? currentHex, Action<string?> onSelected, string dialogTitle)
@@ -188,7 +195,7 @@ public partial class TaskEditorWindow : Window
         foreach (var hex in ColorOptions)
         {
             bool isSelected = string.Equals(currentHex, hex, StringComparison.OrdinalIgnoreCase);
-            panel.Children.Add(CreateSwatchButton(hex, isSelected, hex == null ? "По умолчанию" : hex, () => onSelected(hex)));
+            panel.Children.Add(CreateSwatchButton(hex, isSelected, hex == null ? LocalizationManager.Get("Str_Common_Default") : hex, () => onSelected(hex)));
         }
 
         if (isCustomHex)
@@ -202,7 +209,7 @@ public partial class TaskEditorWindow : Window
             Height = 20,
             Margin = new Thickness(4, 0, 0, 0),
             Cursor = System.Windows.Input.Cursors.Hand,
-            ToolTip = $"{dialogTitle}: выбрать произвольный цвет"
+            ToolTip = LocalizationManager.Format("Str_Editor_CustomColorTooltip", dialogTitle)
         };
         var customBorder = new Border
         {
@@ -526,7 +533,7 @@ public partial class TaskEditorWindow : Window
         var title = TaskItem.ClampTitle(TitleBox.Text);
         if (string.IsNullOrEmpty(title))
         {
-            System.Windows.MessageBox.Show("Введите название дела.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Editor_ErrEmptyTitle"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
             TitleBox.Focus();
             return;
         }
@@ -598,7 +605,7 @@ public partial class TaskEditorWindow : Window
             if (!int.TryParse(TimeHourBox.Text.Trim(), out int h) || h is < 0 or > 23 ||
                 !int.TryParse(TimeMinuteBox.Text.Trim(), out int m) || m is < 0 or > 59)
             {
-                System.Windows.MessageBox.Show("Введите корректное время (ЧЧ: 0–23, ММ: 0–59).", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Editor_ErrInvalidTime"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return null;
             }
             timeOfDay = new TimeOnly(h, m);
@@ -609,7 +616,7 @@ public partial class TaskEditorWindow : Window
         {
             if (!int.TryParse(IntervalBox.Text.Trim(), out interval) || interval < 1 || interval > 1440)
             {
-                System.Windows.MessageBox.Show("Интервал должен быть от 1 до 1440 минут.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Editor_ErrInvalidInterval"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return null;
             }
         }
@@ -652,7 +659,7 @@ public partial class TaskEditorWindow : Window
             case RecurrencePattern.Daily:
                 if (!int.TryParse(DailyIntervalBox.Text.Trim(), out int di) || di < 1 || di > 365)
                 {
-                    System.Windows.MessageBox.Show("Интервал дней должен быть от 1 до 365.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Editor_ErrDailyInterval"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return null;
                 }
                 rule.Interval = di;
@@ -669,7 +676,7 @@ public partial class TaskEditorWindow : Window
                 if (DaySun.IsChecked == true) days.Add(DayOfWeek.Sunday);
                 if (days.Count == 0)
                 {
-                    System.Windows.MessageBox.Show("Выберите хотя бы один день недели.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Editor_ErrNoDays"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return null;
                 }
                 rule.DaysOfWeek = days;
@@ -678,7 +685,7 @@ public partial class TaskEditorWindow : Window
             case RecurrencePattern.Monthly:
                 if (!int.TryParse(MonthDayBox.Text.Trim(), out int md) || md is < 1 or > 31)
                 {
-                    System.Windows.MessageBox.Show("Укажите число месяца от 1 до 31.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Editor_ErrMonthDay"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return null;
                 }
                 rule.DayOfMonth = md;
@@ -687,7 +694,7 @@ public partial class TaskEditorWindow : Window
             case RecurrencePattern.Yearly:
                 if (!int.TryParse(YearDayBox.Text.Trim(), out int yd) || yd is < 1 or > 31)
                 {
-                    System.Windows.MessageBox.Show("Укажите число от 1 до 31.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Editor_ErrYearDay"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return null;
                 }
                 rule.DayOfMonth = yd;

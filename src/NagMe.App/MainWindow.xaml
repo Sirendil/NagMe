@@ -70,7 +70,7 @@
                                     Padding="8,3"
                                     Cursor="Hand"
                                     FocusVisualStyle="{x:Null}"
-                                    ToolTip="Открыть календарь и создать напоминание на дату"
+                                    ToolTip="{DynamicResource Str_Main_DateCalendarTooltip}"
                                     Click="DateCalendarBtn_Click">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
@@ -119,49 +119,49 @@
                                     Style="{StaticResource IconButtonStyle}"
                                     Margin="1,0"
                                     Content="&#xEA8F;"
-                                    ToolTip="Тихий режим (пауза напоминаний)"
+                                    ToolTip="{DynamicResource Str_Main_QuietTooltip}"
                                     Click="QuietBtn_Click" />
                             <!-- Window Mode toggle -->
                             <Button x:Name="ModeBtn"
                                     Style="{StaticResource IconButtonStyle}"
                                     Margin="1,0"
                                     Content="&#xE7F4;"
-                                    ToolTip="Режим: на рабочем столе"
+                                    ToolTip="{DynamicResource Str_Main_ModeDesktopTooltip}"
                                     Click="ModeBtn_Click" />
                             <!-- Pin Always-on-Top toggle -->
                             <Button x:Name="PinTopBtn"
                                     Style="{StaticResource IconButtonStyle}"
                                     Margin="1,0"
                                     Content="&#xE718;"
-                                    ToolTip="Закрепить поверх всех окон"
+                                    ToolTip="{DynamicResource Str_Main_PinOffTooltip}"
                                     Click="PinTopBtn_Click" />
                             <!-- Lock Position toggle -->
                             <Button x:Name="LockBtn"
                                     Style="{StaticResource IconButtonStyle}"
                                     Margin="1,0"
                                     Content="&#xE785;"
-                                    ToolTip="Закрепить позицию"
+                                    ToolTip="{DynamicResource Str_Main_LockOffTooltip}"
                                     Click="LockBtn_Click" />
                             <!-- Ghost Hover Transparency toggle -->
                             <Button x:Name="GhostBtn"
                                     Style="{StaticResource IconButtonStyle}"
                                     Margin="1,0"
                                     Content="&#xE890;"
-                                    ToolTip="Почти прозрачный режим (проявлять при наведении)"
+                                    ToolTip="{DynamicResource Str_Main_GhostOffTooltip}"
                                     Click="GhostBtn_Click" />
                             <!-- Compact Mode toggle -->
                             <Button x:Name="CompactBtn"
                                     Style="{StaticResource IconButtonStyle}"
                                     Margin="1,0"
                                     Content="&#xE921;"
-                                    ToolTip="Компактный режим (только дела)"
+                                    ToolTip="{DynamicResource Str_Main_CompactOffTooltip}"
                                     Click="CompactBtn_Click" />
                             <!-- Settings -->
                             <Button x:Name="SettingsBtn"
                                     Style="{StaticResource IconButtonStyle}"
                                     Margin="1,0,0,0"
                                     Content="&#xE713;"
-                                    ToolTip="Настройки"
+                                    ToolTip="{DynamicResource Str_Main_SettingsTooltip}"
                                     Click="SettingsBtn_Click" />
                         </StackPanel>
 
@@ -200,14 +200,14 @@
                             Visibility="Collapsed">
                         <Grid>
                             <TextBlock x:Name="QuietBannerText"
-                                       Text="Тихий режим активен"
+                                       Text="{DynamicResource Str_Main_QuietBannerActive}"
                                        FontFamily="{DynamicResource AppFont}"
                                        FontSize="11"
                                        FontWeight="Medium"
                                        Foreground="{DynamicResource WarningBrush}"
                                        VerticalAlignment="Center" />
                             <Button Style="{StaticResource SubtleButtonStyle}"
-                                    Content="Выкл"
+                                    Content="{DynamicResource Str_Common_Off}"
                                     Padding="8,2"
                                     FontSize="10.5"
                                     HorizontalAlignment="Right"
@@ -226,16 +226,16 @@
                             BorderThickness="1">
                         <UniformGrid Columns="4">
                             <RadioButton x:Name="TabToday" Style="{StaticResource SegmentTabStyle}" GroupName="MainTab" IsChecked="True" Padding="4,5" Checked="Tab_Changed">
-                                <TextBlock x:Name="TabTodayLabel" Text="Сегодня" />
+                                <TextBlock x:Name="TabTodayLabel" Text="{DynamicResource Str_Tab_Today}" />
                             </RadioButton>
                             <RadioButton x:Name="TabSchedule" Style="{StaticResource SegmentTabStyle}" GroupName="MainTab" Padding="4,5" Checked="Tab_Changed">
-                                <TextBlock Text="План" ToolTip="Расписание и повторы" />
+                                <TextBlock Text="{DynamicResource Str_Tab_Plan}" ToolTip="{DynamicResource Str_Tab_PlanTooltip}" />
                             </RadioButton>
                             <RadioButton x:Name="TabDeferred" Style="{StaticResource SegmentTabStyle}" GroupName="MainTab" Padding="4,5" Checked="Tab_Changed">
-                                <TextBlock x:Name="TabDeferredLabel" Text="Отлож." ToolTip="Отложенные дела" />
+                                <TextBlock x:Name="TabDeferredLabel" Text="{DynamicResource Str_Tab_Deferred}" ToolTip="{DynamicResource Str_Tab_DeferredTooltip}" />
                             </RadioButton>
                             <RadioButton x:Name="TabArchive" Style="{StaticResource SegmentTabStyle}" GroupName="MainTab" Padding="4,5" Checked="Tab_Changed">
-                                <TextBlock Text="Архив" />
+                                <TextBlock Text="{DynamicResource Str_Tab_Archive}" />
                             </RadioButton>
                         </UniformGrid>
                     </Border>
@@ -265,7 +265,7 @@
                                          KeyDown="QuickAddBox_KeyDown"
                                          TextChanged="QuickAddBox_TextChanged" />
                                 <TextBlock x:Name="QuickAddPlaceholder"
-                                           Text="Новое дело... (Enter)"
+                                           Text="{DynamicResource Str_QuickAdd_Placeholder}"
                                            FontFamily="{DynamicResource AppFont}"
                                            FontSize="12.5"
                                            Foreground="{DynamicResource TextMutedBrush}"
@@ -277,18 +277,18 @@
                             <Button Grid.Column="1"
                                     Style="{StaticResource IconButtonStyle}"
                                     Content="&#xE710;"
-                                    ToolTip="Добавить дело"
+                                    ToolTip="{DynamicResource Str_QuickAdd_AddTooltip}"
                                     Margin="4,0,0,0"
                                     Click="QuickAdd_Click" />
                             <Button Grid.Column="2"
                                     Style="{StaticResource IconButtonStyle}"
                                     Content="&#xEA8F;"
-                                    ToolTip="Новое дело с будильником"
+                                    ToolTip="{DynamicResource Str_QuickAdd_ReminderTooltip}"
                                     Click="QuickAddWithReminder_Click" />
                             <Button Grid.Column="3"
                                     Style="{StaticResource IconButtonStyle}"
                                     Content="&#xE787;"
-                                    ToolTip="Запланировать на дату или повтор"
+                                    ToolTip="{DynamicResource Str_QuickAdd_ScheduleTooltip}"
                                     Click="QuickAddScheduled_Click" />
                         </Grid>
 
@@ -321,7 +321,7 @@
                                             Width="20" Height="20"
                                             FontSize="9.5"
                                             Content="&#xE711;"
-                                            ToolTip="Закрыть (Esc)"
+                                            ToolTip="{DynamicResource Str_InlineSub_CloseTooltip}"
                                             Click="CloseInlineSubtask_Click" />
                                 </Grid>
                                 <Grid>
@@ -343,14 +343,14 @@
                                             Width="26" Height="26"
                                             FontSize="11"
                                             Content="&#xE710;"
-                                            ToolTip="Добавить подзадачу (Enter)"
+                                            ToolTip="{DynamicResource Str_InlineSub_AddTooltip}"
                                             Click="ConfirmInlineSubtask_Click" />
                                     <Button Grid.Column="4"
                                             Style="{StaticResource IconButtonStyle}"
                                             Width="26" Height="26"
                                             FontSize="11"
                                             Content="&#xEA8F;"
-                                            ToolTip="Открыть полную форму с будильником"
+                                            ToolTip="{DynamicResource Str_InlineSub_FullDialogTooltip}"
                                             Click="InlineSubtaskFullDialog_Click" />
                                 </Grid>
                             </StackPanel>
@@ -365,19 +365,19 @@
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock x:Name="VisibleCountLabel"
-                                           Text="Видимых дел:"
+                                           Text="{DynamicResource Str_Visible_Label}"
                                            FontFamily="{DynamicResource AppFont}"
                                            FontSize="11"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            VerticalAlignment="Center" />
                                 <Button x:Name="ArchiveDoneBtn"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Content="В архив"
+                                        Content="{DynamicResource Str_Tab_Archive}"
                                         Padding="7,2"
                                         FontSize="10.5"
                                         Margin="8,0,0,0"
                                         Visibility="Collapsed"
-                                        ToolTip="Перенести выполненные сегодня дела в архив"
+                                        ToolTip="{DynamicResource Str_ArchiveDone_Tooltip}"
                                         Click="ArchiveCompletedToday_Click" />
                             </StackPanel>
 
@@ -393,7 +393,7 @@
                                             Width="22" Height="22"
                                             FontSize="9.5"
                                             Content="&#xE76B;"
-                                            ToolTip="Уменьшить количество видимых задач"
+                                            ToolTip="{DynamicResource Str_Visible_DecTooltip}"
                                             Click="DecVisible_Click" />
                                     <TextBox x:Name="MaxVisibleBox"
                                              Width="30" Height="22"
@@ -407,7 +407,7 @@
                                              FontWeight="SemiBold"
                                              HorizontalContentAlignment="Center"
                                              VerticalContentAlignment="Center"
-                                             ToolTip="Количество видимых задач (1–99)"
+                                             ToolTip="{DynamicResource Str_Visible_BoxTooltip}"
                                              PreviewTextInput="MaxVisibleBox_PreviewTextInput"
                                              DataObject.Pasting="MaxVisibleBox_Pasting"
                                              KeyDown="MaxVisibleBox_KeyDown"
@@ -417,7 +417,7 @@
                                             Width="22" Height="22"
                                             FontSize="9.5"
                                             Content="&#xE76C;"
-                                            ToolTip="Увеличить количество видимых задач"
+                                            ToolTip="{DynamicResource Str_Visible_IncTooltip}"
                                             Click="IncVisible_Click" />
                                 </StackPanel>
                             </Border>
@@ -442,16 +442,16 @@
                                                     Tag="{Binding}">
                                                 <Border.ContextMenu>
                                                     <ContextMenu Opened="TaskContextMenu_Opened">
-                                                        <MenuItem Header="Добавить подзадачу" Tag="AddSubtask" Click="CtxMenuAction_Click" />
-                                                        <MenuItem Header="Настроить будильник..." Tag="Reminder" Click="CtxMenuAction_Click" />
-                                                        <MenuItem Header="Редактировать..." Tag="Edit" Click="CtxMenuAction_Click" />
-                                                        <MenuItem Header="Цвет..." Tag="ColorMenu" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_AddSubtask}" Tag="AddSubtask" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_Reminder}" Tag="Reminder" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_Edit}" Tag="Edit" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_ColorMenu}" Tag="ColorMenu" />
                                                         <Separator />
-                                                        <MenuItem Header="Перенести на завтра" Tag="Tomorrow" Click="CtxMenuAction_Click" />
-                                                        <MenuItem Header="Отложить" Tag="Defer" Click="CtxMenuAction_Click" />
-                                                        <MenuItem Header="Отметить важным" Tag="Priority" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_Tomorrow}" Tag="Tomorrow" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_Defer}" Tag="Defer" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_Priority}" Tag="Priority" Click="CtxMenuAction_Click" />
                                                         <Separator />
-                                                        <MenuItem Header="Удалить" Tag="Delete" Click="CtxMenuAction_Click" />
+                                                        <MenuItem Header="{DynamicResource Str_Ctx_Delete}" Tag="Delete" Click="CtxMenuAction_Click" />
                                                     </ContextMenu>
                                                 </Border.ContextMenu>
 
@@ -484,7 +484,7 @@
                                                                 Opacity="0.20"
                                                                 Background="Transparent"
                                                                 Cursor="SizeAll"
-                                                                ToolTip="Перетащите для изменения порядка или вложенности"
+                                                                ToolTip="{DynamicResource Str_Task_DragTooltip}"
                                                                 Tag="{Binding}"
                                                                 PreviewMouseLeftButtonDown="DragHandle_PreviewMouseDown"
                                                                 PreviewMouseLeftButtonUp="DragHandle_PreviewMouseUp"
@@ -639,7 +639,7 @@
                                                                 <TextBlock Text="↻"
                                                                            FontSize="10"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                           ToolTip="Повторяющееся дело" />
+                                                                           ToolTip="{DynamicResource Str_Task_RecurringTooltip}" />
                                                             </Border>
 
                                                             <!-- Note indicator badge -->
@@ -648,7 +648,7 @@
                                                                     Padding="5,1"
                                                                     Margin="0,0,4,0"
                                                                     Visibility="{Binding ShowCollapsedNoteBadge, Converter={StaticResource BoolToVis}}">
-                                                                <TextBlock Text="Заметка"
+                                                                <TextBlock Text="{DynamicResource Str_Task_NoteBadge}"
                                                                            FontSize="10"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                             </Border>
@@ -671,7 +671,7 @@
                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Style="{StaticResource IconButtonStyle}"
                                                                 Width="22" Height="22"
-                                                                ToolTip="Выбрать цвет"
+                                                                ToolTip="{DynamicResource Str_Task_ColorTooltip}"
                                                                 Tag="{Binding Item.Id}"
                                                                 Click="QuickColorBtn_Click">
                                                             <Border Width="12" Height="12" CornerRadius="6"
@@ -682,27 +682,27 @@
                                                         <Button Style="{StaticResource IconButtonStyle}"
                                                                 Width="22" Height="22" FontSize="10.5"
                                                                 Content="&#xE710;"
-                                                                ToolTip="Добавить подзадачу"
+                                                                ToolTip="{DynamicResource Str_Task_AddSubtaskTooltip}"
                                                                 Visibility="{Binding CanAddSubtask, Converter={StaticResource BoolToVis}}"
                                                                 Tag="{Binding Item.Id}"
                                                                 Click="AddSubtask_Click" />
                                                         <Button Style="{StaticResource IconButtonStyle}"
                                                                 Width="22" Height="22" FontSize="10.5"
                                                                 Content="&#xEA8F;"
-                                                                ToolTip="Будильник"
+                                                                ToolTip="{DynamicResource Str_Task_AlarmTooltip}"
                                                                 Tag="{Binding Item.Id}"
                                                                 Click="EditReminder_Click" />
                                                         <Button Style="{StaticResource IconButtonStyle}"
                                                                 Width="22" Height="22" FontSize="10.5"
                                                                 Content="&#xE769;"
-                                                                ToolTip="Отложить"
+                                                                ToolTip="{DynamicResource Str_Task_DeferTooltip}"
                                                                 Visibility="{Binding AllowDefer, Converter={StaticResource BoolToVis}}"
                                                                 Tag="{Binding Item.Id}"
                                                                 Click="DeferTask_Click" />
                                                         <Button Style="{StaticResource IconButtonStyle}"
                                                                 Width="22" Height="22" FontSize="10.5"
                                                                 Content="&#xE711;"
-                                                                ToolTip="Удалить"
+                                                                ToolTip="{DynamicResource Str_Common_Delete}"
                                                                 Tag="{Binding Item.Id}"
                                                                 Click="DeleteTask_Click" />
                                                         </StackPanel>
@@ -734,14 +734,14 @@
                                                             </Border>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                                 <Button Style="{StaticResource SubtleButtonStyle}"
-                                                                        Content="Копировать"
+                                                                        Content="{DynamicResource Str_Common_Copy}"
                                                                         Padding="8,3"
                                                                         FontSize="11"
                                                                         Margin="0,0,6,0"
                                                                         Tag="{Binding Item.Id}"
                                                                         Click="ExpandedCopy_Click" />
                                                                 <Button Style="{StaticResource SubtleButtonStyle}"
-                                                                        Content="Редактировать"
+                                                                        Content="{DynamicResource Str_Common_Edit}"
                                                                         Padding="8,3"
                                                                         FontSize="11"
                                                                         Margin="0,0,6,0"
@@ -749,7 +749,7 @@
                                                                         Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}"
                                                                         Click="EditTask_Click" />
                                                                 <Button Style="{StaticResource SubtleButtonStyle}"
-                                                                        Content="Свернуть"
+                                                                        Content="{DynamicResource Str_Common_Collapse}"
                                                                         Padding="8,3"
                                                                         FontSize="11"
                                                                         Click="CollapseExpanded_Click" />
@@ -778,7 +778,7 @@
                                 </ItemsControl>
 
                                 <TextBlock x:Name="TodayEmptyText"
-                                           Text="Список на сегодня пуст. Добавьте дело выше!"
+                                           Text="{DynamicResource Str_Today_Empty}"
                                            FontFamily="{DynamicResource AppFont}"
                                            FontSize="12.5"
                                            Foreground="{DynamicResource TextMutedBrush}"
@@ -802,8 +802,8 @@
                         <StackPanel Margin="0,0,8,0">
                             <!-- Future Dated Section -->
                             <Grid Margin="2,0,2,6">
-                                <TextBlock Text="ПО ДАТАМ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                <Button Style="{StaticResource SubtleButtonStyle}" Content="+ На дату" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="AddFutureTask_Click" />
+                                <TextBlock Text="{DynamicResource Str_Sched_UpcomingHeader}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Sched_AddDate}" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="AddFutureTask_Click" />
                             </Grid>
 
                             <ItemsControl x:Name="UpcomingList" Margin="0,0,0,14">
@@ -853,9 +853,9 @@
                                                             </TextBlock>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE72B;" ToolTip="Перенести в Сегодня" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
-                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="Редактировать" Tag="{Binding Item.Id}" Click="EditTask_Click" />
-                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE72B;" ToolTip="{DynamicResource Str_Sched_MoveTodayTooltip}" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="{DynamicResource Str_Common_Edit}" Tag="{Binding Item.Id}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="{DynamicResource Str_Common_Delete}" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
                                                         </StackPanel>
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
@@ -863,9 +863,9 @@
                                                             <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Редактировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}" Click="EditTask_Click" />
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Свернуть" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Copy}" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Edit}" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Collapse}" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
                                                         </StackPanel>
                                                     </StackPanel>
                                                 </StackPanel>
@@ -876,7 +876,7 @@
                             </ItemsControl>
 
                             <TextBlock x:Name="UpcomingEmptyText"
-                                       Text="Нет задач на будущие даты."
+                                       Text="{DynamicResource Str_Sched_UpcomingEmpty}"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextMutedBrush}"
                                        Margin="2,0,0,14"
@@ -884,8 +884,8 @@
 
                             <!-- Recurring Rules Section -->
                             <Grid Margin="2,4,2,6">
-                                <TextBlock Text="ПОВТОРЯЮЩИЕСЯ ДЕЛА" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                <Button Style="{StaticResource SubtleButtonStyle}" Content="+ Повтор" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="AddRecurrenceRule_Click" />
+                                <TextBlock Text="{DynamicResource Str_Sched_RulesHeader}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Sched_AddRule}" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="AddRecurrenceRule_Click" />
                             </Grid>
 
                             <ItemsControl x:Name="RulesList">
@@ -908,7 +908,7 @@
                                                           Style="{StaticResource TaskCheckBoxStyle}"
                                                           IsChecked="{Binding IsEnabled, Mode=OneWay}"
                                                           Margin="0,0,8,0"
-                                                          ToolTip="Включить / выключить правило"
+                                                          ToolTip="{DynamicResource Str_Sched_ToggleRuleTooltip}"
                                                           Tag="{Binding Rule.Id}"
                                                           Click="ToggleRule_Click" />
 
@@ -930,8 +930,8 @@
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="Редактировать" Tag="{Binding Rule.Id}" Click="EditRule_Click" />
-                                                    <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Rule.Id}" Click="DeleteRule_Click" />
+                                                    <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="{DynamicResource Str_Common_Edit}" Tag="{Binding Rule.Id}" Click="EditRule_Click" />
+                                                    <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="{DynamicResource Str_Common_Delete}" Tag="{Binding Rule.Id}" Click="DeleteRule_Click" />
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -940,7 +940,7 @@
                             </ItemsControl>
 
                             <TextBlock x:Name="RulesEmptyText"
-                                       Text="Нет повторяющихся правил."
+                                       Text="{DynamicResource Str_Sched_RulesEmpty}"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextMutedBrush}"
                                        Margin="2,0,0,0"
@@ -958,7 +958,7 @@
                         <Grid Grid.Row="0" Margin="0,0,0,10">
                             <TextBox x:Name="DeferredSearchBox" Style="{StaticResource ModernTextBoxStyle}" TextChanged="DeferredSearch_Changed" />
                             <TextBlock x:Name="DeferredSearchPlaceholder"
-                                       Text="Поиск в отложенных..."
+                                       Text="{DynamicResource Str_Deferred_SearchPlaceholder}"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextMutedBrush}"
                                        Margin="12,0,0,0"
@@ -1008,9 +1008,9 @@
                                                         </StackPanel>
 
                                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="В сегодня" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
-                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="Редактировать" Tag="{Binding Item.Id}" Click="EditTask_Click" />
-                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Deferred_MoveToday}" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="MoveToToday_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE70F;" ToolTip="{DynamicResource Str_Common_Edit}" Tag="{Binding Item.Id}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="{DynamicResource Str_Common_Delete}" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
                                                         </StackPanel>
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
@@ -1018,9 +1018,9 @@
                                                             <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Редактировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}" Click="EditTask_Click" />
-                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Свернуть" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Copy}" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Edit}" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Visibility="{Binding CanEditDetail, Converter={StaticResource BoolToVis}}" Click="EditTask_Click" />
+                                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Collapse}" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
                                                         </StackPanel>
                                                     </StackPanel>
                                                 </StackPanel>
@@ -1030,7 +1030,7 @@
                                 </ItemsControl>
 
                                 <TextBlock x:Name="DeferredEmptyText"
-                                           Text="Список отложенных дел пуст."
+                                           Text="{DynamicResource Str_Deferred_Empty}"
                                            FontSize="12.5"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            HorizontalAlignment="Center"
@@ -1048,8 +1048,8 @@
                         </Grid.RowDefinitions>
 
                         <Grid Grid.Row="0" Margin="2,0,2,8">
-                            <TextBlock Text="ИСТОРИЯ ВЫПОЛНЕННЫХ" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            <Button Style="{StaticResource DangerButtonStyle}" Content="Очистить" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="ClearArchive_Click" />
+                            <TextBlock Text="{DynamicResource Str_Archive_Header}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <Button Style="{StaticResource DangerButtonStyle}" Content="{DynamicResource Str_Common_Clear}" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="ClearArchive_Click" />
                         </Grid>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -1104,8 +1104,8 @@
                                                                 </TextBlock.Style>
                                                             </TextBlock>
                                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="Вернуть" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="RestoreFromArchive_Click" />
-                                                                <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="Удалить" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
+                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Archive_Restore}" Padding="7,3" FontSize="10.5" Margin="0,0,4,0" Tag="{Binding Item.Id}" Click="RestoreFromArchive_Click" />
+                                                                <Button Style="{StaticResource IconButtonStyle}" Width="24" Height="24" FontSize="11" Content="&#xE711;" ToolTip="{DynamicResource Str_Common_Delete}" Tag="{Binding Item.Id}" Click="DeleteTask_Click" />
                                                             </StackPanel>
                                                         </Grid>
                                                         <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
@@ -1113,8 +1113,8 @@
                                                                 <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                             </Border>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
-                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="Свернуть" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
+                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Copy}" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
+                                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Collapse}" Padding="8,3" FontSize="11" Click="CollapseExpanded_Click" />
                                                             </StackPanel>
                                                         </StackPanel>
                                                     </StackPanel>
@@ -1125,7 +1125,7 @@
                                 </ItemsControl>
 
                                 <TextBlock x:Name="ArchiveEmptyText"
-                                           Text="Архив пока пуст. Завершённые дела появятся здесь на следующий день."
+                                           Text="{DynamicResource Str_Archive_Empty}"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            TextWrapping="Wrap"

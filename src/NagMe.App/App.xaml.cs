@@ -26,8 +26,14 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
 
         bool isSmokeTest = e.Args.Any(a => string.Equals(a, "--smoke-test", StringComparison.OrdinalIgnoreCase));
+        int captureIdx = Array.FindIndex(e.Args, a => string.Equals(a, "--capture-screenshots", StringComparison.OrdinalIgnoreCase));
+        bool isCapture = captureIdx >= 0;
+        string? captureOutputDir = isCapture && captureIdx + 1 < e.Args.Length
+            ? e.Args[captureIdx + 1]
+            : null;
+        bool isHeadlessMode = isSmokeTest || isCapture;
 
-        if (!isSmokeTest)
+        if (!isHeadlessMode)
         {
             _singleInstanceMutex = new Mutex(true, MutexName, out bool isNew);
             if (!isNew)
@@ -58,9 +64,9 @@ public partial class App : System.Windows.Application
         try
         {
             StorageService storage;
-            if (isSmokeTest)
+            if (isHeadlessMode)
             {
-                smokeTempDir = Path.Combine(Path.GetTempPath(), $"NagMe-smoke-{Guid.NewGuid():N}");
+                smokeTempDir = Path.Combine(Path.GetTempPath(), $"NagMe-headless-{Guid.NewGuid():N}");
                 storage = new StorageService(smokeTempDir, Path.Combine(smokeTempDir, "bootstrap.json"));
             }
             else
@@ -72,6 +78,20 @@ public partial class App : System.Windows.Application
 
             var settings = storage.LoadSettings();
             var data = storage.LoadData();
+
+            if (isCapture)
+            {
+                var outDir = string.IsNullOrWhiteSpace(captureOutputDir)
+                    ? Path.Combine(Environment.CurrentDirectory, "screenshots")
+                    : Path.GetFullPath(captureOutputDir);
+                ScreenshotGenerator.Run(storage, outDir);
+                Cleanup();
+                TryDeleteDir(smokeTempDir);
+                Shutdown(0);
+                return;
+            }
+
+            LocalizationManager.Apply(settings.Language);
             var skinService = new SkinService(storage);
 
             if (!isSmokeTest)
@@ -105,45 +125,51 @@ public partial class App : System.Windows.Application
 
             if (isSmokeTest)
             {
-                // Verify XAML, bindings, styles, skins, and dialogs instantiate cleanly, then exit
-                foreach (var skin in SkinService.GetBuiltInSkins())
+                // Verify XAML, bindings, styles, skins, and dialogs instantiate cleanly in BOTH English and Russian
+                foreach (var lang in new[] { AppLanguage.English, AppLanguage.Russian })
                 {
-                    _themeManager.Apply(settings, skin);
-                    _mainWindow.Measure(new System.Windows.Size(380, 620));
-                    _mainWindow.Arrange(new Rect(0, 0, 380, 620));
-                    _mainWindow.UpdateLayout();
+                    LocalizationManager.Apply(lang);
+                    _mainWindow.RefreshForCapture();
+
+                    foreach (var skin in SkinService.GetBuiltInSkins())
+                    {
+                        _themeManager.Apply(settings, skin);
+                        _mainWindow.Measure(new System.Windows.Size(380, 620));
+                        _mainWindow.Arrange(new Rect(0, 0, 380, 620));
+                        _mainWindow.UpdateLayout();
+                    }
+
+                    var settingsWin = new Views.SettingsWindow(settings, storage, skinService, _themeManager, _soundPlayer, () => { }, _ => { });
+                    settingsWin.ApplyTemplate();
+                    settingsWin.Measure(new System.Windows.Size(500, 590));
+                    settingsWin.Close();
+
+                    var editorWin = new Views.TaskEditorWindow(DateOnly.FromDateTime(DateTime.Now));
+                    editorWin.ApplyTemplate();
+                    editorWin.TargetDatePicker.ApplyTemplate();
+                    editorWin.Measure(new System.Windows.Size(440, 600));
+                    editorWin.Close();
+
+                    var cal = new System.Windows.Controls.Calendar();
+                    cal.ApplyTemplate();
+                    cal.Measure(new System.Windows.Size(300, 300));
+
+                    var smokeReminder = new Core.Services.FiredReminder(
+                        Guid.NewGuid(),
+                        LocalizationCore.IsRussian ? "Тестовое напоминание" : "Sample reminder",
+                        LocalizationCore.IsRussian ? "Родительская задача" : "Parent task",
+                        DateTime.UtcNow,
+                        1,
+                        ReminderMode.AtTime,
+                        10,
+                        null,
+                        null,
+                        "#0078D4");
+                    var alarmWin = new Views.AlarmPopupWindow(smokeReminder, 0);
+                    alarmWin.ApplyTemplate();
+                    alarmWin.Measure(new System.Windows.Size(350, 260));
+                    alarmWin.Close();
                 }
-
-                var settingsWin = new Views.SettingsWindow(settings, storage, skinService, _themeManager, _soundPlayer, () => { }, _ => { });
-                settingsWin.ApplyTemplate();
-                settingsWin.Measure(new System.Windows.Size(490, 640));
-                settingsWin.Close();
-
-                var editorWin = new Views.TaskEditorWindow(DateOnly.FromDateTime(DateTime.Now));
-                editorWin.ApplyTemplate();
-                editorWin.TargetDatePicker.ApplyTemplate();
-                editorWin.Measure(new System.Windows.Size(440, 600));
-                editorWin.Close();
-
-                var cal = new System.Windows.Controls.Calendar();
-                cal.ApplyTemplate();
-                cal.Measure(new System.Windows.Size(300, 300));
-
-                var smokeReminder = new Core.Services.FiredReminder(
-                    Guid.NewGuid(),
-                    "Тестовое напоминание",
-                    "Родительская задача",
-                    DateTime.UtcNow,
-                    1,
-                    ReminderMode.AtTime,
-                    10,
-                    null,
-                    null,
-                    "#0078D4");
-                var alarmWin = new Views.AlarmPopupWindow(smokeReminder, 0);
-                alarmWin.ApplyTemplate();
-                alarmWin.Measure(new System.Windows.Size(350, 260));
-                alarmWin.Close();
 
                 _mainWindow.PrepareExit();
                 Cleanup();
@@ -158,7 +184,7 @@ public partial class App : System.Windows.Application
         {
             Cleanup();
             TryDeleteDir(smokeTempDir);
-            if (isSmokeTest)
+            if (isHeadlessMode)
             {
                 Console.Error.WriteLine(ex.ToString());
                 Shutdown(1);
@@ -166,7 +192,7 @@ public partial class App : System.Windows.Application
             }
 
             System.Windows.MessageBox.Show(
-                $"Ошибка запуска NagMe:\n{ex.Message}",
+                LocalizationManager.Format("Str_StartupError", ex.Message),
                 "NagMe",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

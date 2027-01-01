@@ -43,237 +43,253 @@ public sealed class SkinService
         _storage = storage;
     }
 
-    public static IReadOnlyList<UiSkin> GetBuiltInSkins() => new[]
+    public static IReadOnlyList<UiSkin> GetBuiltInSkins()
     {
-        new UiSkin
+        bool ru = LocalizationCore.IsRussian;
+        return new[]
         {
-            Id = DefaultSkinId,
-            Name = "Fluent 2 (Стандартный)",
-            Description = "Современный стиль Windows 11 с поддержкой системной темы и акцента.",
-            Author = "NagMe",
-            IsBuiltIn = true,
-            BaseTheme = ThemeMode.System,
-            UseCustomPalette = false,
-            WindowCornerRadius = 14,
-            CardCornerRadius = 9,
-            ControlCornerRadius = 7,
-            WindowBorderThickness = 1,
-            CardBorderThickness = 1,
-            FontFamilyName = "Segoe UI Variable Text, Segoe UI",
-            Pattern = SkinPatternKind.None,
-            UseColoredHeaderPill = false
-        },
-        new UiSkin
-        {
-            Id = NookCraftbookSkinId,
-            Name = "Nook Craftbook (ACNH Светлый)",
-            Description = "Тёплый пергамент, кремовые карточки с белой каймой, мандариновый и бирюзовый акценты (Animal Crossing: New Horizons).",
-            Author = "NagMe · Game UI DB #606",
-            IsBuiltIn = true,
-            BaseTheme = ThemeMode.Light,
-            UseCustomPalette = true,
-            WindowBgHex = "#F2EBD1",
-            DialogBgHex = "#FAF6E6",
-            SurfaceBgHex = "#E8DFC4",
-            CardBgHex = "#FFFBE6",
-            CardHoverBgHex = "#FFF29B",
-            InputBgHex = "#FFFDF4",
-            BorderSubtleHex = "#FFFFFF",
-            BorderStrongHex = "#FFFFFF",
-            TextPrimaryHex = "#6E5640",
-            TextSecondaryHex = "#8C7458",
-            TextMutedHex = "#A39178",
-            PillBgHex = "#E3DAC0",
-            AccentHex = "#43BFB5",
-            SecondaryAccentHex = "#F5821F",
-            WarningHex = "#F5821F",
-            DangerHex = "#EB5349",
-            SuccessHex = "#37A622",
-            UseColoredHeaderPill = true,
-            HeaderPillBgHex = "#F5821F",
-            HeaderPillFgHex = "#FFFFFF",
-            HeaderDotHex = "#FFFBE6",
-            HeaderCountBgHex = "#5382DF",
-            HeaderCountFgHex = "#FFFFFF",
-            WindowCornerRadius = 22,
-            CardCornerRadius = 15,
-            ControlCornerRadius = 12,
-            WindowBorderThickness = 3,
-            CardBorderThickness = 2,
-            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
-            Pattern = SkinPatternKind.Leaves,
-            BackgroundOpacity = 0.96,
-            DisableTransparency = false
-        },
-        new UiSkin
-        {
-            Id = SakuraCraftbookSkinId,
-            Name = "Sakura Craftbook (ACNH Сакура)",
-            Description = "Вариант Nook Craftbook: нежная сакура, розово-кремовые карточки с белой каймой, сливовый текст и весенне-зелёный счётчик.",
-            Author = "NagMe · Game UI DB #606",
-            IsBuiltIn = true,
-            BaseTheme = ThemeMode.Light,
-            UseCustomPalette = true,
-            WindowBgHex = "#F8E5E8",
-            DialogBgHex = "#FFF4F6",
-            SurfaceBgHex = "#F1D4DA",
-            CardBgHex = "#FFF9FA",
-            CardHoverBgHex = "#FFE3EC",
-            InputBgHex = "#FFFDFE",
-            BorderSubtleHex = "#FFFFFF",
-            BorderStrongHex = "#FFFFFF",
-            TextPrimaryHex = "#5E3A43",
-            TextSecondaryHex = "#805762",
-            TextMutedHex = "#A37E88",
-            PillBgHex = "#ECD0D6",
-            AccentHex = "#E86F92",
-            SecondaryAccentHex = "#68B87E",
-            WarningHex = "#EC8B4E",
-            DangerHex = "#D94A56",
-            SuccessHex = "#4CA86B",
-            UseColoredHeaderPill = true,
-            HeaderPillBgHex = "#E86F92",
-            HeaderPillFgHex = "#FFFFFF",
-            HeaderDotHex = "#FFF9FA",
-            HeaderCountBgHex = "#68B87E",
-            HeaderCountFgHex = "#FFFFFF",
-            WindowCornerRadius = 22,
-            CardCornerRadius = 15,
-            ControlCornerRadius = 12,
-            WindowBorderThickness = 3,
-            CardBorderThickness = 2,
-            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
-            Pattern = SkinPatternKind.Leaves,
-            BackgroundOpacity = 0.96,
-            DisableTransparency = false
-        },
-        new UiSkin
-        {
-            Id = MintCraftbookSkinId,
-            Name = "Mint Breeze Craftbook (ACNH Мята)",
-            Description = "Вариант Nook Craftbook: морская мята, светло-мятные карточки с белой каймой, хвойный текст и абрикосовый счётчик.",
-            Author = "NagMe · Game UI DB #606",
-            IsBuiltIn = true,
-            BaseTheme = ThemeMode.Light,
-            UseCustomPalette = true,
-            WindowBgHex = "#DDF1EB",
-            DialogBgHex = "#F0FAF7",
-            SurfaceBgHex = "#CBE6DE",
-            CardBgHex = "#F8FFFC",
-            CardHoverBgHex = "#D4F3E8",
-            InputBgHex = "#FFFFFF",
-            BorderSubtleHex = "#FFFFFF",
-            BorderStrongHex = "#FFFFFF",
-            TextPrimaryHex = "#2C524B",
-            TextSecondaryHex = "#4B756D",
-            TextMutedHex = "#71968E",
-            PillBgHex = "#C4E2DA",
-            AccentHex = "#2FA89B",
-            SecondaryAccentHex = "#F2993A",
-            WarningHex = "#F2993A",
-            DangerHex = "#E35B5B",
-            SuccessHex = "#34A853",
-            UseColoredHeaderPill = true,
-            HeaderPillBgHex = "#2FA89B",
-            HeaderPillFgHex = "#FFFFFF",
-            HeaderDotHex = "#F8FFFC",
-            HeaderCountBgHex = "#F2993A",
-            HeaderCountFgHex = "#FFFFFF",
-            WindowCornerRadius = 22,
-            CardCornerRadius = 15,
-            ControlCornerRadius = 12,
-            WindowBorderThickness = 3,
-            CardBorderThickness = 2,
-            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
-            Pattern = SkinPatternKind.Leaves,
-            BackgroundOpacity = 0.96,
-            DisableTransparency = false
-        },
-        new UiSkin
-        {
-            Id = LavenderCraftbookSkinId,
-            Name = "Nook Miles Lavender (ACNH Лаванда)",
-            Description = "Вариант Nook Craftbook: барвинково-лавандовый фон, облачные карточки с белой каймой, кобальтовая дата и фиалковый счётчик.",
-            Author = "NagMe · Game UI DB #606",
-            IsBuiltIn = true,
-            BaseTheme = ThemeMode.Light,
-            UseCustomPalette = true,
-            WindowBgHex = "#E3E6F8",
-            DialogBgHex = "#F4F5FD",
-            SurfaceBgHex = "#D5DAEF",
-            CardBgHex = "#FAF9FF",
-            CardHoverBgHex = "#E4DCFF",
-            InputBgHex = "#FFFFFF",
-            BorderSubtleHex = "#FFFFFF",
-            BorderStrongHex = "#FFFFFF",
-            TextPrimaryHex = "#3F3D63",
-            TextSecondaryHex = "#625F8A",
-            TextMutedHex = "#8684AC",
-            PillBgHex = "#D2D6EE",
-            AccentHex = "#6E63D6",
-            SecondaryAccentHex = "#5382DF",
-            WarningHex = "#E59138",
-            DangerHex = "#DE5566",
-            SuccessHex = "#3E9F72",
-            UseColoredHeaderPill = true,
-            HeaderPillBgHex = "#5382DF",
-            HeaderPillFgHex = "#FFFFFF",
-            HeaderDotHex = "#FFF5A8",
-            HeaderCountBgHex = "#9B6BD6",
-            HeaderCountFgHex = "#FFFFFF",
-            WindowCornerRadius = 22,
-            CardCornerRadius = 15,
-            ControlCornerRadius = 12,
-            WindowBorderThickness = 3,
-            CardBorderThickness = 2,
-            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
-            Pattern = SkinPatternKind.Dots,
-            BackgroundOpacity = 0.96,
-            DisableTransparency = false
-        },
-        new UiSkin
-        {
-            Id = StarlightHudSkinId,
-            Name = "Starlight Tent HUD (ACNH Ночной)",
-            Description = "Полупрозрачный полуночный индиго, мягкое золото, масляно-жёлтые метки и бирюза (Animal Crossing: New Horizons).",
-            Author = "NagMe · Game UI DB #606",
-            IsBuiltIn = true,
-            BaseTheme = ThemeMode.Dark,
-            UseCustomPalette = true,
-            WindowBgHex = "#183A56",
-            DialogBgHex = "#15324B",
-            SurfaceBgHex = "#1D4464",
-            CardBgHex = "#214C70",
-            CardHoverBgHex = "#2C608A",
-            InputBgHex = "#122B40",
-            BorderSubtleHex = "#3D6C91",
-            BorderStrongHex = "#78A9CC",
-            TextPrimaryHex = "#FFFFFF",
-            TextSecondaryHex = "#D2E3F0",
-            TextMutedHex = "#95B3C9",
-            PillBgHex = "#2D5A7E",
-            AccentHex = "#FFC824",
-            SecondaryAccentHex = "#43BFB5",
-            WarningHex = "#FF7F11",
-            DangerHex = "#EB5349",
-            SuccessHex = "#43BFB5",
-            UseColoredHeaderPill = true,
-            HeaderPillBgHex = "#FFF5A8",
-            HeaderPillFgHex = "#5A442C",
-            HeaderDotHex = "#FF7F11",
-            HeaderCountBgHex = "#43BFB5",
-            HeaderCountFgHex = "#FFFFFF",
-            WindowCornerRadius = 24,
-            CardCornerRadius = 15,
-            ControlCornerRadius = 12,
-            WindowBorderThickness = 1.5,
-            CardBorderThickness = 1,
-            FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
-            Pattern = SkinPatternKind.Stars,
-            BackgroundOpacity = 0.90,
-            DisableTransparency = false
-        }
-    };
+            new UiSkin
+            {
+                Id = DefaultSkinId,
+                Name = ru ? "Fluent 2 (Стандартный)" : "Fluent 2 (Default)",
+                Description = ru
+                    ? "Современный стиль Windows 11 с поддержкой системной темы и акцента."
+                    : "Modern Windows 11 style with system theme and accent color support.",
+                Author = "NagMe",
+                IsBuiltIn = true,
+                BaseTheme = ThemeMode.System,
+                UseCustomPalette = false,
+                WindowCornerRadius = 14,
+                CardCornerRadius = 9,
+                ControlCornerRadius = 7,
+                WindowBorderThickness = 1,
+                CardBorderThickness = 1,
+                FontFamilyName = "Segoe UI Variable Text, Segoe UI",
+                Pattern = SkinPatternKind.None,
+                UseColoredHeaderPill = false
+            },
+            new UiSkin
+            {
+                Id = NookCraftbookSkinId,
+                Name = ru ? "Nook Craftbook (ACNH Светлый)" : "Nook Craftbook (ACNH Light)",
+                Description = ru
+                    ? "Тёплый пергамент, кремовые карточки с белой каймой, мандариновый и бирюзовый акценты (Animal Crossing: New Horizons)."
+                    : "Warm parchment, cream cards with crisp white borders, tangerine and teal accents (Animal Crossing: New Horizons).",
+                Author = "NagMe · Game UI DB #606",
+                IsBuiltIn = true,
+                BaseTheme = ThemeMode.Light,
+                UseCustomPalette = true,
+                WindowBgHex = "#F2EBD1",
+                DialogBgHex = "#FAF6E6",
+                SurfaceBgHex = "#E8DFC4",
+                CardBgHex = "#FFFBE6",
+                CardHoverBgHex = "#FFF29B",
+                InputBgHex = "#FFFDF4",
+                BorderSubtleHex = "#FFFFFF",
+                BorderStrongHex = "#FFFFFF",
+                TextPrimaryHex = "#6E5640",
+                TextSecondaryHex = "#8C7458",
+                TextMutedHex = "#A39178",
+                PillBgHex = "#E3DAC0",
+                AccentHex = "#43BFB5",
+                SecondaryAccentHex = "#F5821F",
+                WarningHex = "#F5821F",
+                DangerHex = "#EB5349",
+                SuccessHex = "#37A622",
+                UseColoredHeaderPill = true,
+                HeaderPillBgHex = "#F5821F",
+                HeaderPillFgHex = "#FFFFFF",
+                HeaderDotHex = "#FFFBE6",
+                HeaderCountBgHex = "#5382DF",
+                HeaderCountFgHex = "#FFFFFF",
+                WindowCornerRadius = 22,
+                CardCornerRadius = 15,
+                ControlCornerRadius = 12,
+                WindowBorderThickness = 3,
+                CardBorderThickness = 2,
+                FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+                Pattern = SkinPatternKind.Leaves,
+                BackgroundOpacity = 0.96,
+                DisableTransparency = false
+            },
+            new UiSkin
+            {
+                Id = SakuraCraftbookSkinId,
+                Name = ru ? "Sakura Craftbook (ACNH Сакура)" : "Sakura Craftbook (ACNH Sakura)",
+                Description = ru
+                    ? "Вариант Nook Craftbook: нежная сакура, розово-кремовые карточки с белой каймой, сливовый текст и весенне-зелёный счётчик."
+                    : "Nook Craftbook variant: soft sakura blush, rosy-cream cards with white borders, plum ink, and spring green counter.",
+                Author = "NagMe · Game UI DB #606",
+                IsBuiltIn = true,
+                BaseTheme = ThemeMode.Light,
+                UseCustomPalette = true,
+                WindowBgHex = "#F8E5E8",
+                DialogBgHex = "#FFF4F6",
+                SurfaceBgHex = "#F1D4DA",
+                CardBgHex = "#FFF9FA",
+                CardHoverBgHex = "#FFE3EC",
+                InputBgHex = "#FFFDFE",
+                BorderSubtleHex = "#FFFFFF",
+                BorderStrongHex = "#FFFFFF",
+                TextPrimaryHex = "#5E3A43",
+                TextSecondaryHex = "#805762",
+                TextMutedHex = "#A37E88",
+                PillBgHex = "#ECD0D6",
+                AccentHex = "#E86F92",
+                SecondaryAccentHex = "#68B87E",
+                WarningHex = "#EC8B4E",
+                DangerHex = "#D94A56",
+                SuccessHex = "#4CA86B",
+                UseColoredHeaderPill = true,
+                HeaderPillBgHex = "#E86F92",
+                HeaderPillFgHex = "#FFFFFF",
+                HeaderDotHex = "#FFF9FA",
+                HeaderCountBgHex = "#68B87E",
+                HeaderCountFgHex = "#FFFFFF",
+                WindowCornerRadius = 22,
+                CardCornerRadius = 15,
+                ControlCornerRadius = 12,
+                WindowBorderThickness = 3,
+                CardBorderThickness = 2,
+                FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+                Pattern = SkinPatternKind.Leaves,
+                BackgroundOpacity = 0.96,
+                DisableTransparency = false
+            },
+            new UiSkin
+            {
+                Id = MintCraftbookSkinId,
+                Name = ru ? "Mint Breeze Craftbook (ACNH Мята)" : "Mint Breeze Craftbook (ACNH Mint)",
+                Description = ru
+                    ? "Вариант Nook Craftbook: морская мята, светло-мятные карточки с белой каймой, хвойный текст и абрикосовый счётчик."
+                    : "Nook Craftbook variant: seafoam mint, airy cards with white borders, pine ink, and apricot counter.",
+                Author = "NagMe · Game UI DB #606",
+                IsBuiltIn = true,
+                BaseTheme = ThemeMode.Light,
+                UseCustomPalette = true,
+                WindowBgHex = "#DDF1EB",
+                DialogBgHex = "#F0FAF7",
+                SurfaceBgHex = "#CBE6DE",
+                CardBgHex = "#F8FFFC",
+                CardHoverBgHex = "#D4F3E8",
+                InputBgHex = "#FFFFFF",
+                BorderSubtleHex = "#FFFFFF",
+                BorderStrongHex = "#FFFFFF",
+                TextPrimaryHex = "#2C524B",
+                TextSecondaryHex = "#4B756D",
+                TextMutedHex = "#71968E",
+                PillBgHex = "#C4E2DA",
+                AccentHex = "#2FA89B",
+                SecondaryAccentHex = "#F2993A",
+                WarningHex = "#F2993A",
+                DangerHex = "#E35B5B",
+                SuccessHex = "#34A853",
+                UseColoredHeaderPill = true,
+                HeaderPillBgHex = "#2FA89B",
+                HeaderPillFgHex = "#FFFFFF",
+                HeaderDotHex = "#F8FFFC",
+                HeaderCountBgHex = "#F2993A",
+                HeaderCountFgHex = "#FFFFFF",
+                WindowCornerRadius = 22,
+                CardCornerRadius = 15,
+                ControlCornerRadius = 12,
+                WindowBorderThickness = 3,
+                CardBorderThickness = 2,
+                FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+                Pattern = SkinPatternKind.Leaves,
+                BackgroundOpacity = 0.96,
+                DisableTransparency = false
+            },
+            new UiSkin
+            {
+                Id = LavenderCraftbookSkinId,
+                Name = ru ? "Nook Miles Lavender (ACNH Лаванда)" : "Nook Miles Lavender (ACNH Lavender)",
+                Description = ru
+                    ? "Вариант Nook Craftbook: барвинково-лавандовый фон, облачные карточки с белой каймой, кобальтовая дата и фиалковый счётчик."
+                    : "Nook Craftbook variant: periwinkle lavender background, cloud cards with white borders, cobalt date pill, and violet counter.",
+                Author = "NagMe · Game UI DB #606",
+                IsBuiltIn = true,
+                BaseTheme = ThemeMode.Light,
+                UseCustomPalette = true,
+                WindowBgHex = "#E3E6F8",
+                DialogBgHex = "#F4F5FD",
+                SurfaceBgHex = "#D5DAEF",
+                CardBgHex = "#FAF9FF",
+                CardHoverBgHex = "#E4DCFF",
+                InputBgHex = "#FFFFFF",
+                BorderSubtleHex = "#FFFFFF",
+                BorderStrongHex = "#FFFFFF",
+                TextPrimaryHex = "#3F3D63",
+                TextSecondaryHex = "#625F8A",
+                TextMutedHex = "#8684AC",
+                PillBgHex = "#D2D6EE",
+                AccentHex = "#6E63D6",
+                SecondaryAccentHex = "#5382DF",
+                WarningHex = "#E59138",
+                DangerHex = "#DE5566",
+                SuccessHex = "#3E9F72",
+                UseColoredHeaderPill = true,
+                HeaderPillBgHex = "#5382DF",
+                HeaderPillFgHex = "#FFFFFF",
+                HeaderDotHex = "#FFF5A8",
+                HeaderCountBgHex = "#9B6BD6",
+                HeaderCountFgHex = "#FFFFFF",
+                WindowCornerRadius = 22,
+                CardCornerRadius = 15,
+                ControlCornerRadius = 12,
+                WindowBorderThickness = 3,
+                CardBorderThickness = 2,
+                FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+                Pattern = SkinPatternKind.Dots,
+                BackgroundOpacity = 0.96,
+                DisableTransparency = false
+            },
+            new UiSkin
+            {
+                Id = StarlightHudSkinId,
+                Name = ru ? "Starlight Tent HUD (ACNH Ночной)" : "Starlight Tent HUD (ACNH Night)",
+                Description = ru
+                    ? "Полупрозрачный полуночный индиго, мягкое золото, масляно-жёлтые метки и бирюза (Animal Crossing: New Horizons)."
+                    : "Translucent midnight indigo, warm gold highlights, butter-yellow pills, and teal accents (Animal Crossing: New Horizons).",
+                Author = "NagMe · Game UI DB #606",
+                IsBuiltIn = true,
+                BaseTheme = ThemeMode.Dark,
+                UseCustomPalette = true,
+                WindowBgHex = "#183A56",
+                DialogBgHex = "#15324B",
+                SurfaceBgHex = "#1D4464",
+                CardBgHex = "#214C70",
+                CardHoverBgHex = "#2C608A",
+                InputBgHex = "#122B40",
+                BorderSubtleHex = "#3D6C91",
+                BorderStrongHex = "#78A9CC",
+                TextPrimaryHex = "#FFFFFF",
+                TextSecondaryHex = "#D2E3F0",
+                TextMutedHex = "#95B3C9",
+                PillBgHex = "#2D5A7E",
+                AccentHex = "#FFC824",
+                SecondaryAccentHex = "#43BFB5",
+                WarningHex = "#FF7F11",
+                DangerHex = "#EB5349",
+                SuccessHex = "#43BFB5",
+                UseColoredHeaderPill = true,
+                HeaderPillBgHex = "#FFF5A8",
+                HeaderPillFgHex = "#5A442C",
+                HeaderDotHex = "#FF7F11",
+                HeaderCountBgHex = "#43BFB5",
+                HeaderCountFgHex = "#FFFFFF",
+                WindowCornerRadius = 24,
+                CardCornerRadius = 15,
+                ControlCornerRadius = 12,
+                WindowBorderThickness = 1.5,
+                CardBorderThickness = 1,
+                FontFamilyName = "Nunito, Quicksand, Candara, Trebuchet MS, Segoe UI",
+                Pattern = SkinPatternKind.Stars,
+                BackgroundOpacity = 0.90,
+                DisableTransparency = false
+            }
+        };
+    }
 
     public List<UiSkin> GetAllSkins()
     {
@@ -329,8 +345,8 @@ public sealed class SkinService
         var copy = skin.Clone();
         var builtInIds = new HashSet<string>(GetBuiltInSkins().Select(s => s.Id), StringComparer.OrdinalIgnoreCase);
 
-        copy.Name = SanitizeText(copy.Name, "Мой скин", 60);
-        copy.Description = SanitizeText(copy.Description, "Пользовательский скин оформления", 200);
+        copy.Name = SanitizeText(copy.Name, LocalizationCore.IsRussian ? "Мой скин" : "My Skin", 60);
+        copy.Description = SanitizeText(copy.Description, LocalizationCore.IsRussian ? "Пользовательский скин оформления" : "Custom interface skin", 200);
         copy.Author = string.IsNullOrWhiteSpace(copy.Author) ? null : SanitizeText(copy.Author, "", 60);
         copy.IsBuiltIn = false;
 
@@ -393,7 +409,7 @@ public sealed class SkinService
     public static List<UiSkin> ParseSkinsJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
-            throw new InvalidDataException("Файл скина пуст.");
+            throw new InvalidDataException(LocalizationCore.IsRussian ? "Файл скина пуст." : "Skin file is empty.");
 
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -424,11 +440,15 @@ public sealed class SkinService
         }
         else
         {
-            throw new InvalidDataException("Ожидался JSON-объект или массив скинов.");
+            throw new InvalidDataException(LocalizationCore.IsRussian
+                ? "Ожидался JSON-объект или массив скинов."
+                : "Expected a JSON object or an array of skins.");
         }
 
         if (results.Count == 0)
-            throw new InvalidDataException("В JSON не найдено ни одного корректного скина.");
+            throw new InvalidDataException(LocalizationCore.IsRussian
+                ? "В JSON не найдено ни одного корректного скина."
+                : "No valid skins found in JSON.");
 
         return results;
     }
@@ -467,11 +487,15 @@ public sealed class SkinService
     public string ImportBackgroundImageFromFile(string sourceFilePath)
     {
         if (!File.Exists(sourceFilePath))
-            throw new FileNotFoundException("Файл изображения не найден.", sourceFilePath);
+            throw new FileNotFoundException(
+                LocalizationCore.IsRussian ? "Файл изображения не найден." : "Image file not found.",
+                sourceFilePath);
 
         var ext = Path.GetExtension(sourceFilePath);
         if (!AllowedImageExtensions.Contains(ext))
-            throw new InvalidDataException("Поддерживаются только изображения PNG, JPG, WEBP и BMP.");
+            throw new InvalidDataException(LocalizationCore.IsRussian
+                ? "Поддерживаются только изображения PNG, JPG, WEBP и BMP."
+                : "Only PNG, JPG, WEBP, and BMP images are supported.");
 
         Directory.CreateDirectory(_storage.BackgroundsDirectory);
         var fileName = $"bg-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}{ext.ToLowerInvariant()}";
@@ -498,7 +522,7 @@ public sealed class SkinService
 
     private static void NormalizeSkin(UiSkin skin)
     {
-        skin.Name = SanitizeText(skin.Name, "Пользовательский скин", 60);
+        skin.Name = SanitizeText(skin.Name, LocalizationCore.IsRussian ? "Пользовательский скин" : "Custom Skin", 60);
         skin.Description = SanitizeText(skin.Description, string.Empty, 200);
         skin.FontFamilyName = SanitizeText(skin.FontFamilyName, "Segoe UI Variable Text, Segoe UI", 120);
         if (skin.TaskFontSize.HasValue)
@@ -520,7 +544,9 @@ public sealed class SkinService
             !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            throw new InvalidDataException("Введите корректную ссылку, начинающуюся с http:// или https://.");
+            throw new InvalidDataException(LocalizationCore.IsRussian
+                ? "Введите корректную ссылку, начинающуюся с http:// или https://."
+                : "Enter a valid URL starting with http:// or https://.");
         }
         return uri;
     }
@@ -528,7 +554,9 @@ public sealed class SkinService
     private static async Task<byte[]> ReadBytesWithLimitAsync(HttpResponseMessage response, long maxBytes, CancellationToken ct)
     {
         if (response.Content.Headers.ContentLength is long len && len > maxBytes)
-            throw new InvalidDataException($"Файл превышает допустимый размер ({maxBytes / (1024 * 1024)} МБ).");
+            throw new InvalidDataException(LocalizationCore.IsRussian
+                ? $"Файл превышает допустимый размер ({maxBytes / (1024 * 1024)} МБ)."
+                : $"File exceeds maximum allowed size ({maxBytes / (1024 * 1024)} MB).");
 
         using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         using var ms = new MemoryStream();
@@ -537,7 +565,9 @@ public sealed class SkinService
         while ((read = await stream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
         {
             if (ms.Length + read > maxBytes)
-                throw new InvalidDataException($"Файл превышает допустимый размер ({maxBytes / (1024 * 1024)} МБ).");
+                throw new InvalidDataException(LocalizationCore.IsRussian
+                    ? $"Файл превышает допустимый размер ({maxBytes / (1024 * 1024)} МБ)."
+                    : $"File exceeds maximum allowed size ({maxBytes / (1024 * 1024)} MB).");
             ms.Write(buffer, 0, read);
         }
         return ms.ToArray();

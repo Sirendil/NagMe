@@ -1,7 +1,7 @@
 <Window x:Class="NagMe.App.Views.AlarmPopupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Напоминание — NagMe"
+        Title="{DynamicResource Str_Alarm_WindowTitle}"
         Icon="pack://application:,,,/Assets/NagMe.ico"
         Width="350"
         SizeToContent="Height"
@@ -49,7 +49,7 @@
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="HeaderLabel"
-                               Text="НАПОМИНАНИЕ"
+                               Text="{DynamicResource Str_Alarm_Header}"
                                FontFamily="{DynamicResource AppFont}"
                                FontSize="10.5"
                                FontWeight="Bold"
@@ -63,7 +63,7 @@
                 <Button Grid.Column="2"
                         Style="{StaticResource IconButtonStyle}"
                         Content="&#xE711;"
-                        ToolTip="Скрыть"
+                        ToolTip="{DynamicResource Str_Alarm_DismissTooltip}"
                         Click="Dismiss_Click" />
             </Grid>
 
@@ -107,7 +107,7 @@
             <!-- Primary Complete Button -->
             <Button x:Name="CompleteBtn"
                     Style="{StaticResource AccentButtonStyle}"
-                    Content="✓  Выполнено"
+                    Content="{DynamicResource Str_Alarm_Complete}"
                     HorizontalAlignment="Stretch"
                     Margin="0,0,0,8"
                     Click="Complete_Click" />
@@ -121,9 +121,9 @@
                     <ColumnDefinition Width="6" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Style="{StaticResource SubtleButtonStyle}" Content="+5 мин" Click="Snooze5_Click" />
-                <Button Grid.Column="2" Style="{StaticResource SubtleButtonStyle}" Content="+10 мин" Click="Snooze10_Click" />
-                <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="+15 мин" Click="Snooze15_Click" />
+                <Button Grid.Column="0" Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Alarm_Snooze5}" Click="Snooze5_Click" />
+                <Button Grid.Column="2" Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Alarm_Snooze10}" Click="Snooze10_Click" />
+                <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Alarm_Snooze15}" Click="Snooze15_Click" />
             </Grid>
 
             <!-- Disable / Dismiss -->
@@ -135,11 +135,11 @@
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0"
                         Style="{StaticResource DangerButtonStyle}"
-                        Content="Выкл. будильник"
+                        Content="{DynamicResource Str_Alarm_Disable}"
                         Click="DisableAlarm_Click" />
                 <Button Grid.Column="2"
                         Style="{StaticResource SubtleButtonStyle}"
-                        Content="Скрыть"
+                        Content="{DynamicResource Str_Alarm_Dismiss}"
                         Padding="14,6"
                         Click="Dismiss_Click" />
             </Grid>

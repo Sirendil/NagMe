@@ -33,14 +33,14 @@ public partial class AlarmPopupWindow : Window
 
         MetaText.Text = reminder.Mode switch
         {
-            ReminderMode.Interval => $"Повтор каждые {reminder.IntervalMinutes} мин",
-            ReminderMode.AtTimeThenInterval => $"По времени · далее каждые {reminder.IntervalMinutes} мин",
-            _ => "Одноразовое напоминание"
+            ReminderMode.Interval => LocalizationManager.Format("Str_Alarm_MetaInterval", reminder.IntervalMinutes),
+            ReminderMode.AtTimeThenInterval => LocalizationManager.Format("Str_Alarm_MetaTimeInterval", reminder.IntervalMinutes),
+            _ => LocalizationManager.Get("Str_Alarm_MetaOnce")
         };
 
         if (reminder.MissedCount > 1)
         {
-            MissedText.Text = $"Пропущено сигналов: {reminder.MissedCount} (объединены в один)";
+            MissedText.Text = LocalizationManager.Format("Str_Alarm_Missed", reminder.MissedCount);
             MissedBadge.Visibility = Visibility.Visible;
         }
 

@@ -1,7 +1,7 @@
 <Window x:Class="NagMe.App.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки — NagMe"
+        Title="{DynamicResource Str_Settings_WindowTitle}"
         Icon="pack://application:,,,/Assets/NagMe.ico"
         Width="500"
         Height="590"
@@ -33,7 +33,7 @@
                     Padding="18,14,12,10"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <TextBlock Text="Настройки"
+                    <TextBlock Text="{DynamicResource Str_Settings_Title}"
                                FontFamily="{DynamicResource AppFont}"
                                FontSize="16"
                                FontWeight="SemiBold"
@@ -55,10 +55,10 @@
                     BorderBrush="{DynamicResource BorderSubtleBrush}"
                     BorderThickness="1">
                 <UniformGrid Columns="4">
-                    <RadioButton x:Name="SettingsTabSkins" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="Скины" IsChecked="True" Checked="SettingsTab_Changed" />
-                    <RadioButton x:Name="SettingsTabAppearance" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="Вид" Checked="SettingsTab_Changed" />
-                    <RadioButton x:Name="SettingsTabWidget" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="Виджет" Checked="SettingsTab_Changed" />
-                    <RadioButton x:Name="SettingsTabSoundData" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="Звук и данные" Checked="SettingsTab_Changed" />
+                    <RadioButton x:Name="SettingsTabSkins" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_TabSkins}" IsChecked="True" Checked="SettingsTab_Changed" />
+                    <RadioButton x:Name="SettingsTabAppearance" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_TabAppearance}" Checked="SettingsTab_Changed" />
+                    <RadioButton x:Name="SettingsTabWidget" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_TabWidget}" Checked="SettingsTab_Changed" />
+                    <RadioButton x:Name="SettingsTabSoundData" GroupName="SettingsTab" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_TabSoundData}" Checked="SettingsTab_Changed" />
                 </UniformGrid>
             </Border>
 
@@ -74,7 +74,7 @@
                                 Padding="14"
                                 Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="СКИНЫ ИНТЕРФЕЙСА"
+                                <TextBlock Text="{DynamicResource Str_Settings_SkinsHeader}"
                                            FontSize="10.5"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
@@ -102,11 +102,11 @@
                                            Margin="2,0,0,10" />
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Сохранить текущий..." Padding="9,5" Margin="0,0,6,6" Click="ToggleSaveSkin_Click" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Загрузить из сети..." Padding="9,5" Margin="0,0,6,6" Click="ToggleDownloadSkin_Click" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Импорт..." Padding="9,5" Margin="0,0,6,6" Click="ImportSkinFile_Click" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Экспорт..." Padding="9,5" Margin="0,0,6,6" Click="ExportSkinFile_Click" />
-                                    <Button x:Name="DeleteSkinBtn" Style="{StaticResource DangerButtonStyle}" Content="Удалить" Padding="9,5" Margin="0,0,0,6" Click="DeleteSkin_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_SaveCurrent}" Padding="9,5" Margin="0,0,6,6" Click="ToggleSaveSkin_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_DownloadUrl}" Padding="9,5" Margin="0,0,6,6" Click="ToggleDownloadSkin_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_Import}" Padding="9,5" Margin="0,0,6,6" Click="ImportSkinFile_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_Export}" Padding="9,5" Margin="0,0,6,6" Click="ExportSkinFile_Click" />
+                                    <Button x:Name="DeleteSkinBtn" Style="{StaticResource DangerButtonStyle}" Content="{DynamicResource Str_Common_Delete}" Padding="9,5" Margin="0,0,0,6" Click="DeleteSkin_Click" />
                                 </WrapPanel>
 
                                 <!-- Inline Save Skin Panel -->
@@ -117,7 +117,7 @@
                                         Padding="10"
                                         Margin="0,4,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="Название нового скина:" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_NewSkinName}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -127,8 +127,8 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBox x:Name="SkinNameBox" Grid.Column="0" Style="{StaticResource ModernTextBoxStyle}" MaxLength="60" Padding="8,4" />
-                                            <Button Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Content="Сохранить" Padding="10,5" Click="ConfirmSaveSkin_Click" />
-                                            <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="Отмена" Padding="8,5" Click="CancelSaveSkin_Click" />
+                                            <Button Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Content="{DynamicResource Str_Common_Save}" Padding="10,5" Click="ConfirmSaveSkin_Click" />
+                                            <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Cancel}" Padding="8,5" Click="CancelSaveSkin_Click" />
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -141,7 +141,7 @@
                                         Padding="10"
                                         Margin="0,4,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="Ссылка на JSON-файл скина (http/https):" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_SkinUrlLabel}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -151,8 +151,8 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBox x:Name="SkinUrlBox" Grid.Column="0" Style="{StaticResource ModernTextBoxStyle}" Padding="8,4" ToolTip="https://example.com/nagme-skin.json" />
-                                            <Button x:Name="ConfirmDownloadSkinBtn" Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Content="Скачать" Padding="10,5" Click="ConfirmDownloadSkin_Click" />
-                                            <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="Отмена" Padding="8,5" Click="CancelDownloadSkin_Click" />
+                                            <Button x:Name="ConfirmDownloadSkinBtn" Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Content="{DynamicResource Str_Common_Download}" Padding="10,5" Click="ConfirmDownloadSkin_Click" />
+                                            <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Cancel}" Padding="8,5" Click="CancelDownloadSkin_Click" />
                                         </Grid>
                                         <TextBlock x:Name="SkinNetworkStatusText"
                                                    FontSize="11"
@@ -172,17 +172,17 @@
                                 CornerRadius="10"
                                 Padding="14">
                             <StackPanel>
-                                <TextBlock Text="ФОНОВОЕ ИЗОБРАЖЕНИЕ ВИДЖЕТА"
+                                <TextBlock Text="{DynamicResource Str_Settings_BgImageHeader}"
                                            FontSize="10.5"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="0,0,0,8" />
 
-                                <TextBlock x:Name="BgImageStatusText" Text="Не выбрано" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8" />
+                                <TextBlock x:Name="BgImageStatusText" Text="{DynamicResource Str_Settings_BgNotSelected}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8" />
                                 <WrapPanel Margin="0,0,0,4">
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Выбрать файл..." Padding="9,5" Margin="0,0,6,6" Click="BrowseBgImage_Click" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="По URL..." Padding="9,5" Margin="0,0,6,6" Click="ToggleBgUrl_Click" />
-                                    <Button x:Name="ClearBgImageBtn" Style="{StaticResource DangerButtonStyle}" Content="Убрать" Padding="9,5" Margin="0,0,0,6" Click="ClearBgImage_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_BgChooseFile}" Padding="9,5" Margin="0,0,6,6" Click="BrowseBgImage_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_BgFromUrl}" Padding="9,5" Margin="0,0,6,6" Click="ToggleBgUrl_Click" />
+                                    <Button x:Name="ClearBgImageBtn" Style="{StaticResource DangerButtonStyle}" Content="{DynamicResource Str_Common_Remove}" Padding="9,5" Margin="0,0,0,6" Click="ClearBgImage_Click" />
                                 </WrapPanel>
 
                                 <Border x:Name="BgUrlPanel"
@@ -192,7 +192,7 @@
                                         Padding="10"
                                         Margin="0,2,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="Ссылка на изображение (PNG, JPG, WEBP, BMP):" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_BgUrlLabel}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -202,8 +202,8 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBox x:Name="BgImageUrlBox" Grid.Column="0" Style="{StaticResource ModernTextBoxStyle}" Padding="8,4" />
-                                            <Button x:Name="ConfirmBgUrlBtn" Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Content="Загрузить" Padding="10,5" Click="ConfirmBgUrl_Click" />
-                                            <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="Отмена" Padding="8,5" Click="CancelBgUrl_Click" />
+                                            <Button x:Name="ConfirmBgUrlBtn" Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Content="{DynamicResource Str_Common_Load}" Padding="10,5" Click="ConfirmBgUrl_Click" />
+                                            <Button Grid.Column="4" Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Cancel}" Padding="8,5" Click="CancelBgUrl_Click" />
                                         </Grid>
                                         <TextBlock x:Name="BgUrlStatusText" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="2,4,0,0" Visibility="Collapsed" />
                                     </StackPanel>
@@ -211,7 +211,7 @@
 
                                 <StackPanel x:Name="BgImageOptionsPanel" Visibility="Collapsed">
                                     <Grid Margin="0,6,0,4">
-                                        <TextBlock Text="Непрозрачность картинки" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_BgOpacity}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock x:Name="BgImageOpacityValueText" Text="40%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
                                     </Grid>
                                     <Slider x:Name="BgImageOpacitySlider" Minimum="0.05" Maximum="1.0" SmallChange="0.01" LargeChange="0.05" ValueChanged="BgImageOpacity_Changed" Margin="0,0,0,10" />
@@ -221,11 +221,11 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Режим заполнения" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_BgStretch}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                         <ComboBox x:Name="BgImageStretchCombo" Grid.Column="1" Width="180" SelectionChanged="BgImageStretch_Changed">
-                                            <ComboBoxItem Content="Заполнить (с обрезкой)" Tag="UniformToFill" />
-                                            <ComboBoxItem Content="Вместить целиком" Tag="Uniform" />
-                                            <ComboBoxItem Content="Растянуть" Tag="Fill" />
+                                            <ComboBoxItem Content="{DynamicResource Str_Settings_StretchFillCrop}" Tag="UniformToFill" />
+                                            <ComboBoxItem Content="{DynamicResource Str_Settings_StretchFit}" Tag="Uniform" />
+                                            <ComboBoxItem Content="{DynamicResource Str_Settings_StretchStretch}" Tag="Fill" />
                                         </ComboBox>
                                     </Grid>
                                 </StackPanel>
@@ -248,7 +248,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0"
-                                               Text="Тема и акцентный цвет"
+                                               Text="{DynamicResource Str_Settings_PaletteTitle}"
                                                FontSize="12"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}"
@@ -280,7 +280,7 @@
                                                Margin="0,0,8,0" />
                                     <Button Grid.Column="1"
                                             Style="{StaticResource SubtleButtonStyle}"
-                                            Content="Включить Fluent 2"
+                                            Content="{DynamicResource Str_Settings_SwitchToFluent}"
                                             Padding="8,3"
                                             FontSize="10.5"
                                             VerticalAlignment="Center"
@@ -288,7 +288,7 @@
                                 </Grid>
 
                                 <StackPanel x:Name="PaletteControlsGroup">
-                                    <TextBlock Text="Тема" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_ThemeLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                     <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -297,14 +297,14 @@
                                             <ColumnDefinition Width="6" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <RadioButton x:Name="ThemeSystemRadio" Grid.Column="0" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Как в Windows" Checked="Theme_Changed" />
-                                        <RadioButton x:Name="ThemeDarkRadio" Grid.Column="2" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Тёмная" Checked="Theme_Changed" />
-                                        <RadioButton x:Name="ThemeLightRadio" Grid.Column="4" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Светлая" Checked="Theme_Changed" />
+                                        <RadioButton x:Name="ThemeSystemRadio" Grid.Column="0" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_ThemeSystem}" Checked="Theme_Changed" />
+                                        <RadioButton x:Name="ThemeDarkRadio" Grid.Column="2" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_ThemeDark}" Checked="Theme_Changed" />
+                                        <RadioButton x:Name="ThemeLightRadio" Grid.Column="4" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_ThemeLight}" Checked="Theme_Changed" />
                                     </Grid>
 
                                     <CheckBox x:Name="UseSystemAccentCheck"
                                               Style="{StaticResource ModernCheckBoxStyle}"
-                                              Content="Использовать акцентный цвет Windows"
+                                              Content="{DynamicResource Str_Settings_UseSystemAccent}"
                                               Margin="0,0,0,8"
                                               Checked="AccentOption_Changed"
                                               Unchecked="AccentOption_Changed" />
@@ -314,7 +314,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Border x:Name="AccentPreviewBox" Width="26" Height="26" CornerRadius="6" Margin="0,0,8,0" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" />
                                             <TextBox x:Name="AccentHexBox" Style="{StaticResource ModernTextBoxStyle}" Width="105" Padding="8,4" TextChanged="AccentHex_Changed" />
-                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="Палитра..." Padding="10,4" Margin="8,0,0,0" Click="PickAccentColor_Click" />
+                                            <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_PalettePicker}" Padding="10,4" Margin="8,0,0,0" Click="PickAccentColor_Click" />
                                         </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
@@ -328,13 +328,13 @@
                                 CornerRadius="10"
                                 Padding="14">
                             <StackPanel>
-                                <TextBlock Text="ШРИФТ И ПРОЗРАЧНОСТЬ"
+                                <TextBlock Text="{DynamicResource Str_Settings_FontOpacityHeader}"
                                            FontSize="10.5"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="0,0,0,10" />
 
-                                <TextBlock Text="Шрифт напоминаний" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBlock Text="{DynamicResource Str_Settings_FontLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                 <ComboBox x:Name="FontFamilyCombo" SelectionChanged="FontFamilyCombo_Changed" Margin="0,0,0,10">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
@@ -344,7 +344,7 @@
                                 </ComboBox>
 
                                 <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="Размер шрифта" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_FontSize}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="TaskFontSizeValueText" Text="12.8 px" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
                                 </Grid>
                                 <Slider x:Name="TaskFontSizeSlider" Minimum="10" Maximum="22" TickFrequency="0.5" IsSnapToTickEnabled="True" SmallChange="0.5" LargeChange="1" ValueChanged="TaskFontSize_Changed" Margin="0,0,0,12" />
@@ -352,27 +352,27 @@
                                 <Separator Margin="0,0,0,10" />
 
                                 <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="Непрозрачность фона" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_BgWindowOpacity}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="OpacityValueText" Text="88%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
                                 </Grid>
                                 <Slider x:Name="OpacitySlider" Minimum="0.25" Maximum="1.0" SmallChange="0.01" LargeChange="0.05" ValueChanged="Opacity_Changed" Margin="0,0,0,10" />
 
                                 <CheckBox x:Name="DisableTransparencyCheck"
                                           Style="{StaticResource ModernCheckBoxStyle}"
-                                          Content="Отключить прозрачность (непрозрачный фон)"
+                                          Content="{DynamicResource Str_Settings_DisableTransparency}"
                                           Checked="DisableTransparency_Changed"
                                           Unchecked="DisableTransparency_Changed" />
 
                                 <CheckBox x:Name="GhostHoverCheck"
                                           Style="{StaticResource ModernCheckBoxStyle}"
-                                          Content="Почти полная прозрачность (проявлять при наведении)"
+                                          Content="{DynamicResource Str_Settings_GhostHover}"
                                           Margin="0,10,0,6"
                                           Checked="GhostHover_Changed"
                                           Unchecked="GhostHover_Changed" />
 
                                 <StackPanel x:Name="GhostOpacityPanel" Visibility="Collapsed">
                                     <Grid Margin="0,4,0,4">
-                                        <TextBlock Text="Видимость без наведения" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_GhostIdleOpacity}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock x:Name="GhostOpacityValueText" Text="14%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
                                     </Grid>
                                     <Slider x:Name="GhostOpacitySlider" Minimum="0.0" Maximum="0.50" SmallChange="0.01" LargeChange="0.05" ValueChanged="GhostOpacity_Changed" />
@@ -389,27 +389,43 @@
                                 CornerRadius="10"
                                 Padding="14">
                             <StackPanel>
-                                <TextBlock Text="ВИДЖЕТ И РАСПИСАНИЕ"
+                                <TextBlock Text="{DynamicResource Str_Settings_WidgetHeader}"
                                            FontSize="10.5"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="0,0,0,10" />
 
-                                <TextBlock Text="Режим окна" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <!-- Interface Language -->
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Str_Settings_LanguageLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="LanguageCombo" Grid.Column="1" Width="195" SelectionChanged="LanguageCombo_Changed">
+                                        <ComboBoxItem Content="{DynamicResource Str_Settings_LangAuto}" Tag="Auto" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Settings_LangEnglish}" Tag="English" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Settings_LangRussian}" Tag="Russian" />
+                                    </ComboBox>
+                                </Grid>
+
+                                <Separator Margin="0,0,0,12" />
+
+                                <TextBlock Text="{DynamicResource Str_Settings_WindowModeLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                 <Grid Margin="0,0,0,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="6" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <RadioButton x:Name="ModeDesktopRadio" Grid.Column="0" GroupName="WinMode" Style="{StaticResource SegmentTabStyle}" Content="На рабочем столе" Checked="WindowMode_Changed" />
-                                    <RadioButton x:Name="ModeFloatingRadio" Grid.Column="2" GroupName="WinMode" Style="{StaticResource SegmentTabStyle}" Content="Плавающее окно" Checked="WindowMode_Changed" />
+                                    <RadioButton x:Name="ModeDesktopRadio" Grid.Column="0" GroupName="WinMode" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_ModeDesktop}" Checked="WindowMode_Changed" />
+                                    <RadioButton x:Name="ModeFloatingRadio" Grid.Column="2" GroupName="WinMode" Style="{StaticResource SegmentTabStyle}" Content="{DynamicResource Str_Settings_ModeFloating}" Checked="WindowMode_Changed" />
                                 </Grid>
 
-                                <CheckBox x:Name="TopmostCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Поверх всех окон (для плавающего режима)" Margin="0,0,0,8" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
-                                <CheckBox x:Name="LockPosCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Заблокировать перемещение и размер" Margin="0,0,0,8" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
-                                <CheckBox x:Name="StartupCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Запускать вместе с Windows" Margin="0,0,0,8" Checked="Startup_Changed" Unchecked="Startup_Changed" />
-                                <CheckBox x:Name="HotkeyCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="Горячая клавиша вызова (Ctrl + Win + Alt + Space)" Margin="0,0,0,14" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
+                                <CheckBox x:Name="TopmostCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="{DynamicResource Str_Settings_Topmost}" Margin="0,0,0,8" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
+                                <CheckBox x:Name="LockPosCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="{DynamicResource Str_Settings_LockPos}" Margin="0,0,0,8" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
+                                <CheckBox x:Name="StartupCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="{DynamicResource Str_Settings_Startup}" Margin="0,0,0,8" Checked="Startup_Changed" Unchecked="Startup_Changed" />
+                                <CheckBox x:Name="HotkeyCheck" Style="{StaticResource ModernCheckBoxStyle}" Content="{DynamicResource Str_Settings_Hotkey}" Margin="0,0,0,14" Checked="GeneralOption_Changed" Unchecked="GeneralOption_Changed" />
 
                                 <Separator Margin="0,0,0,12" />
 
@@ -418,7 +434,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Начало нового дня" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_DayStart}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                     <ComboBox x:Name="DayStartCombo" Grid.Column="1" Width="95" SelectionChanged="DayStart_Changed">
                                         <ComboBoxItem Content="00:00" Tag="0" />
                                         <ComboBoxItem Content="01:00" Tag="1" />
@@ -430,10 +446,10 @@
                                     </ComboBox>
                                 </Grid>
 
-                                <TextBlock Text="Невыполненные повторяющиеся дела на следующий день" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Str_Settings_RolloverPolicy}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                                 <ComboBox x:Name="RolloverPolicyCombo" SelectionChanged="RolloverPolicy_Changed">
-                                    <ComboBoxItem Content="Заменять свежей копией без дубликатов" Tag="ReplaceWithoutDuplicate" />
-                                    <ComboBoxItem Content="Оставлять просроченной (одна копия)" Tag="KeepOverdueNoDuplicate" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Settings_RolloverReplace}" Tag="ReplaceWithoutDuplicate" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Settings_RolloverKeep}" Tag="KeepOverdueNoDuplicate" />
                                 </ComboBox>
                             </StackPanel>
                         </Border>
@@ -448,20 +464,20 @@
                                 Padding="14"
                                 Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="НАПОМИНАНИЯ И ЗВУК"
+                                <TextBlock Text="{DynamicResource Str_Settings_RemindersHeader}"
                                            FontSize="10.5"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            Margin="0,0,0,10" />
 
-                                <TextBlock Text="Способ оповещения" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource Str_Settings_DisplayMode}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <ComboBox x:Name="DisplayModeCombo" Margin="0,0,0,10" SelectionChanged="DisplayMode_Changed">
-                                    <ComboBoxItem Content="Окно будильника + уведомление Windows" Tag="Both" />
-                                    <ComboBoxItem Content="Только окно будильника" Tag="PopupOnly" />
-                                    <ComboBoxItem Content="Только уведомление Windows" Tag="WindowsNotificationOnly" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Settings_DisplayBoth}" Tag="Both" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Settings_DisplayPopup}" Tag="PopupOnly" />
+                                    <ComboBoxItem Content="{DynamicResource Str_Settings_DisplayToast}" Tag="WindowsNotificationOnly" />
                                 </ComboBox>
 
-                                <TextBlock Text="Звук будильника" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource Str_Settings_DefaultSound}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -469,23 +485,23 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <ComboBox x:Name="SoundCombo" Grid.Column="0" SelectionChanged="Sound_Changed">
-                                        <ComboBoxItem Content="Перезвон" Tag="Chime" />
-                                        <ComboBoxItem Content="Колокольчик" Tag="Bell" />
-                                        <ComboBoxItem Content="Мягкий пульс" Tag="SoftPulse" />
-                                        <ComboBoxItem Content="Будильник" Tag="DigitalAlarm" />
-                                        <ComboBoxItem Content="Свой файл (.wav/.mp3)" Tag="CustomFile" />
-                                        <ComboBoxItem Content="Без звука" Tag="None" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_Chime}" Tag="Chime" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_Bell}" Tag="Bell" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_SoftPulse}" Tag="SoftPulse" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_DigitalAlarm}" Tag="DigitalAlarm" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_CustomFile}" Tag="CustomFile" />
+                                        <ComboBoxItem Content="{DynamicResource Str_Sound_None}" Tag="None" />
                                     </ComboBox>
-                                    <Button Grid.Column="2" Style="{StaticResource SubtleButtonStyle}" Content="▶ Тест" Click="TestSound_Click" />
+                                    <Button Grid.Column="2" Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_TestSound}" Click="TestSound_Click" />
                                 </Grid>
 
                                 <StackPanel x:Name="CustomSoundPanel" Orientation="Horizontal" Margin="0,0,0,8" Visibility="Collapsed">
                                     <TextBox x:Name="CustomSoundPathBox" Style="{StaticResource ModernTextBoxStyle}" Width="300" IsReadOnly="True" Padding="8,4" Margin="0,0,6,0" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Выбрать..." Click="BrowseSound_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Common_Browse}" Click="BrowseSound_Click" />
                                 </StackPanel>
 
                                 <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="Громкость" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_Volume}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="VolumeValueText" Text="75%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" />
                                 </Grid>
                                 <Slider x:Name="VolumeSlider" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" ValueChanged="Volume_Changed" />
@@ -498,7 +514,7 @@
                                 CornerRadius="10"
                                 Padding="14">
                             <StackPanel>
-                                <TextBlock Text="ХРАНЕНИЕ ДАННЫХ И РЕЗЕРВНЫЕ КОПИИ"
+                                <TextBlock Text="{DynamicResource Str_Settings_StorageHeader}"
                                            FontSize="10.5"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
@@ -511,13 +527,13 @@
                                            Margin="0,0,0,10" />
 
                                 <WrapPanel Margin="0,0,0,8">
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Изменить папку..." Margin="0,0,6,6" Click="ChangeFolder_Click" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Открыть папку" Margin="0,0,6,6" Click="OpenFolder_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_ChangeFolder}" Margin="0,0,6,6" Click="ChangeFolder_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_OpenFolder}" Margin="0,0,6,6" Click="OpenFolder_Click" />
                                 </WrapPanel>
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Экспорт бэкапа..." Margin="0,0,6,0" Click="ExportBackup_Click" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Импорт бэкапа..." Click="ImportBackup_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_ExportBackup}" Margin="0,0,6,0" Click="ExportBackup_Click" />
+                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="{DynamicResource Str_Settings_ImportBackup}" Click="ImportBackup_Click" />
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -531,7 +547,7 @@
                     BorderBrush="{DynamicResource BorderSubtleBrush}"
                     BorderThickness="0,1,0,0">
                 <Button Style="{StaticResource AccentButtonStyle}"
-                        Content="Готово"
+                        Content="{DynamicResource Str_Common_Done}"
                         HorizontalAlignment="Right"
                         Padding="20,7"
                         Click="Close_Click" />

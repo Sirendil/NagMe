@@ -30,7 +30,9 @@ public partial class SettingsWindow : Window
     private sealed class SkinOptionItem
     {
         public required UiSkin Skin { get; init; }
-        public string DisplayName => Skin.IsBuiltIn ? Skin.Name : $"{Skin.Name} (свой)";
+        public string DisplayName => Skin.IsBuiltIn
+            ? Skin.Name
+            : $"{Skin.Name}{LocalizationManager.Get("Str_Settings_CustomSkinSuffix")}";
         public MediaBrush WindowPreviewBrush { get; init; } = System.Windows.Media.Brushes.Gray;
         public MediaBrush CardPreviewBrush { get; init; } = System.Windows.Media.Brushes.LightGray;
         public MediaBrush AccentPreviewBrush { get; init; } = System.Windows.Media.Brushes.DodgerBlue;
@@ -85,7 +87,7 @@ public partial class SettingsWindow : Window
         {
             new()
             {
-                DisplayName = "По умолчанию (из скина)",
+                DisplayName = LocalizationManager.Get("Str_Settings_FontDefaultSkin"),
                 FamilyName = null,
                 PreviewFontFamily = new MediaFontFamily("Segoe UI Variable Text, Segoe UI")
             }
@@ -191,7 +193,7 @@ public partial class SettingsWindow : Window
             PaletteSettingsSection.BorderBrush = (MediaBrush)FindResource("AccentBrush");
             PaletteStatusBadge.Background = (MediaBrush)FindResource("AccentBrush");
             PaletteStatusText.Foreground = (MediaBrush)FindResource("AccentTextBrush");
-            PaletteStatusText.Text = "Активно";
+            PaletteStatusText.Text = LocalizationManager.Get("Str_Settings_PaletteActive");
             PaletteLockedHintBar.Visibility = Visibility.Collapsed;
         }
         else
@@ -200,8 +202,8 @@ public partial class SettingsWindow : Window
             PaletteSettingsSection.BorderBrush = (MediaBrush)FindResource("BorderSubtleBrush");
             PaletteStatusBadge.Background = (MediaBrush)FindResource("PillBgBrush");
             PaletteStatusText.Foreground = (MediaBrush)FindResource("TextMutedBrush");
-            PaletteStatusText.Text = "Задаётся скином";
-            PaletteLockedHintText.Text = $"Палитра зафиксирована скином «{skin.Name}».";
+            PaletteStatusText.Text = LocalizationManager.Get("Str_Settings_PaletteLocked");
+            PaletteLockedHintText.Text = LocalizationManager.Format("Str_Settings_PaletteLockedHint", skin.Name);
             PaletteLockedHintBar.Visibility = Visibility.Visible;
         }
     }
@@ -260,6 +262,7 @@ public partial class SettingsWindow : Window
         UpdateBgImageUiState();
         UpdatePaletteControlsState();
 
+        SelectComboByTag(LanguageCombo, _settings.Language.ToString());
         ModeDesktopRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
         ModeFloatingRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.Floating;
         TopmostCheck.IsChecked = _settings.AlwaysOnTop;
@@ -293,7 +296,7 @@ public partial class SettingsWindow : Window
         bool hasImage = !string.IsNullOrWhiteSpace(_settings.BackgroundImagePath) && File.Exists(_settings.BackgroundImagePath);
         BgImageStatusText.Text = hasImage
             ? Path.GetFileName(_settings.BackgroundImagePath)
-            : "Не выбрано";
+            : LocalizationManager.Get("Str_Settings_BgNotSelected");
         ClearBgImageBtn.IsEnabled = hasImage;
         BgImageOptionsPanel.Visibility = hasImage ? Visibility.Visible : Visibility.Collapsed;
         BgImageOpacitySlider.Value = Math.Clamp(_settings.BackgroundImageOpacity, 0.05, 1.0);
@@ -429,7 +432,7 @@ public partial class SettingsWindow : Window
         var name = SkinNameBox.Text.Trim();
         if (string.IsNullOrEmpty(name))
         {
-            System.Windows.MessageBox.Show("Введите название скина.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Settings_ErrSkinName"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
             SkinNameBox.Focus();
             return;
         }
@@ -454,7 +457,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Не удалось сохранить скин: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrSkinSave", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -477,12 +480,12 @@ public partial class SettingsWindow : Window
         var url = SkinUrlBox.Text.Trim();
         if (string.IsNullOrEmpty(url))
         {
-            ShowSkinStatus("Введите ссылку на JSON-файл скина.", isError: true);
+            ShowSkinStatus(LocalizationManager.Get("Str_Settings_ErrSkinUrl"), isError: true);
             return;
         }
 
         ConfirmDownloadSkinBtn.IsEnabled = false;
-        ShowSkinStatus("Загрузка...", isError: false);
+        ShowSkinStatus(LocalizationManager.Get("Str_Common_Loading"), isError: false);
 
         try
         {
@@ -504,12 +507,12 @@ public partial class SettingsWindow : Window
                     _loading = false;
                 }
                 NotifyChanged();
-                ShowSkinStatus($"Загружено скинов: {downloaded.Count}. Активирован «{first.Name}».", isError: false);
+                ShowSkinStatus(LocalizationManager.Format("Str_Settings_SkinDownloaded", downloaded.Count, first.Name), isError: false);
             }
         }
         catch (Exception ex)
         {
-            ShowSkinStatus($"Ошибка загрузки: {ex.Message}", isError: true);
+            ShowSkinStatus(LocalizationManager.Format("Str_Settings_ErrDownload", ex.Message), isError: true);
         }
         finally
         {
@@ -554,8 +557,8 @@ public partial class SettingsWindow : Window
     {
         using var dialog = new Forms.OpenFileDialog
         {
-            Filter = "Скин NagMe (*.json)|*.json|Все файлы (*.*)|*.*",
-            Title = "Импорт скина"
+            Filter = LocalizationManager.Get("Str_Settings_SkinFilter"),
+            Title = LocalizationManager.Get("Str_Settings_SkinImportTitle")
         };
         if (dialog.ShowDialog() != Forms.DialogResult.OK)
             return;
@@ -580,7 +583,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Не удалось импортировать скин: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrSkinImport", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -589,9 +592,9 @@ public partial class SettingsWindow : Window
         var active = (SkinCombo.SelectedItem as SkinOptionItem)?.Skin ?? _skinService.ResolveSkin(_settings.ActiveSkinId);
         using var dialog = new Forms.SaveFileDialog
         {
-            Filter = "Скин NagMe (*.json)|*.json",
+            Filter = LocalizationManager.Get("Str_Settings_SkinExportFilter"),
             FileName = $"{(string.IsNullOrWhiteSpace(active.Id) ? "nagme-skin" : active.Id)}.json",
-            Title = "Экспорт скина"
+            Title = LocalizationManager.Get("Str_Settings_SkinExportTitle")
         };
         if (dialog.ShowDialog() != Forms.DialogResult.OK)
             return;
@@ -599,11 +602,11 @@ public partial class SettingsWindow : Window
         try
         {
             _skinService.ExportSkinToFile(active, dialog.FileName);
-            System.Windows.MessageBox.Show("Скин сохранён в файл.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Settings_SkinExported"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Не удалось экспортировать скин: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrSkinExport", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -613,7 +616,7 @@ public partial class SettingsWindow : Window
             return;
 
         var confirm = System.Windows.MessageBox.Show(
-            $"Удалить пользовательский скин «{opt.Skin.Name}»?",
+            LocalizationManager.Format("Str_Settings_SkinDeleteConfirm", opt.Skin.Name),
             "NagMe",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
@@ -641,8 +644,8 @@ public partial class SettingsWindow : Window
     {
         using var dialog = new Forms.OpenFileDialog
         {
-            Filter = "Изображения (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp|Все файлы (*.*)|*.*",
-            Title = "Выберите фоновую картинку для виджета"
+            Filter = LocalizationManager.Get("Str_Settings_BgFilter"),
+            Title = LocalizationManager.Get("Str_Settings_BgDialogTitle")
         };
         if (dialog.ShowDialog() != Forms.DialogResult.OK)
             return;
@@ -657,7 +660,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Не удалось загрузить картинку: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrBgLoad", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -676,14 +679,14 @@ public partial class SettingsWindow : Window
         var url = BgImageUrlBox.Text.Trim();
         if (string.IsNullOrEmpty(url))
         {
-            BgUrlStatusText.Text = "Введите ссылку на изображение.";
+            BgUrlStatusText.Text = LocalizationManager.Get("Str_Settings_ErrBgUrl");
             BgUrlStatusText.Foreground = (MediaBrush)FindResource("DangerBrush");
             BgUrlStatusText.Visibility = Visibility.Visible;
             return;
         }
 
         ConfirmBgUrlBtn.IsEnabled = false;
-        BgUrlStatusText.Text = "Загрузка...";
+        BgUrlStatusText.Text = LocalizationManager.Get("Str_Common_Loading");
         BgUrlStatusText.Foreground = (MediaBrush)FindResource("TextSecondaryBrush");
         BgUrlStatusText.Visibility = Visibility.Visible;
 
@@ -698,7 +701,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            BgUrlStatusText.Text = $"Ошибка загрузки: {ex.Message}";
+            BgUrlStatusText.Text = LocalizationManager.Format("Str_Settings_ErrDownload", ex.Message);
             BgUrlStatusText.Foreground = (MediaBrush)FindResource("DangerBrush");
             BgUrlStatusText.Visibility = Visibility.Visible;
         }
@@ -837,9 +840,50 @@ public partial class SettingsWindow : Window
         OpacitySlider.IsEnabled = !disabled;
         OpacitySlider.Opacity = disabled ? 0.45 : 1.0;
         OpacityValueText.Text = disabled
-            ? "100% (откл.)"
+            ? LocalizationManager.Get("Str_Settings_OpacityDisabled")
             : $"{Math.Round(_settings.BackgroundOpacity * 100)}%";
     }
+
+    private void LanguageCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        var tag = (LanguageCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+        if (!Enum.TryParse<AppLanguage>(tag, out var lang))
+            return;
+
+        _settings.Language = lang;
+        LocalizationManager.Apply(lang);
+
+        _loading = true;
+        try
+        {
+            LoadFontOptions();
+            LoadSkinsList();
+            LoadValues();
+            UpdatePaletteControlsState();
+            UpdateTransparencyUiState();
+            UpdateBgImageUiState();
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        NotifyChanged();
+    }
+
+    internal void SelectTabForCapture(int index)
+    {
+        SettingsTabSkins.IsChecked = index == 0;
+        SettingsTabAppearance.IsChecked = index == 1;
+        SettingsTabWidget.IsChecked = index == 2;
+        SettingsTabSoundData.IsChecked = index == 3;
+        SettingsScrollViewer?.ScrollToTop();
+    }
+
+    internal void ScrollToTopForCapture() => SettingsScrollViewer?.ScrollToTop();
+
+    internal void SetDataDirTextForCapture(string path) => DataDirText.Text = path;
 
     private void WindowMode_Changed(object sender, RoutedEventArgs e)
     {
@@ -947,8 +991,8 @@ public partial class SettingsWindow : Window
     {
         using var dialog = new Forms.OpenFileDialog
         {
-            Filter = "Аудио файлы (*.wav;*.mp3)|*.wav;*.mp3|Все файлы (*.*)|*.*",
-            Title = "Выберите звук будильника"
+            Filter = LocalizationManager.Get("Str_Settings_SoundFilter"),
+            Title = LocalizationManager.Get("Str_Settings_SoundDialogTitle")
         };
         if (dialog.ShowDialog() == Forms.DialogResult.OK)
         {
@@ -962,7 +1006,7 @@ public partial class SettingsWindow : Window
     {
         using var dialog = new Forms.FolderBrowserDialog
         {
-            Description = "Выберите папку для хранения данных NagMe",
+            Description = LocalizationManager.Get("Str_Settings_FolderDialogDesc"),
             SelectedPath = _storage.DataDirectory,
             UseDescriptionForTitle = true
         };
@@ -973,11 +1017,11 @@ public partial class SettingsWindow : Window
                 _storage.ChangeDataDirectory(dialog.SelectedPath, moveExistingData: true);
                 SoundSynthesizer.EnsureBuiltInSounds(_storage.SoundsDirectory);
                 DataDirText.Text = _storage.DataDirectory;
-                System.Windows.MessageBox.Show("Папка хранения обновлена, данные скопированы.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Settings_FolderUpdated"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"Не удалось изменить папку: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrFolder", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -994,7 +1038,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Не удалось открыть папку: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrOpenFolder", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1002,9 +1046,9 @@ public partial class SettingsWindow : Window
     {
         using var dialog = new Forms.SaveFileDialog
         {
-            Filter = "Резервная копия JSON (*.json)|*.json",
+            Filter = LocalizationManager.Get("Str_Settings_BackupFilter"),
             FileName = $"NagMe-backup-{DateTime.Now:yyyy-MM-dd}.json",
-            Title = "Экспорт резервной копии"
+            Title = LocalizationManager.Get("Str_Settings_BackupExportTitle")
         };
         if (dialog.ShowDialog() == Forms.DialogResult.OK)
         {
@@ -1012,11 +1056,11 @@ public partial class SettingsWindow : Window
             {
                 var data = _storage.LoadData();
                 _storage.ExportBackup(dialog.FileName, data, _settings);
-                System.Windows.MessageBox.Show("Резервная копия сохранена.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Settings_BackupSaved"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"Ошибка экспорта: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrExport", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -1025,13 +1069,13 @@ public partial class SettingsWindow : Window
     {
         using var dialog = new Forms.OpenFileDialog
         {
-            Filter = "Резервная копия JSON (*.json)|*.json",
-            Title = "Импорт резервной копии"
+            Filter = LocalizationManager.Get("Str_Settings_BackupFilter"),
+            Title = LocalizationManager.Get("Str_Settings_BackupImportTitle")
         };
         if (dialog.ShowDialog() == Forms.DialogResult.OK)
         {
             var confirm = System.Windows.MessageBox.Show(
-                "Текущие задачи и настройки будут заменены данными из резервной копии. Продолжить?",
+                LocalizationManager.Get("Str_Settings_BackupImportConfirm"),
                 "NagMe",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -1042,12 +1086,12 @@ public partial class SettingsWindow : Window
             {
                 var bundle = _storage.ImportBackup(dialog.FileName);
                 _onBackupImported(bundle);
-                System.Windows.MessageBox.Show("Резервная копия восстановлена.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show(LocalizationManager.Get("Str_Settings_BackupRestored"), "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
                 Close();
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"Ошибка импорта: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Windows.MessageBox.Show(LocalizationManager.Format("Str_Settings_ErrImport", ex.Message), "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

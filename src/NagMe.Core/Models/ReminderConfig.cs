@@ -45,17 +45,20 @@ public sealed class ReminderConfig
         };
     }
 
-    public string GetShortSummary()
+    public string GetShortSummary(bool? isRussian = null)
     {
         if (!IsEnabled || Mode == ReminderMode.None)
             return string.Empty;
 
+        bool ru = isRussian ?? Services.LocalizationCore.IsRussian;
         return Mode switch
         {
             ReminderMode.AtTime when TimeOfDay.HasValue => $"{TimeOfDay.Value:HH\\:mm}",
-            ReminderMode.Interval => $"каждые {IntervalMinutes} м",
-            ReminderMode.AtTimeThenInterval when TimeOfDay.HasValue => $"{TimeOfDay.Value:HH\\:mm} · {IntervalMinutes} м",
-            ReminderMode.AtTimeThenInterval => $"каждые {IntervalMinutes} м",
+            ReminderMode.Interval => ru ? $"каждые {IntervalMinutes} м" : $"every {IntervalMinutes}m",
+            ReminderMode.AtTimeThenInterval when TimeOfDay.HasValue => ru
+                ? $"{TimeOfDay.Value:HH\\:mm} · {IntervalMinutes} м"
+                : $"{TimeOfDay.Value:HH\\:mm} · {IntervalMinutes}m",
+            ReminderMode.AtTimeThenInterval => ru ? $"каждые {IntervalMinutes} м" : $"every {IntervalMinutes}m",
             _ => string.Empty
         };
     }

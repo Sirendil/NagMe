@@ -31,15 +31,21 @@ public sealed class TrayIconService : IDisposable
     private readonly MenuItem _showHideItem;
     private readonly MenuItem _compactItem;
     private readonly MenuItem _ghostModeItem;
+    private readonly MenuItem _modeMenu;
     private readonly MenuItem _desktopModeItem;
     private readonly MenuItem _floatingModeItem;
     private readonly MenuItem _topmostItem;
     private readonly MenuItem _lockPosItem;
+    private readonly MenuItem _quietMenu;
     private readonly MenuItem _quietOffItem;
     private readonly MenuItem _quiet30mItem;
     private readonly MenuItem _quiet1hItem;
     private readonly MenuItem _quiet2hItem;
     private readonly MenuItem _quietIndefItem;
+    private readonly MenuItem _settingsItem;
+    private readonly MenuItem _exitItem;
+
+    internal ContextMenu TrayMenuForCapture => _trayMenu;
 
     private Window? _menuHostWindow;
     private Icon? _currentIcon;
@@ -61,65 +67,65 @@ public sealed class TrayIconService : IDisposable
         _trayMenu = new ContextMenu();
         _trayMenu.Closed += (_, _) => _menuHostWindow?.Hide();
 
-        _showHideItem = CreateMenuItem("Показать / Скрыть", "\uE8A7");
+        _showHideItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_ShowHide"), "\uE8A7");
         _showHideItem.Click += (_, _) => ToggleVisibilityRequested?.Invoke();
 
-        _compactItem = CreateMenuItem("Компактный режим", "\uE921");
+        _compactItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_Compact"), "\uE921");
         _compactItem.Click += (_, _) => ToggleCompactRequested?.Invoke();
 
-        _ghostModeItem = CreateMenuItem("Почти прозрачный (при наведении)", "\uED1A");
+        _ghostModeItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_Ghost"), "\uED1A");
         _ghostModeItem.Click += (_, _) => ToggleGhostModeRequested?.Invoke();
 
-        var modeMenu = CreateMenuItem("Режим окна", "\uE7F4");
-        _desktopModeItem = CreateMenuItem("На рабочем столе");
+        _modeMenu = CreateMenuItem(LocalizationManager.Get("Str_Tray_WindowMode"), "\uE7F4");
+        _desktopModeItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_DesktopMode"));
         _desktopModeItem.Click += (_, _) => WindowModeRequested?.Invoke(WidgetWindowMode.DesktopPinned);
-        _floatingModeItem = CreateMenuItem("Плавающее окно");
+        _floatingModeItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_FloatingMode"));
         _floatingModeItem.Click += (_, _) => WindowModeRequested?.Invoke(WidgetWindowMode.Floating);
-        modeMenu.Items.Add(_desktopModeItem);
-        modeMenu.Items.Add(_floatingModeItem);
+        _modeMenu.Items.Add(_desktopModeItem);
+        _modeMenu.Items.Add(_floatingModeItem);
 
-        _topmostItem = CreateMenuItem("Поверх всех окон", "\uE718");
+        _topmostItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_AlwaysOnTop"), "\uE718");
         _topmostItem.Click += (_, _) => ToggleTopmostRequested?.Invoke();
 
-        _lockPosItem = CreateMenuItem("Закрепить позицию", "\uE72E");
+        _lockPosItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_LockPosition"), "\uE72E");
         _lockPosItem.Click += (_, _) => ToggleLockPositionRequested?.Invoke();
 
-        var quietMenu = CreateMenuItem("Тихий режим", "\uEA8F");
-        _quietOffItem = CreateMenuItem("Выключен");
+        _quietMenu = CreateMenuItem(LocalizationManager.Get("Str_Tray_QuietMode"), "\uEA8F");
+        _quietOffItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_QuietOff"));
         _quietOffItem.Click += (_, _) => SetQuietModeRequested?.Invoke(null);
-        _quiet30mItem = CreateMenuItem("На 30 минут");
+        _quiet30mItem = CreateMenuItem(LocalizationManager.Get("Str_Quiet_30m"));
         _quiet30mItem.Click += (_, _) => SetQuietModeRequested?.Invoke(30);
-        _quiet1hItem = CreateMenuItem("На 1 час");
+        _quiet1hItem = CreateMenuItem(LocalizationManager.Get("Str_Quiet_1h"));
         _quiet1hItem.Click += (_, _) => SetQuietModeRequested?.Invoke(60);
-        _quiet2hItem = CreateMenuItem("На 2 часа");
+        _quiet2hItem = CreateMenuItem(LocalizationManager.Get("Str_Quiet_2h"));
         _quiet2hItem.Click += (_, _) => SetQuietModeRequested?.Invoke(120);
-        _quietIndefItem = CreateMenuItem("До отключения");
+        _quietIndefItem = CreateMenuItem(LocalizationManager.Get("Str_Quiet_UntilOff"));
         _quietIndefItem.Click += (_, _) => SetQuietModeRequested?.Invoke(-1);
-        quietMenu.Items.Add(_quietOffItem);
-        quietMenu.Items.Add(new Separator());
-        quietMenu.Items.Add(_quiet30mItem);
-        quietMenu.Items.Add(_quiet1hItem);
-        quietMenu.Items.Add(_quiet2hItem);
-        quietMenu.Items.Add(_quietIndefItem);
+        _quietMenu.Items.Add(_quietOffItem);
+        _quietMenu.Items.Add(new Separator());
+        _quietMenu.Items.Add(_quiet30mItem);
+        _quietMenu.Items.Add(_quiet1hItem);
+        _quietMenu.Items.Add(_quiet2hItem);
+        _quietMenu.Items.Add(_quietIndefItem);
 
-        var settingsItem = CreateMenuItem("Настройки...", "\uE713");
-        settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke();
+        _settingsItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_Settings"), "\uE713");
+        _settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke();
 
-        var exitItem = CreateMenuItem("Выход", "\uE7E8", "DangerBrush");
-        exitItem.Click += (_, _) => ExitRequested?.Invoke();
+        _exitItem = CreateMenuItem(LocalizationManager.Get("Str_Tray_Exit"), "\uE7E8", "DangerBrush");
+        _exitItem.Click += (_, _) => ExitRequested?.Invoke();
 
         _trayMenu.Items.Add(_showHideItem);
         _trayMenu.Items.Add(_compactItem);
         _trayMenu.Items.Add(_ghostModeItem);
         _trayMenu.Items.Add(new Separator());
-        _trayMenu.Items.Add(modeMenu);
+        _trayMenu.Items.Add(_modeMenu);
         _trayMenu.Items.Add(_topmostItem);
         _trayMenu.Items.Add(_lockPosItem);
         _trayMenu.Items.Add(new Separator());
-        _trayMenu.Items.Add(quietMenu);
-        _trayMenu.Items.Add(settingsItem);
+        _trayMenu.Items.Add(_quietMenu);
+        _trayMenu.Items.Add(_settingsItem);
         _trayMenu.Items.Add(new Separator());
-        _trayMenu.Items.Add(exitItem);
+        _trayMenu.Items.Add(_exitItem);
 
         var customIcon = LoadAppIcon();
         if (customIcon != null)
@@ -136,10 +142,12 @@ public sealed class TrayIconService : IDisposable
         _notifyIcon = new Forms.NotifyIcon
         {
             Icon = _currentIcon,
-            Text = "NagMe — Список дел",
+            Text = LocalizationManager.Get("Str_Tray_Tooltip"),
             ContextMenuStrip = null,
             Visible = true
         };
+
+        LocalizationManager.LanguageChanged += RefreshLocalization;
 
         _notifyIcon.MouseUp += (_, e) =>
         {
@@ -309,12 +317,42 @@ public sealed class TrayIconService : IDisposable
             Apply();
     }
 
+    public void RefreshLocalization()
+    {
+        void Apply()
+        {
+            _showHideItem.Header = LocalizationManager.Get("Str_Tray_ShowHide");
+            _compactItem.Header = LocalizationManager.Get("Str_Tray_Compact");
+            _ghostModeItem.Header = LocalizationManager.Get("Str_Tray_Ghost");
+            _modeMenu.Header = LocalizationManager.Get("Str_Tray_WindowMode");
+            _desktopModeItem.Header = LocalizationManager.Get("Str_Tray_DesktopMode");
+            _floatingModeItem.Header = LocalizationManager.Get("Str_Tray_FloatingMode");
+            _topmostItem.Header = LocalizationManager.Get("Str_Tray_AlwaysOnTop");
+            _lockPosItem.Header = LocalizationManager.Get("Str_Tray_LockPosition");
+            _quietMenu.Header = LocalizationManager.Get("Str_Tray_QuietMode");
+            _quietOffItem.Header = LocalizationManager.Get("Str_Tray_QuietOff");
+            _quiet30mItem.Header = LocalizationManager.Get("Str_Quiet_30m");
+            _quiet1hItem.Header = LocalizationManager.Get("Str_Quiet_1h");
+            _quiet2hItem.Header = LocalizationManager.Get("Str_Quiet_2h");
+            _quietIndefItem.Header = LocalizationManager.Get("Str_Quiet_UntilOff");
+            _settingsItem.Header = LocalizationManager.Get("Str_Tray_Settings");
+            _exitItem.Header = LocalizationManager.Get("Str_Tray_Exit");
+            _notifyIcon.Text = LocalizationManager.Get("Str_Tray_Tooltip");
+        }
+
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+            dispatcher.Invoke(Apply);
+        else
+            Apply();
+    }
+
     public void ShowNotification(string title, string message)
     {
         try
         {
             var safeTitle = string.IsNullOrWhiteSpace(title) ? "NagMe" : title;
-            var safeMsg = string.IsNullOrWhiteSpace(message) ? "Напоминание о деле" : message;
+            var safeMsg = string.IsNullOrWhiteSpace(message) ? LocalizationManager.Get("Str_Tray_DefaultAlertMsg") : message;
             _notifyIcon.ShowBalloonTip(5000, safeTitle, safeMsg, Forms.ToolTipIcon.Info);
         }
         catch
@@ -376,6 +414,7 @@ public sealed class TrayIconService : IDisposable
 
     public void Dispose()
     {
+        LocalizationManager.LanguageChanged -= RefreshLocalization;
         try
         {
             _trayMenu.IsOpen = false;

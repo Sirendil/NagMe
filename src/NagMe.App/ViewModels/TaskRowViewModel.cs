@@ -235,7 +235,7 @@ public sealed class TaskRowViewModel : INotifyPropertyChanged
 
     public bool HasCarryover => CarryoverDays > 0 && !Item.IsCompleted;
 
-    public string CarryoverText => $"+{CarryoverDays} дн.";
+    public string CarryoverText => LocalizationManager.Format("Str_Task_CarryoverFormat", CarryoverDays);
 
     public bool HasReminder => Item.Reminder.IsEnabled && Item.Reminder.Mode != ReminderMode.None && !Item.IsCompleted;
 
@@ -278,11 +278,11 @@ public sealed class TaskRowViewModel : INotifyPropertyChanged
                 parts.Add(notePreview);
             }
             if (HasReminder)
-                parts.Add($"Напоминание: {ReminderText}");
+                parts.Add(LocalizationManager.Format("Str_Task_TooltipReminder", ReminderText));
             if (HasCarryover)
-                parts.Add($"Перенесено с {Item.CreatedLogicalDate:dd.MM.yyyy} ({CarryoverText})");
+                parts.Add(LocalizationManager.Format("Str_Task_TooltipCarryover", $"{Item.CreatedLogicalDate:dd.MM.yyyy}", CarryoverText));
             if (HasNotes || Item.Title.Length > 100)
-                parts.Add("Нажмите на задачу, чтобы прочитать целиком");
+                parts.Add(LocalizationManager.Get("Str_Task_TooltipExpandHint"));
             return string.Join("\n", parts);
         }
     }
@@ -294,7 +294,7 @@ public sealed class RecurrenceRuleRowViewModel
 
     public string Title => Rule.Title;
 
-    public string Summary => Rule.GetRussianSummary();
+    public string Summary => Rule.GetLocalizedSummary();
 
     public bool IsEnabled => Rule.IsEnabled;
 
@@ -306,7 +306,7 @@ public sealed class RecurrenceRuleRowViewModel
 
     public bool HasSubtasks => SubtaskCount > 0;
 
-    public string SubtasksText => $"Подзадач: {SubtaskCount}";
+    public string SubtasksText => LocalizationManager.Format("Str_Rule_SubtasksCount", SubtaskCount);
 
     public bool HasColorTag => !string.IsNullOrWhiteSpace(Rule.ColorTag);
 

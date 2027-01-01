@@ -58,3 +58,10 @@ public enum BuiltInSound
     CustomFile,
     None
 }
+
+public enum AppLanguage
+{
+    Auto,
+    English,
+    Russian
+}

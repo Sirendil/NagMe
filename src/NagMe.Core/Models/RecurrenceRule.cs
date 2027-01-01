@@ -91,23 +91,40 @@ public sealed class RecurrenceRule
         };
     }
 
-    public string GetRussianSummary()
+    public string GetLocalizedSummary() => GetSummary(Services.LocalizationCore.IsRussian);
+
+    public string GetRussianSummary() => GetSummary(isRussian: true);
+
+    public string GetSummary(bool isRussian)
     {
+        if (isRussian)
+        {
+            return Pattern switch
+            {
+                RecurrencePattern.Daily when Interval <= 1 => "Каждый день",
+                RecurrencePattern.Daily => $"Каждые {Interval} дн.",
+                RecurrencePattern.Weekly => FormatWeeklySummary(isRussian: true),
+                RecurrencePattern.Monthly => $"Ежемесячно {DayOfMonth}-го",
+                RecurrencePattern.Yearly => $"Ежегодно {DayOfMonth} {GetMonthGenitive(MonthOfYear)}",
+                _ => "Повтор"
+            };
+        }
+
         return Pattern switch
         {
-            RecurrencePattern.Daily when Interval <= 1 => "Каждый день",
-            RecurrencePattern.Daily => $"Каждые {Interval} дн.",
-            RecurrencePattern.Weekly => FormatWeeklySummary(),
-            RecurrencePattern.Monthly => $"Ежемесячно {DayOfMonth}-го",
-            RecurrencePattern.Yearly => $"Ежегодно {DayOfMonth} {GetMonthGenitive(MonthOfYear)}",
-            _ => "Повтор"
+            RecurrencePattern.Daily when Interval <= 1 => "Every day",
+            RecurrencePattern.Daily => $"Every {Interval} d.",
+            RecurrencePattern.Weekly => FormatWeeklySummary(isRussian: false),
+            RecurrencePattern.Monthly => $"Monthly on day {DayOfMonth}",
+            RecurrencePattern.Yearly => $"Yearly on {GetMonthNominative(MonthOfYear, isRussian: false)} {DayOfMonth}",
+            _ => "Repeat"
         };
     }
 
-    private string FormatWeeklySummary()
+    private string FormatWeeklySummary(bool isRussian)
     {
         if (DaysOfWeek.Count == 0)
-            return "По дням недели (не выбрано)";
+            return isRussian ? "По дням недели (не выбрано)" : "Weekly (none selected)";
 
         var ordered = new[]
         {
@@ -117,30 +134,44 @@ public sealed class RecurrenceRule
 
         var selected = ordered.Where(d => DaysOfWeek.Contains(d)).ToList();
         if (selected.Count == 7)
-            return "Каждый день";
+            return isRussian ? "Каждый день" : "Every day";
         if (selected.Count == 5 &&
             !DaysOfWeek.Contains(DayOfWeek.Saturday) &&
             !DaysOfWeek.Contains(DayOfWeek.Sunday))
-            return "По будням";
+            return isRussian ? "По будням" : "Weekdays";
         if (selected.Count == 2 &&
             DaysOfWeek.Contains(DayOfWeek.Saturday) &&
             DaysOfWeek.Contains(DayOfWeek.Sunday))
-            return "По выходным";
+            return isRussian ? "По выходным" : "Weekends";
 
-        return string.Join(", ", selected.Select(GetDayShort));
+        return string.Join(", ", selected.Select(d => GetDayShort(d, isRussian)));
     }
 
-    public static string GetDayShort(DayOfWeek day) => day switch
-    {
-        DayOfWeek.Monday => "Пн",
-        DayOfWeek.Tuesday => "Вт",
-        DayOfWeek.Wednesday => "Ср",
-        DayOfWeek.Thursday => "Чт",
-        DayOfWeek.Friday => "Пт",
-        DayOfWeek.Saturday => "Сб",
-        DayOfWeek.Sunday => "Вс",
-        _ => ""
-    };
+    public static string GetDayShort(DayOfWeek day) => GetDayShort(day, isRussian: true);
+
+    public static string GetDayShort(DayOfWeek day, bool isRussian) => isRussian
+        ? day switch
+        {
+            DayOfWeek.Monday => "Пн",
+            DayOfWeek.Tuesday => "Вт",
+            DayOfWeek.Wednesday => "Ср",
+            DayOfWeek.Thursday => "Чт",
+            DayOfWeek.Friday => "Пт",
+            DayOfWeek.Saturday => "Сб",
+            DayOfWeek.Sunday => "Вс",
+            _ => ""
+        }
+        : day switch
+        {
+            DayOfWeek.Monday => "Mon",
+            DayOfWeek.Tuesday => "Tue",
+            DayOfWeek.Wednesday => "Wed",
+            DayOfWeek.Thursday => "Thu",
+            DayOfWeek.Friday => "Fri",
+            DayOfWeek.Saturday => "Sat",
+            DayOfWeek.Sunday => "Sun",
+            _ => ""
+        };
 
     public static string GetMonthGenitive(int month) => month switch
     {
@@ -159,20 +190,39 @@ public sealed class RecurrenceRule
         _ => ""
     };
 
-    public static string GetMonthNominative(int month) => month switch
-    {
-        1 => "Январь",
-        2 => "Февраль",
-        3 => "Март",
-        4 => "Апрель",
-        5 => "Май",
-        6 => "Июнь",
-        7 => "Июль",
-        8 => "Август",
-        9 => "Сентябрь",
-        10 => "Октябрь",
-        11 => "Ноябрь",
-        12 => "Декабрь",
-        _ => ""
-    };
+    public static string GetMonthNominative(int month) => GetMonthNominative(month, isRussian: true);
+
+    public static string GetMonthNominative(int month, bool isRussian) => isRussian
+        ? month switch
+        {
+            1 => "Январь",
+            2 => "Февраль",
+            3 => "Март",
+            4 => "Апрель",
+            5 => "Май",
+            6 => "Июнь",
+            7 => "Июль",
+            8 => "Август",
+            9 => "Сентябрь",
+            10 => "Октябрь",
+            11 => "Ноябрь",
+            12 => "Декабрь",
+            _ => ""
+        }
+        : month switch
+        {
+            1 => "January",
+            2 => "February",
+            3 => "March",
+            4 => "April",
+            5 => "May",
+            6 => "June",
+            7 => "July",
+            8 => "August",
+            9 => "September",
+            10 => "October",
+            11 => "November",
+            12 => "December",
+            _ => ""
+        };
 }

@@ -413,9 +413,9 @@ public sealed class ThemeManager : IDisposable
             Id = string.Empty,
             Name = name,
             Description = string.IsNullOrWhiteSpace(description)
-                ? "Сохранённый пользовательский скин"
+                ? (LocalizationManager.IsRussian ? "Сохранённый пользовательский скин" : "Saved custom skin")
                 : description.Trim(),
-            Author = "Пользователь",
+            Author = LocalizationManager.IsRussian ? "Пользователь" : "User",
             IsBuiltIn = false,
             BaseTheme = IsCurrentThemeDark ? AppThemeMode.Dark : AppThemeMode.Light,
             UseCustomPalette = true,
