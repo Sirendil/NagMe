@@ -9,6 +9,7 @@ using NagMe.App.Services;
 using NagMe.Core.Models;
 using NagMe.Core.Services;
 using Forms = System.Windows.Forms;
+using MediaBrush = System.Windows.Media.Brush;
 using MediaColor = System.Windows.Media.Color;
 using Button = System.Windows.Controls.Button;
 using AppThemeMode = NagMe.Core.Models.ThemeMode;
@@ -24,16 +25,30 @@ public partial class SettingsWindow : Window
         "#B146C2", "#E3008C", "#E74856", "#FF8C00"
     };
 
+    private sealed class SkinOptionItem
+    {
+        public required UiSkin Skin { get; init; }
+        public string DisplayName => Skin.IsBuiltIn ? Skin.Name : $"{Skin.Name} (свой)";
+        public MediaBrush WindowPreviewBrush { get; init; } = System.Windows.Media.Brushes.Gray;
+        public MediaBrush CardPreviewBrush { get; init; } = System.Windows.Media.Brushes.LightGray;
+        public MediaBrush AccentPreviewBrush { get; init; } = System.Windows.Media.Brushes.DodgerBlue;
+    }
+
     private readonly AppSettings _settings;
     private readonly StorageService _storage;
+    private readonly SkinService _skinService;
+    private readonly ThemeManager _themeManager;
     private readonly SoundPlayerService _soundPlayer;
     private readonly Action _onSettingsChanged;
     private readonly Action<BackupBundle> _onBackupImported;
     private bool _loading = true;
+    private List<SkinOptionItem> _skinOptions = new();
 
     public SettingsWindow(
         AppSettings settings,
         StorageService storage,
+        SkinService skinService,
+        ThemeManager themeManager,
         SoundPlayerService soundPlayer,
         Action onSettingsChanged,
         Action<BackupBundle> onBackupImported)
@@ -41,10 +56,13 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _settings = settings;
         _storage = storage;
+        _skinService = skinService;
+        _themeManager = themeManager;
         _soundPlayer = soundPlayer;
         _onSettingsChanged = onSettingsChanged;
         _onBackupImported = onBackupImported;
 
+        LoadSkinsList();
         LoadValues();
         BuildAccentSwatches();
         _loading = false;
@@ -55,6 +73,7 @@ public partial class SettingsWindow : Window
         _loading = true;
         try
         {
+            LoadSkinsList();
             LoadValues();
             BuildAccentSwatches();
         }
@@ -62,6 +81,56 @@ public partial class SettingsWindow : Window
         {
             _loading = false;
         }
+    }
+
+    private void LoadSkinsList()
+    {
+        var skins = _skinService.GetAllSkins();
+        _skinOptions = skins.Select(s =>
+        {
+            var winColor = s.UseCustomPalette
+                ? ThemeManager.ParseHexColor(s.WindowBgHex, MediaColor.FromRgb(0x1E, 0x1F, 0x24))
+                : MediaColor.FromRgb(0x1E, 0x24, 0x30);
+            var cardColor = s.UseCustomPalette
+                ? ThemeManager.ParseHexColor(s.CardBgHex, MediaColor.FromRgb(0x2D, 0x2F, 0x37))
+                : MediaColor.FromRgb(0x32, 0x38, 0x46);
+            var accentColor = s.UseCustomPalette
+                ? ThemeManager.ParseHexColor(s.AccentHex, MediaColor.FromRgb(0x00, 0x78, 0xD4))
+                : MediaColor.FromRgb(0x00, 0x78, 0xD4);
+
+            var wb = new SolidColorBrush(winColor); wb.Freeze();
+            var cb = new SolidColorBrush(cardColor); cb.Freeze();
+            var ab = new SolidColorBrush(accentColor); ab.Freeze();
+
+            return new SkinOptionItem
+            {
+                Skin = s,
+                WindowPreviewBrush = wb,
+                CardPreviewBrush = cb,
+                AccentPreviewBrush = ab
+            };
+        }).ToList();
+
+        SkinCombo.ItemsSource = _skinOptions;
+        var active = _skinOptions.FirstOrDefault(o => string.Equals(o.Skin.Id, _settings.ActiveSkinId, StringComparison.OrdinalIgnoreCase))
+                     ?? _skinOptions.FirstOrDefault();
+        SkinCombo.SelectedItem = active;
+        UpdateSkinDetails(active?.Skin);
+    }
+
+    private void UpdateSkinDetails(UiSkin? skin)
+    {
+        if (skin == null)
+        {
+            SkinDescriptionText.Text = string.Empty;
+            DeleteSkinBtn.IsEnabled = false;
+            return;
+        }
+
+        SkinDescriptionText.Text = string.IsNullOrWhiteSpace(skin.Author)
+            ? skin.Description
+            : $"{skin.Description} · {skin.Author}";
+        DeleteSkinBtn.IsEnabled = !skin.IsBuiltIn;
     }
 
     private void LoadValues()
@@ -83,6 +152,7 @@ public partial class SettingsWindow : Window
         GhostOpacityValueText.Text = $"{Math.Round(_settings.GhostIdleOpacity * 100)}%";
         GhostOpacityPanel.Visibility = _settings.GhostHoverMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateTransparencyUiState();
+        UpdateBgImageUiState();
 
         ModeDesktopRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
         ModeFloatingRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.Floating;
@@ -112,6 +182,19 @@ public partial class SettingsWindow : Window
         DataDirText.Text = _storage.DataDirectory;
     }
 
+    private void UpdateBgImageUiState()
+    {
+        bool hasImage = !string.IsNullOrWhiteSpace(_settings.BackgroundImagePath) && File.Exists(_settings.BackgroundImagePath);
+        BgImageStatusText.Text = hasImage
+            ? Path.GetFileName(_settings.BackgroundImagePath)
+            : "Не выбрано";
+        ClearBgImageBtn.IsEnabled = hasImage;
+        BgImageOptionsPanel.Visibility = hasImage ? Visibility.Visible : Visibility.Collapsed;
+        BgImageOpacitySlider.Value = Math.Clamp(_settings.BackgroundImageOpacity, 0.05, 1.0);
+        BgImageOpacityValueText.Text = $"{Math.Round(_settings.BackgroundImageOpacity * 100)}%";
+        SelectComboByTag(BgImageStretchCombo, _settings.BackgroundImageStretch.ToString());
+    }
+
     private void BuildAccentSwatches()
     {
         AccentSwatchesPanel.Children.Clear();
@@ -133,8 +216,8 @@ public partial class SettingsWindow : Window
                 Background = new SolidColorBrush(ThemeManager.ParseHexColor(hex, Colors.DodgerBlue)),
                 BorderThickness = new Thickness(selected ? 2.2 : 1),
                 BorderBrush = selected
-                    ? (System.Windows.Media.Brush)FindResource("TextPrimaryBrush")
-                    : (System.Windows.Media.Brush)FindResource("BorderSubtleBrush")
+                    ? (MediaBrush)FindResource("TextPrimaryBrush")
+                    : (MediaBrush)FindResource("BorderSubtleBrush")
             };
 
             var template = new ControlTemplate(typeof(Button));
@@ -165,6 +248,378 @@ public partial class SettingsWindow : Window
         if (_loading)
             return;
         _onSettingsChanged();
+    }
+
+    // Skins Management
+    private void SkinCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (SkinCombo.SelectedItem is not SkinOptionItem opt)
+            return;
+
+        var skin = opt.Skin;
+        _settings.ActiveSkinId = skin.Id;
+        UpdateSkinDetails(skin);
+
+        _loading = true;
+        try
+        {
+            if (skin.UseCustomPalette)
+            {
+                _settings.Theme = skin.BaseTheme;
+                if (!string.IsNullOrWhiteSpace(skin.AccentHex))
+                {
+                    _settings.UseSystemAccentColor = false;
+                    _settings.AccentColorHex = skin.AccentHex;
+                }
+            }
+            else if (string.Equals(skin.Id, SkinService.DefaultSkinId, StringComparison.OrdinalIgnoreCase))
+            {
+                _settings.Theme = skin.BaseTheme;
+            }
+
+            if (skin.BackgroundOpacity.HasValue)
+                _settings.BackgroundOpacity = skin.BackgroundOpacity.Value;
+            if (skin.DisableTransparency.HasValue)
+                _settings.DisableTransparency = skin.DisableTransparency.Value;
+            if (!string.IsNullOrWhiteSpace(skin.BackgroundImagePath) && File.Exists(skin.BackgroundImagePath))
+                _settings.BackgroundImagePath = skin.BackgroundImagePath;
+            if (skin.BackgroundImageOpacity.HasValue)
+                _settings.BackgroundImageOpacity = skin.BackgroundImageOpacity.Value;
+            if (skin.BackgroundImageStretch.HasValue)
+                _settings.BackgroundImageStretch = skin.BackgroundImageStretch.Value;
+
+            LoadValues();
+            BuildAccentSwatches();
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        NotifyChanged();
+    }
+
+    private void ToggleSaveSkin_Click(object sender, RoutedEventArgs e)
+    {
+        DownloadSkinPanel.Visibility = Visibility.Collapsed;
+        bool open = SaveSkinPanel.Visibility != Visibility.Visible;
+        SaveSkinPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (open)
+        {
+            SkinNameBox.Text = string.Empty;
+            SkinNameBox.Focus();
+        }
+    }
+
+    private void CancelSaveSkin_Click(object sender, RoutedEventArgs e) => SaveSkinPanel.Visibility = Visibility.Collapsed;
+
+    private void ConfirmSaveSkin_Click(object sender, RoutedEventArgs e)
+    {
+        var name = SkinNameBox.Text.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            System.Windows.MessageBox.Show("Введите название скина.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SkinNameBox.Focus();
+            return;
+        }
+
+        try
+        {
+            var captured = _themeManager.CaptureCurrentSkin(_settings, name);
+            var saved = _skinService.SaveCustomSkin(captured);
+            _settings.ActiveSkinId = saved.Id;
+            SaveSkinPanel.Visibility = Visibility.Collapsed;
+
+            _loading = true;
+            try
+            {
+                LoadSkinsList();
+            }
+            finally
+            {
+                _loading = false;
+            }
+            NotifyChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"Не удалось сохранить скин: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ToggleDownloadSkin_Click(object sender, RoutedEventArgs e)
+    {
+        SaveSkinPanel.Visibility = Visibility.Collapsed;
+        bool open = DownloadSkinPanel.Visibility != Visibility.Visible;
+        DownloadSkinPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        SkinNetworkStatusText.Visibility = Visibility.Collapsed;
+        if (open)
+        {
+            SkinUrlBox.Focus();
+        }
+    }
+
+    private void CancelDownloadSkin_Click(object sender, RoutedEventArgs e) => DownloadSkinPanel.Visibility = Visibility.Collapsed;
+
+    private async void ConfirmDownloadSkin_Click(object sender, RoutedEventArgs e)
+    {
+        var url = SkinUrlBox.Text.Trim();
+        if (string.IsNullOrEmpty(url))
+        {
+            ShowSkinStatus("Введите ссылку на JSON-файл скина.", isError: true);
+            return;
+        }
+
+        ConfirmDownloadSkinBtn.IsEnabled = false;
+        ShowSkinStatus("Загрузка...", isError: false);
+
+        try
+        {
+            var downloaded = await _skinService.DownloadSkinsFromUrlAsync(url);
+            if (downloaded.Count > 0)
+            {
+                var first = downloaded[0];
+                _settings.ActiveSkinId = first.Id;
+                _loading = true;
+                try
+                {
+                    LoadSkinsList();
+                    ApplySkinSettingsToLocalState(first);
+                    LoadValues();
+                    BuildAccentSwatches();
+                }
+                finally
+                {
+                    _loading = false;
+                }
+                NotifyChanged();
+                ShowSkinStatus($"Загружено скинов: {downloaded.Count}. Активирован «{first.Name}».", isError: false);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowSkinStatus($"Ошибка загрузки: {ex.Message}", isError: true);
+        }
+        finally
+        {
+            ConfirmDownloadSkinBtn.IsEnabled = true;
+        }
+    }
+
+    private void ShowSkinStatus(string text, bool isError)
+    {
+        SkinNetworkStatusText.Text = text;
+        SkinNetworkStatusText.Foreground = (MediaBrush)FindResource(isError ? "DangerBrush" : "TextSecondaryBrush");
+        SkinNetworkStatusText.Visibility = Visibility.Visible;
+    }
+
+    private void ApplySkinSettingsToLocalState(UiSkin skin)
+    {
+        if (skin.UseCustomPalette)
+        {
+            _settings.Theme = skin.BaseTheme;
+            if (!string.IsNullOrWhiteSpace(skin.AccentHex))
+            {
+                _settings.UseSystemAccentColor = false;
+                _settings.AccentColorHex = skin.AccentHex;
+            }
+        }
+        if (skin.BackgroundOpacity.HasValue)
+            _settings.BackgroundOpacity = skin.BackgroundOpacity.Value;
+        if (skin.DisableTransparency.HasValue)
+            _settings.DisableTransparency = skin.DisableTransparency.Value;
+        if (!string.IsNullOrWhiteSpace(skin.BackgroundImagePath) && File.Exists(skin.BackgroundImagePath))
+            _settings.BackgroundImagePath = skin.BackgroundImagePath;
+        if (skin.BackgroundImageOpacity.HasValue)
+            _settings.BackgroundImageOpacity = skin.BackgroundImageOpacity.Value;
+        if (skin.BackgroundImageStretch.HasValue)
+            _settings.BackgroundImageStretch = skin.BackgroundImageStretch.Value;
+    }
+
+    private void ImportSkinFile_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new Forms.OpenFileDialog
+        {
+            Filter = "Скин NagMe (*.json)|*.json|Все файлы (*.*)|*.*",
+            Title = "Импорт скина"
+        };
+        if (dialog.ShowDialog() != Forms.DialogResult.OK)
+            return;
+
+        try
+        {
+            var imported = _skinService.ImportSkinFromFile(dialog.FileName);
+            _settings.ActiveSkinId = imported.Id;
+            _loading = true;
+            try
+            {
+                LoadSkinsList();
+                ApplySkinSettingsToLocalState(imported);
+                LoadValues();
+                BuildAccentSwatches();
+            }
+            finally
+            {
+                _loading = false;
+            }
+            NotifyChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"Не удалось импортировать скин: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ExportSkinFile_Click(object sender, RoutedEventArgs e)
+    {
+        var active = (SkinCombo.SelectedItem as SkinOptionItem)?.Skin ?? _skinService.ResolveSkin(_settings.ActiveSkinId);
+        using var dialog = new Forms.SaveFileDialog
+        {
+            Filter = "Скин NagMe (*.json)|*.json",
+            FileName = $"{(string.IsNullOrWhiteSpace(active.Id) ? "nagme-skin" : active.Id)}.json",
+            Title = "Экспорт скина"
+        };
+        if (dialog.ShowDialog() != Forms.DialogResult.OK)
+            return;
+
+        try
+        {
+            _skinService.ExportSkinToFile(active, dialog.FileName);
+            System.Windows.MessageBox.Show("Скин сохранён в файл.", "NagMe", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"Не удалось экспортировать скин: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void DeleteSkin_Click(object sender, RoutedEventArgs e)
+    {
+        if (SkinCombo.SelectedItem is not SkinOptionItem opt || opt.Skin.IsBuiltIn)
+            return;
+
+        var confirm = System.Windows.MessageBox.Show(
+            $"Удалить пользовательский скин «{opt.Skin.Name}»?",
+            "NagMe",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
+        _skinService.DeleteCustomSkin(opt.Skin.Id);
+        _settings.ActiveSkinId = SkinService.DefaultSkinId;
+        _loading = true;
+        try
+        {
+            LoadSkinsList();
+            LoadValues();
+            BuildAccentSwatches();
+        }
+        finally
+        {
+            _loading = false;
+        }
+        NotifyChanged();
+    }
+
+    // Background Image Controls
+    private void BrowseBgImage_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new Forms.OpenFileDialog
+        {
+            Filter = "Изображения (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp|Все файлы (*.*)|*.*",
+            Title = "Выберите фоновую картинку для виджета"
+        };
+        if (dialog.ShowDialog() != Forms.DialogResult.OK)
+            return;
+
+        try
+        {
+            var localPath = _skinService.ImportBackgroundImageFromFile(dialog.FileName);
+            _settings.BackgroundImagePath = localPath;
+            _loading = true;
+            try { UpdateBgImageUiState(); } finally { _loading = false; }
+            NotifyChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"Не удалось загрузить картинку: {ex.Message}", "NagMe", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ToggleBgUrl_Click(object sender, RoutedEventArgs e)
+    {
+        bool open = BgUrlPanel.Visibility != Visibility.Visible;
+        BgUrlPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        BgUrlStatusText.Visibility = Visibility.Collapsed;
+        if (open) BgImageUrlBox.Focus();
+    }
+
+    private void CancelBgUrl_Click(object sender, RoutedEventArgs e) => BgUrlPanel.Visibility = Visibility.Collapsed;
+
+    private async void ConfirmBgUrl_Click(object sender, RoutedEventArgs e)
+    {
+        var url = BgImageUrlBox.Text.Trim();
+        if (string.IsNullOrEmpty(url))
+        {
+            BgUrlStatusText.Text = "Введите ссылку на изображение.";
+            BgUrlStatusText.Foreground = (MediaBrush)FindResource("DangerBrush");
+            BgUrlStatusText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        ConfirmBgUrlBtn.IsEnabled = false;
+        BgUrlStatusText.Text = "Загрузка...";
+        BgUrlStatusText.Foreground = (MediaBrush)FindResource("TextSecondaryBrush");
+        BgUrlStatusText.Visibility = Visibility.Visible;
+
+        try
+        {
+            var localPath = await _skinService.DownloadBackgroundImageFromUrlAsync(url);
+            _settings.BackgroundImagePath = localPath;
+            BgUrlPanel.Visibility = Visibility.Collapsed;
+            _loading = true;
+            try { UpdateBgImageUiState(); } finally { _loading = false; }
+            NotifyChanged();
+        }
+        catch (Exception ex)
+        {
+            BgUrlStatusText.Text = $"Ошибка загрузки: {ex.Message}";
+            BgUrlStatusText.Foreground = (MediaBrush)FindResource("DangerBrush");
+            BgUrlStatusText.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            ConfirmBgUrlBtn.IsEnabled = true;
+        }
+    }
+
+    private void ClearBgImage_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.BackgroundImagePath = null;
+        _loading = true;
+        try { UpdateBgImageUiState(); } finally { _loading = false; }
+        NotifyChanged();
+    }
+
+    private void BgImageOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _settings.BackgroundImageOpacity = BgImageOpacitySlider.Value;
+        BgImageOpacityValueText.Text = $"{Math.Round(_settings.BackgroundImageOpacity * 100)}%";
+        NotifyChanged();
+    }
+
+    private void BgImageStretch_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        var tag = (BgImageStretchCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+        if (Enum.TryParse<BackgroundStretchKind>(tag, out var stretch))
+        {
+            _settings.BackgroundImageStretch = stretch;
+            NotifyChanged();
+        }
     }
 
     private void Theme_Changed(object sender, RoutedEventArgs e)
@@ -477,7 +932,8 @@ public partial class SettingsWindow : Window
                 return;
             }
         }
-        combo.SelectedIndex = 0;
+        if (combo.Items.Count > 0)
+            combo.SelectedIndex = 0;
     }
 
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

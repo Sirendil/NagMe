@@ -689,6 +689,106 @@ Test("ComputeVisibleRootWindow counts only root tasks and includes their subtask
     Assert(totalEmpty == 0 && includedEmpty == 0, $"Expected (0, 0), got ({totalEmpty}, {includedEmpty})");
 });
 
+// 18. Built-in ACNH skins + custom skin save/export/import/delete lifecycle
+Test("SkinService provides ACNH skins and manages custom skin lifecycle safely", () =>
+{
+    var tmpRoot = Path.Combine(Path.GetTempPath(), $"NagMe-skins-{Guid.NewGuid():N}");
+    var exportFile = Path.Combine(tmpRoot, "exported.json");
+    try
+    {
+        var storage = new StorageService(tmpRoot, Path.Combine(tmpRoot, "bootstrap.json"));
+        var skinService = new SkinService(storage);
+
+        var builtIns = SkinService.GetBuiltInSkins();
+        Assert(builtIns.Count == 3, $"Expected 3 built-in skins, got {builtIns.Count}");
+        Assert(builtIns.Any(s => s.Id == SkinService.NookCraftbookSkinId && s.BaseTheme == ThemeMode.Light && s.Pattern == SkinPatternKind.Leaves),
+            "Nook Craftbook light ACNH skin must be present");
+        Assert(builtIns.Any(s => s.Id == SkinService.StarlightHudSkinId && s.BaseTheme == ThemeMode.Dark && s.Pattern == SkinPatternKind.Stars),
+            "Starlight Tent HUD dark ACNH skin must be present");
+        Assert(!skinService.DeleteCustomSkin(SkinService.NookCraftbookSkinId),
+            "Built-in skins must never be deletable");
+
+        var custom = new UiSkin
+        {
+            Name = "My Custom Cozy Skin",
+            Description = "Warm test skin",
+            UseCustomPalette = true,
+            BaseTheme = ThemeMode.Light,
+            WindowBgHex = "#F2EBD1",
+            CardBgHex = "#FFFBE6",
+            AccentHex = "#43BFB5",
+            WindowCornerRadius = 99 // must clamp to 32
+        };
+
+        var saved = skinService.SaveCustomSkin(custom);
+        Assert(!saved.IsBuiltIn, "Saved skin must be marked non-built-in");
+        Assert(Math.Abs(saved.WindowCornerRadius - 32) < 0.001, "WindowCornerRadius must clamp to 32");
+        Assert(skinService.GetAllSkins().Any(s => s.Id == saved.Id), "Saved skin must appear in GetAllSkins()");
+
+        skinService.ExportSkinToFile(saved, exportFile);
+        Assert(File.Exists(exportFile), "Exported skin JSON must exist");
+
+        Assert(skinService.DeleteCustomSkin(saved.Id), "Custom skin must be deletable");
+        Assert(!skinService.GetAllSkins().Any(s => s.Id == saved.Id), "Deleted skin must disappear from GetAllSkins()");
+
+        var reimported = skinService.ImportSkinFromFile(exportFile);
+        Assert(reimported.Name == "My Custom Cozy Skin" && reimported.AccentHex == "#43BFB5",
+            "Imported skin must preserve name and colors");
+    }
+    finally
+    {
+        if (Directory.Exists(tmpRoot))
+            Directory.Delete(tmpRoot, recursive: true);
+    }
+});
+
+// 19. Skin JSON parsing (single + array) & AppSettings background image persistence
+Test("SkinService parses single/array skin JSON and AppSettings persists background image", () =>
+{
+    const string singleJson = """
+        {
+          "name": "Sunset Test",
+          "useCustomPalette": true,
+          "baseTheme": "Dark",
+          "accentHex": "#FF7F11",
+          "backgroundOpacity": 0.1,
+          "windowCornerRadius": -5
+        }
+        """;
+    var single = SkinService.ParseAndValidateSkinJson(singleJson);
+    Assert(single.Name == "Sunset Test", "Single JSON name parsed");
+    Assert(single.BackgroundOpacity is { } bo && Math.Abs(bo - 0.25) < 0.001, "BackgroundOpacity clamps to 0.25");
+    Assert(Math.Abs(single.WindowCornerRadius - 0) < 0.001, "WindowCornerRadius clamps to 0");
+
+    const string packJson = """
+        [
+          { "name": "Pack One", "accentHex": "#43BFB5" },
+          { "name": "Pack Two", "accentHex": "#5382DF" }
+        ]
+        """;
+    var pack = SkinService.ParseSkinsJson(packJson);
+    Assert(pack.Count == 2 && pack[0].Name == "Pack One" && pack[1].Name == "Pack Two",
+        "Array JSON skin pack must parse both entries");
+
+    bool threw = false;
+    try { SkinService.ParseSkinsJson("[]"); } catch (InvalidDataException) { threw = true; }
+    Assert(threw, "Empty skin array must throw InvalidDataException");
+
+    var settings = new AppSettings
+    {
+        ActiveSkinId = SkinService.StarlightHudSkinId,
+        BackgroundImagePath = @"C:\wallpapers\island.png",
+        BackgroundImageOpacity = 2.0,
+        BackgroundImageStretch = BackgroundStretchKind.Uniform
+    };
+    Assert(Math.Abs(settings.BackgroundImageOpacity - 1.0) < 0.001, "BackgroundImageOpacity clamps to 1.0");
+    var cloned = settings.Clone();
+    Assert(cloned.ActiveSkinId == SkinService.StarlightHudSkinId &&
+           cloned.BackgroundImagePath == @"C:\wallpapers\island.png" &&
+           cloned.BackgroundImageStretch == BackgroundStretchKind.Uniform,
+        "AppSettings.Clone must copy skin and background image properties");
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

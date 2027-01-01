@@ -37,7 +37,7 @@
                 <Grid>
                     <TextBlock x:Name="HeaderTitle"
                                Text="Новое дело"
-                               FontFamily="{StaticResource AppFont}"
+                               FontFamily="{DynamicResource AppFont}"
                                FontSize="15"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimaryBrush}"
@@ -58,12 +58,12 @@
                     <!-- Title -->
                     <Grid Margin="0,0,0,4">
                         <TextBlock Text="Название"
-                                   FontFamily="{StaticResource AppFont}"
+                                   FontFamily="{DynamicResource AppFont}"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock x:Name="TitleCounterText"
                                    Text="0 / 240"
-                                   FontFamily="{StaticResource AppFont}"
+                                   FontFamily="{DynamicResource AppFont}"
                                    FontSize="10.5"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    HorizontalAlignment="Right" />
@@ -77,12 +77,12 @@
                     <!-- Notes -->
                     <Grid Margin="0,0,0,4">
                         <TextBlock Text="Заметка (необязательно)"
-                                   FontFamily="{StaticResource AppFont}"
+                                   FontFamily="{DynamicResource AppFont}"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock x:Name="NotesCounterText"
                                    Text="0 / 500"
-                                   FontFamily="{StaticResource AppFont}"
+                                   FontFamily="{DynamicResource AppFont}"
                                    FontSize="10.5"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    HorizontalAlignment="Right" />
@@ -115,7 +115,7 @@
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <TextBlock Text="Цвет:"
-                                       FontFamily="{StaticResource AppFont}"
+                                       FontFamily="{DynamicResource AppFont}"
                                        FontSize="11.5"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        VerticalAlignment="Center"
@@ -134,7 +134,7 @@
                             Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="РАСПИСАНИЕ"
-                                       FontFamily="{StaticResource AppFont}"
+                                       FontFamily="{DynamicResource AppFont}"
                                        FontSize="10.5"
                                        FontWeight="Bold"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
@@ -155,7 +155,7 @@
 
                             <!-- Specific Date -->
                             <StackPanel x:Name="SpecificDatePanel" Visibility="Collapsed" Margin="0,4,0,0">
-                                <DatePicker x:Name="TargetDatePicker" FontFamily="{StaticResource AppFont}" />
+                                <DatePicker x:Name="TargetDatePicker" FontFamily="{DynamicResource AppFont}" />
                             </StackPanel>
 
                             <!-- Recurrence Options -->

@@ -40,6 +40,10 @@ public sealed class StorageService
 
     public string SoundsDirectory => Path.Combine(DataDirectory, "sounds");
 
+    public string SkinsDirectory => Path.Combine(DataDirectory, "skins");
+
+    public string BackgroundsDirectory => Path.Combine(DataDirectory, "backgrounds");
+
     public static string DefaultDataDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NagMe");
 
@@ -185,6 +189,8 @@ public sealed class StorageService
         {
             CopyIfExists(Path.Combine(oldDir, TasksFileName), Path.Combine(targetDir, TasksFileName));
             CopyIfExists(Path.Combine(oldDir, SettingsFileName), Path.Combine(targetDir, SettingsFileName));
+            CopyDirectoryIfExists(Path.Combine(oldDir, "skins"), Path.Combine(targetDir, "skins"));
+            CopyDirectoryIfExists(Path.Combine(oldDir, "backgrounds"), Path.Combine(targetDir, "backgrounds"));
         }
 
         DataDirectory = targetDir;
@@ -254,6 +260,19 @@ public sealed class StorageService
         if (File.Exists(src))
         {
             File.Copy(src, dst, overwrite: true);
+        }
+    }
+
+    private static void CopyDirectoryIfExists(string srcDir, string dstDir)
+    {
+        if (!Directory.Exists(srcDir))
+            return;
+
+        EnsureDirectoryExists(dstDir);
+        foreach (var srcFile in Directory.GetFiles(srcDir))
+        {
+            var dstFile = Path.Combine(dstDir, Path.GetFileName(srcFile));
+            File.Copy(srcFile, dstFile, overwrite: true);
         }
     }
 

@@ -3,6 +3,7 @@ namespace NagMe.Core.Models;
 public sealed class AppSettings
 {
     private double _backgroundOpacity = 0.88;
+    private double _backgroundImageOpacity = 0.40;
     private double _ghostIdleOpacity = 0.14;
     private double _soundVolume = 0.75;
     private int _dayStartHour;
@@ -29,6 +30,18 @@ public sealed class AppSettings
     public bool UseSystemAccentColor { get; set; } = true;
 
     public string AccentColorHex { get; set; } = "#0078D4";
+
+    public string ActiveSkinId { get; set; } = "fluent-default";
+
+    public string? BackgroundImagePath { get; set; }
+
+    public double BackgroundImageOpacity
+    {
+        get => _backgroundImageOpacity;
+        set => _backgroundImageOpacity = Math.Clamp(value, 0.05, 1.0);
+    }
+
+    public BackgroundStretchKind BackgroundImageStretch { get; set; } = BackgroundStretchKind.UniformToFill;
 
     public double BackgroundOpacity
     {
@@ -98,6 +111,10 @@ public sealed class AppSettings
             Theme = Theme,
             UseSystemAccentColor = UseSystemAccentColor,
             AccentColorHex = AccentColorHex,
+            ActiveSkinId = ActiveSkinId,
+            BackgroundImagePath = BackgroundImagePath,
+            BackgroundImageOpacity = BackgroundImageOpacity,
+            BackgroundImageStretch = BackgroundImageStretch,
             BackgroundOpacity = BackgroundOpacity,
             DisableTransparency = DisableTransparency,
             GhostHoverMode = GhostHoverMode,

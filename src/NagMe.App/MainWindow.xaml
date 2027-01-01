@@ -17,21 +17,34 @@
         <!-- Invisible 1/255-alpha hit-test shield so hover still wakes the widget at 0% opacity -->
         <Border x:Name="GhostHitShield"
                 Background="#01000000"
-                CornerRadius="14"
+                CornerRadius="{DynamicResource WindowCornerRadius}"
                 Visibility="Collapsed" />
 
         <!-- Main Rounded Shell -->
         <Border x:Name="RootBorder"
                 Background="{DynamicResource WindowBgBrush}"
                 BorderBrush="{DynamicResource BorderSubtleBrush}"
-                BorderThickness="1"
-                CornerRadius="14"
+                BorderThickness="{DynamicResource WindowBorderThickness}"
+                CornerRadius="{DynamicResource WindowCornerRadius}"
                 SnapsToDevicePixels="True">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+
+                <!-- Skin vector pattern & custom background image layers -->
+                <Border x:Name="WindowPatternLayer"
+                        Grid.RowSpan="2"
+                        CornerRadius="{DynamicResource WindowCornerRadius}"
+                        Background="{DynamicResource WindowPatternBrush}"
+                        IsHitTestVisible="False" />
+                <Border x:Name="WindowBgImageLayer"
+                        Grid.RowSpan="2"
+                        CornerRadius="{DynamicResource WindowCornerRadius}"
+                        Background="{DynamicResource WindowBgImageBrush}"
+                        Opacity="{DynamicResource WindowBgImageOpacity}"
+                        IsHitTestVisible="False" />
 
                 <!-- HEADER BAR (also draggable handle when unlocked) -->
                 <Border x:Name="HeaderBar"
@@ -48,9 +61,9 @@
 
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="DateCalendarBtn"
-                                    Background="Transparent"
+                                    Background="{DynamicResource HeaderPillBgBrush}"
                                     BorderThickness="0"
-                                    Padding="5,3"
+                                    Padding="8,3"
                                     Cursor="Hand"
                                     FocusVisualStyle="{x:Null}"
                                     ToolTip="Открыть календарь и создать напоминание на дату"
@@ -59,40 +72,40 @@
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="Bd"
                                                 Background="{TemplateBinding Background}"
-                                                CornerRadius="6"
+                                                CornerRadius="{DynamicResource ControlCornerRadius}"
                                                 Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Button.Template>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border x:Name="HeaderDot" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <Border x:Name="HeaderDot" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource HeaderDotBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
                                     <TextBlock x:Name="DateTitleText"
                                                Text="Ср, 30 дек"
-                                               FontFamily="{StaticResource AppFont}"
+                                               FontFamily="{DynamicResource AppFont}"
                                                FontSize="14.5"
                                                FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               Foreground="{DynamicResource HeaderPillFgBrush}"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <Border x:Name="HeaderCountPill"
-                                    Background="{DynamicResource PillBgBrush}"
-                                    CornerRadius="9"
-                                    Padding="7,1.5"
+                                    Background="{DynamicResource HeaderCountBgBrush}"
+                                    CornerRadius="{DynamicResource ControlCornerRadius}"
+                                    Padding="8,2"
                                     Margin="8,0,0,0"
                                     VerticalAlignment="Center">
                                 <TextBlock x:Name="HeaderCountText"
                                            Text="0/0"
-                                           FontFamily="{StaticResource AppFont}"
+                                           FontFamily="{DynamicResource AppFont}"
                                            FontSize="11"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource HeaderCountFgBrush}" />
                             </Border>
                         </StackPanel>
 
@@ -162,7 +175,7 @@
                         <Grid>
                             <TextBlock x:Name="QuietBannerText"
                                        Text="Тихий режим активен"
-                                       FontFamily="{StaticResource AppFont}"
+                                       FontFamily="{DynamicResource AppFont}"
                                        FontSize="11"
                                        FontWeight="Medium"
                                        Foreground="{DynamicResource WarningBrush}"
@@ -226,7 +239,7 @@
                                          TextChanged="QuickAddBox_TextChanged" />
                                 <TextBlock x:Name="QuickAddPlaceholder"
                                            Text="Новое дело... (Enter)"
-                                           FontFamily="{StaticResource AppFont}"
+                                           FontFamily="{DynamicResource AppFont}"
                                            FontSize="12.5"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            Margin="12,0,0,0"
@@ -262,7 +275,7 @@
                             <TextBlock x:Name="VisibleCountLabel"
                                        Grid.Column="0"
                                        Text="Видимых дел:"
-                                       FontFamily="{StaticResource AppFont}"
+                                       FontFamily="{DynamicResource AppFont}"
                                        FontSize="11"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        VerticalAlignment="Center" />
@@ -288,7 +301,7 @@
                                              BorderThickness="0"
                                              Foreground="{DynamicResource TextPrimaryBrush}"
                                              CaretBrush="{DynamicResource AccentBrush}"
-                                             FontFamily="{StaticResource AppFont}"
+                                             FontFamily="{DynamicResource AppFont}"
                                              FontSize="12"
                                              FontWeight="SemiBold"
                                              HorizontalContentAlignment="Center"
@@ -318,10 +331,10 @@
                                             <Border x:Name="RowCard"
                                                     Margin="0,0,0,5"
                                                     Padding="6,7"
-                                                    CornerRadius="9"
+                                                    CornerRadius="{DynamicResource CardCornerRadius}"
                                                     Background="{Binding CardBackgroundBrush}"
                                                     BorderBrush="{Binding CardBorderBrush}"
-                                                    BorderThickness="1"
+                                                    BorderThickness="{DynamicResource CardBorderThickness}"
                                                     ToolTip="{Binding TooltipText}"
                                                     Cursor="Hand"
                                                     MouseLeftButtonDown="TaskRow_Click"
@@ -440,7 +453,7 @@
                                                                        Visibility="{Binding IsPriority, Converter={StaticResource BoolToVis}}" />
                                                             <TextBlock Grid.Column="1"
                                                                        Text="{Binding Title}"
-                                                                       FontFamily="{StaticResource AppFont}"
+                                                                       FontFamily="{DynamicResource AppFont}"
                                                                        FontSize="12.8"
                                                                        LineHeight="17"
                                                                        LineStackingStrategy="BlockLineHeight"
@@ -609,7 +622,7 @@
                                                                          Background="Transparent"
                                                                          BorderThickness="0"
                                                                          Padding="0"
-                                                                         FontFamily="{StaticResource AppFont}"
+                                                                         FontFamily="{DynamicResource AppFont}"
                                                                          FontSize="12"
                                                                          Foreground="{DynamicResource TextSecondaryBrush}"
                                                                          MaxHeight="220"
@@ -658,7 +671,7 @@
 
                                 <TextBlock x:Name="TodayEmptyText"
                                            Text="Список на сегодня пуст. Добавьте дело выше!"
-                                           FontFamily="{StaticResource AppFont}"
+                                           FontFamily="{DynamicResource AppFont}"
                                            FontSize="12.5"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            HorizontalAlignment="Center"
@@ -698,8 +711,8 @@
                                             <Border x:Name="RowCard"
                                                     Background="{DynamicResource CardBrush}"
                                                     BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="9"
+                                                    BorderThickness="{DynamicResource CardBorderThickness}"
+                                                    CornerRadius="{DynamicResource CardCornerRadius}"
                                                     Padding="10,7"
                                                     Margin="0,0,0,5"
                                                     Cursor="Hand"
@@ -739,7 +752,7 @@
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
                                                         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
-                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                             <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
@@ -772,8 +785,8 @@
                                     <DataTemplate>
                                         <Border Background="{DynamicResource CardBrush}"
                                                 BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="9"
+                                                BorderThickness="{DynamicResource CardBorderThickness}"
+                                                CornerRadius="{DynamicResource CardCornerRadius}"
                                                 Padding="10,8"
                                                 Margin="0,0,0,6">
                                             <Grid>
@@ -853,8 +866,8 @@
                                             <Border x:Name="RowCard"
                                                     Background="{DynamicResource CardBrush}"
                                                     BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="9"
+                                                    BorderThickness="{DynamicResource CardBorderThickness}"
+                                                    CornerRadius="{DynamicResource CardCornerRadius}"
                                                     Padding="10,7"
                                                     Margin="0,0,0,5"
                                                     Cursor="Hand"
@@ -894,7 +907,7 @@
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
                                                         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
-                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                            <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                             <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />
@@ -946,8 +959,8 @@
                                                 <Border x:Name="RowCard"
                                                         Background="{DynamicResource CardBrush}"
                                                         BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                                        BorderThickness="1"
-                                                        CornerRadius="9"
+                                                        BorderThickness="{DynamicResource CardBorderThickness}"
+                                                        CornerRadius="{DynamicResource CardCornerRadius}"
                                                         Padding="10,7"
                                                         Margin="0,0,0,5"
                                                         Cursor="Hand"
@@ -988,7 +1001,7 @@
                                                         </Grid>
                                                         <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
                                                             <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
-                                                                <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                                                                <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                             </Border>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                                 <Button Style="{StaticResource SubtleButtonStyle}" Content="Копировать" Padding="8,3" FontSize="11" Margin="0,0,6,0" Tag="{Binding Item.Id}" Click="ExpandedCopy_Click" />

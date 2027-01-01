@@ -22,6 +22,7 @@ namespace NagMe.App;
 public partial class MainWindow : Window
 {
     private readonly StorageService _storage;
+    private readonly SkinService _skinService;
     private readonly ThemeManager _themeManager;
     private readonly SoundPlayerService _soundPlayer;
     private readonly TrayIconService _trayService;
@@ -98,6 +99,7 @@ public partial class MainWindow : Window
 
     public MainWindow(
         StorageService storage,
+        SkinService skinService,
         ThemeManager themeManager,
         SoundPlayerService soundPlayer,
         TrayIconService trayService,
@@ -108,6 +110,7 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _storage = storage;
+        _skinService = skinService;
         _themeManager = themeManager;
         _soundPlayer = soundPlayer;
         _trayService = trayService;
@@ -1348,10 +1351,12 @@ public partial class MainWindow : Window
         _settingsWindow = new SettingsWindow(
             _settings,
             _storage,
+            _skinService,
+            _themeManager,
             _soundPlayer,
             onSettingsChanged: () =>
             {
-                _themeManager.Apply(_settings);
+                _themeManager.Apply(_settings, _skinService.ResolveSkin(_settings.ActiveSkinId));
                 _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
                 ApplyWindowBehavior();
                 SaveSettings();
@@ -1361,7 +1366,7 @@ public partial class MainWindow : Window
             {
                 _settings = bundle.Settings;
                 _data = bundle.Data;
-                _themeManager.Apply(_settings);
+                _themeManager.Apply(_settings, _skinService.ResolveSkin(_settings.ActiveSkinId));
                 _trayService.UpdateAccentColor(_themeManager.CurrentAccentColor);
                 ApplyWindowBehavior();
                 RestoreWindowGeometry();

@@ -72,6 +72,7 @@ public partial class App : System.Windows.Application
 
             var settings = storage.LoadSettings();
             var data = storage.LoadData();
+            var skinService = new SkinService(storage);
 
             if (!isSmokeTest)
             {
@@ -83,7 +84,7 @@ public partial class App : System.Windows.Application
             }
 
             _themeManager = new ThemeManager();
-            _themeManager.Apply(settings);
+            _themeManager.Apply(settings, skinService.ResolveSkin(settings.ActiveSkinId));
             if (!isSmokeTest)
             {
                 _themeManager.SubscribeSystemEvents();
@@ -94,6 +95,7 @@ public partial class App : System.Windows.Application
 
             _mainWindow = new MainWindow(
                 storage,
+                skinService,
                 _themeManager,
                 _soundPlayer,
                 _trayService,
@@ -103,12 +105,16 @@ public partial class App : System.Windows.Application
 
             if (isSmokeTest)
             {
-                // Verify XAML, bindings, styles, and dialogs instantiate cleanly, then exit
-                _mainWindow.Measure(new System.Windows.Size(380, 620));
-                _mainWindow.Arrange(new Rect(0, 0, 380, 620));
-                _mainWindow.UpdateLayout();
+                // Verify XAML, bindings, styles, skins, and dialogs instantiate cleanly, then exit
+                foreach (var skin in SkinService.GetBuiltInSkins())
+                {
+                    _themeManager.Apply(settings, skin);
+                    _mainWindow.Measure(new System.Windows.Size(380, 620));
+                    _mainWindow.Arrange(new Rect(0, 0, 380, 620));
+                    _mainWindow.UpdateLayout();
+                }
 
-                var settingsWin = new Views.SettingsWindow(settings, storage, _soundPlayer, () => { }, _ => { });
+                var settingsWin = new Views.SettingsWindow(settings, storage, skinService, _themeManager, _soundPlayer, () => { }, _ => { });
                 settingsWin.ApplyTemplate();
                 settingsWin.Measure(new System.Windows.Size(490, 640));
                 settingsWin.Close();
