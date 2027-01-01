@@ -253,16 +253,45 @@
                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                VerticalAlignment="Center"
                                                Margin="0,0,8,0" />
-                                    <TextBox x:Name="TimeHourBox" Style="{StaticResource ModernTextBoxStyle}" Width="46" Text="09" Padding="6,4" HorizontalContentAlignment="Center" />
+                                    <TextBox x:Name="TimeHourBox"
+                                             MaxLength="2"
+                                             Style="{StaticResource ModernTextBoxStyle}"
+                                             Width="46"
+                                             Text="09"
+                                             Padding="6,4"
+                                             HorizontalContentAlignment="Center"
+                                             PreviewTextInput="TimeHourBox_PreviewTextInput"
+                                             PreviewKeyDown="TimeBox_PreviewKeyDown"
+                                             DataObject.Pasting="TimeHourBox_Pasting"
+                                             LostFocus="TimeHourBox_LostFocus" />
                                     <TextBlock Text=":" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="5,0" />
-                                    <TextBox x:Name="TimeMinuteBox" Style="{StaticResource ModernTextBoxStyle}" Width="46" Text="00" Padding="6,4" HorizontalContentAlignment="Center" />
+                                    <TextBox x:Name="TimeMinuteBox"
+                                             MaxLength="2"
+                                             Style="{StaticResource ModernTextBoxStyle}"
+                                             Width="46"
+                                             Text="00"
+                                             Padding="6,4"
+                                             HorizontalContentAlignment="Center"
+                                             PreviewTextInput="TimeMinuteBox_PreviewTextInput"
+                                             PreviewKeyDown="TimeBox_PreviewKeyDown"
+                                             DataObject.Pasting="TimeMinuteBox_Pasting"
+                                             LostFocus="TimeMinuteBox_LostFocus" />
                                 </StackPanel>
 
                                 <!-- Interval minutes -->
                                 <StackPanel x:Name="IntervalPanel" Visibility="Collapsed" Margin="0,0,0,10">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                         <TextBlock Text="Каждые" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                        <TextBox x:Name="IntervalBox" Style="{StaticResource ModernTextBoxStyle}" Width="58" Text="10" Padding="6,4" HorizontalContentAlignment="Center" />
+                                        <TextBox x:Name="IntervalBox"
+                                                 MaxLength="4"
+                                                 Style="{StaticResource ModernTextBoxStyle}"
+                                                 Width="58"
+                                                 Text="10"
+                                                 Padding="6,4"
+                                                 HorizontalContentAlignment="Center"
+                                                 PreviewTextInput="IntervalBox_PreviewTextInput"
+                                                 PreviewKeyDown="DigitsOnly_PreviewKeyDown"
+                                                 DataObject.Pasting="IntervalBox_Pasting" />
                                         <TextBlock Text="мин." Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                     </StackPanel>
                                     <WrapPanel>

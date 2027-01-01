@@ -1565,17 +1565,23 @@ public partial class MainWindow : Window
 
     private void ToggleExpand_Click(object sender, RoutedEventArgs e)
     {
-        if (_isTreeAnimating || _isDragging || _isSettlingDrag)
+        if (sender is not FrameworkElement el || el.Tag is not Guid id)
             return;
 
-        if (sender is not FrameworkElement el || el.Tag is not Guid id)
+        e.Handled = true;
+        ToggleTaskSubtasks(id);
+    }
+
+    private void ToggleTaskSubtasks(Guid id)
+    {
+        if (_isTreeAnimating || _isDragging || _isSettlingDrag)
             return;
 
         var task = TaskTreeService.FindById(_data.Tasks, id);
         if (task == null || task.Subtasks.Count == 0)
             return;
 
-        e.Handled = true;
+        CollapseExpandedTask(updateLayout: false);
 
         var descendantIds = new HashSet<Guid>();
         CollectVisibleDescendantIds(task, descendantIds);
@@ -1964,6 +1970,13 @@ public partial class MainWindow : Window
 
         if (sender is FrameworkElement el && el.Tag is TaskRowViewModel vm)
         {
+            if (TabToday.IsChecked == true && vm.HasSubtasks)
+            {
+                ToggleTaskSubtasks(vm.Item.Id);
+                e.Handled = true;
+                return;
+            }
+
             if (ReferenceEquals(_expandedTaskVm, vm))
                 return;
 

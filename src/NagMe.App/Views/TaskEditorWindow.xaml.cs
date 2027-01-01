@@ -404,6 +404,105 @@ public partial class TaskEditorWindow : Window
         }
     }
 
+    private static bool IsValidBoundedNumberInput(
+        string currentText,
+        int selectionStart,
+        int selectionLength,
+        string incomingText,
+        int maxLength,
+        int maxValue)
+    {
+        if (string.IsNullOrEmpty(incomingText) || !incomingText.All(char.IsDigit))
+            return false;
+
+        int safeStart = Math.Clamp(selectionStart, 0, currentText.Length);
+        int safeLen = Math.Clamp(selectionLength, 0, currentText.Length - safeStart);
+        var candidate = currentText.Remove(safeStart, safeLen).Insert(safeStart, incomingText);
+
+        return candidate.Length <= maxLength &&
+               int.TryParse(candidate, out int value) &&
+               value >= 0 &&
+               value <= maxValue;
+    }
+
+    private static void ValidatePreviewText(System.Windows.Controls.TextBox box, TextCompositionEventArgs e, int maxLength, int maxValue)
+    {
+        e.Handled = !IsValidBoundedNumberInput(box.Text, box.SelectionStart, box.SelectionLength, e.Text, maxLength, maxValue);
+    }
+
+    private static void ValidatePaste(System.Windows.Controls.TextBox box, DataObjectPastingEventArgs e, int maxLength, int maxValue)
+    {
+        if (e.DataObject.GetDataPresent(System.Windows.DataFormats.Text))
+        {
+            var text = e.DataObject.GetData(System.Windows.DataFormats.Text) as string ?? string.Empty;
+            if (!IsValidBoundedNumberInput(box.Text, box.SelectionStart, box.SelectionLength, text, maxLength, maxValue))
+                e.CancelCommand();
+        }
+        else
+        {
+            e.CancelCommand();
+        }
+    }
+
+    private void TimeHourBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        => ValidatePreviewText(TimeHourBox, e, maxLength: 2, maxValue: 23);
+
+    private void TimeMinuteBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        => ValidatePreviewText(TimeMinuteBox, e, maxLength: 2, maxValue: 59);
+
+    private void IntervalBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        => ValidatePreviewText(IntervalBox, e, maxLength: 4, maxValue: 1440);
+
+    private void TimeHourBox_Pasting(object sender, DataObjectPastingEventArgs e)
+        => ValidatePaste(TimeHourBox, e, maxLength: 2, maxValue: 23);
+
+    private void TimeMinuteBox_Pasting(object sender, DataObjectPastingEventArgs e)
+        => ValidatePaste(TimeMinuteBox, e, maxLength: 2, maxValue: 59);
+
+    private void IntervalBox_Pasting(object sender, DataObjectPastingEventArgs e)
+        => ValidatePaste(IntervalBox, e, maxLength: 4, maxValue: 1440);
+
+    private void DigitsOnly_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Space)
+            e.Handled = true;
+    }
+
+    private void TimeBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Space)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (sender is not System.Windows.Controls.TextBox box)
+            return;
+
+        if (e.Key is not (Key.Up or Key.Down))
+            return;
+
+        int maxValue = ReferenceEquals(box, TimeHourBox) ? 23 : 59;
+        int current = int.TryParse(box.Text.Trim(), out int parsed) ? Math.Clamp(parsed, 0, maxValue) : 0;
+        int delta = e.Key == Key.Up ? 1 : -1;
+        int next = (current + delta + (maxValue + 1)) % (maxValue + 1);
+        box.Text = $"{next:00}";
+        box.CaretIndex = box.Text.Length;
+        e.Handled = true;
+    }
+
+    private void TimeHourBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        int val = int.TryParse(TimeHourBox.Text.Trim(), out int parsed) ? Math.Clamp(parsed, 0, 23) : 0;
+        TimeHourBox.Text = $"{val:00}";
+    }
+
+    private void TimeMinuteBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        int val = int.TryParse(TimeMinuteBox.Text.Trim(), out int parsed) ? Math.Clamp(parsed, 0, 59) : 0;
+        TimeMinuteBox.Text = $"{val:00}";
+    }
+
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.LeftButton == MouseButtonState.Pressed)
