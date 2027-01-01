@@ -163,37 +163,91 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,0,0,10" />
 
-                            <!-- Theme -->
-                            <TextBlock Text="Тема" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="6" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="6" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <RadioButton x:Name="ThemeSystemRadio" Grid.Column="0" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Как в Windows" Checked="Theme_Changed" />
-                                <RadioButton x:Name="ThemeDarkRadio" Grid.Column="2" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Тёмная" Checked="Theme_Changed" />
-                                <RadioButton x:Name="ThemeLightRadio" Grid.Column="4" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Светлая" Checked="Theme_Changed" />
-                            </Grid>
+                            <!-- Theme & Accent Color (active only in Fluent 2 skin) -->
+                            <Border x:Name="PaletteSettingsSection"
+                                    CornerRadius="8"
+                                    BorderThickness="1"
+                                    Padding="10,9"
+                                    Margin="0,0,0,12">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Тема и акцентный цвет"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Border x:Name="PaletteStatusBadge"
+                                                Grid.Column="1"
+                                                CornerRadius="6"
+                                                Padding="7,2"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="PaletteStatusText"
+                                                       FontSize="10.5"
+                                                       FontWeight="SemiBold" />
+                                        </Border>
+                                    </Grid>
 
-                            <!-- Accent Color -->
-                            <CheckBox x:Name="UseSystemAccentCheck"
-                                      Style="{StaticResource ModernCheckBoxStyle}"
-                                      Content="Использовать акцентный цвет Windows"
-                                      Margin="0,0,0,8"
-                                      Checked="AccentOption_Changed"
-                                      Unchecked="AccentOption_Changed" />
+                                    <Grid x:Name="PaletteLockedHintBar"
+                                          Visibility="Collapsed"
+                                          Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="PaletteLockedHintText"
+                                                   Grid.Column="0"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0" />
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource SubtleButtonStyle}"
+                                                Content="Включить Fluent 2"
+                                                Padding="8,3"
+                                                FontSize="10.5"
+                                                VerticalAlignment="Center"
+                                                Click="SwitchToFluentSkin_Click" />
+                                    </Grid>
 
-                            <StackPanel x:Name="CustomAccentPanel" Margin="0,0,0,12">
-                                <WrapPanel x:Name="AccentSwatchesPanel" Margin="0,0,0,8" />
-                                <StackPanel Orientation="Horizontal">
-                                    <Border x:Name="AccentPreviewBox" Width="26" Height="26" CornerRadius="6" Margin="0,0,8,0" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" />
-                                    <TextBox x:Name="AccentHexBox" Style="{StaticResource ModernTextBoxStyle}" Width="105" Padding="8,4" TextChanged="AccentHex_Changed" />
-                                    <Button Style="{StaticResource SubtleButtonStyle}" Content="Палитра..." Padding="10,4" Margin="8,0,0,0" Click="PickAccentColor_Click" />
+                                    <StackPanel x:Name="PaletteControlsGroup">
+                                        <TextBlock Text="Тема" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <RadioButton x:Name="ThemeSystemRadio" Grid.Column="0" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Как в Windows" Checked="Theme_Changed" />
+                                            <RadioButton x:Name="ThemeDarkRadio" Grid.Column="2" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Тёмная" Checked="Theme_Changed" />
+                                            <RadioButton x:Name="ThemeLightRadio" Grid.Column="4" GroupName="Theme" Style="{StaticResource SegmentTabStyle}" Content="Светлая" Checked="Theme_Changed" />
+                                        </Grid>
+
+                                        <CheckBox x:Name="UseSystemAccentCheck"
+                                                  Style="{StaticResource ModernCheckBoxStyle}"
+                                                  Content="Использовать акцентный цвет Windows"
+                                                  Margin="0,0,0,8"
+                                                  Checked="AccentOption_Changed"
+                                                  Unchecked="AccentOption_Changed" />
+
+                                        <StackPanel x:Name="CustomAccentPanel">
+                                            <WrapPanel x:Name="AccentSwatchesPanel" Margin="0,0,0,8" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border x:Name="AccentPreviewBox" Width="26" Height="26" CornerRadius="6" Margin="0,0,8,0" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" />
+                                                <TextBox x:Name="AccentHexBox" Style="{StaticResource ModernTextBoxStyle}" Width="105" Padding="8,4" TextChanged="AccentHex_Changed" />
+                                                <Button Style="{StaticResource SubtleButtonStyle}" Content="Палитра..." Padding="10,4" Margin="8,0,0,0" Click="PickAccentColor_Click" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
+                            </Border>
 
                             <!-- Font Family & Size -->
                             <Separator Margin="0,0,0,10" />

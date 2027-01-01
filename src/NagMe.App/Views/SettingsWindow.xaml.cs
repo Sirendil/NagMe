@@ -170,6 +170,50 @@ public partial class SettingsWindow : Window
             ? skin.Description
             : $"{skin.Description} · {skin.Author}";
         DeleteSkinBtn.IsEnabled = !skin.IsBuiltIn;
+        UpdatePaletteControlsState();
+    }
+
+    private void UpdatePaletteControlsState()
+    {
+        if (PaletteSettingsSection == null || PaletteControlsGroup == null ||
+            PaletteStatusBadge == null || PaletteStatusText == null || PaletteLockedHintBar == null)
+            return;
+
+        var skin = _skinService.ResolveSkin(_settings.ActiveSkinId);
+        bool paletteEditable = !skin.UseCustomPalette;
+
+        PaletteControlsGroup.IsEnabled = paletteEditable;
+        PaletteControlsGroup.Opacity = paletteEditable ? 1.0 : 0.40;
+
+        if (paletteEditable)
+        {
+            PaletteSettingsSection.Background = (MediaBrush)FindResource("AccentSubtleBrush");
+            PaletteSettingsSection.BorderBrush = (MediaBrush)FindResource("AccentBrush");
+            PaletteStatusBadge.Background = (MediaBrush)FindResource("AccentBrush");
+            PaletteStatusText.Foreground = (MediaBrush)FindResource("AccentTextBrush");
+            PaletteStatusText.Text = "Активно";
+            PaletteLockedHintBar.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            PaletteSettingsSection.Background = System.Windows.Media.Brushes.Transparent;
+            PaletteSettingsSection.BorderBrush = (MediaBrush)FindResource("BorderSubtleBrush");
+            PaletteStatusBadge.Background = (MediaBrush)FindResource("PillBgBrush");
+            PaletteStatusText.Foreground = (MediaBrush)FindResource("TextMutedBrush");
+            PaletteStatusText.Text = "Задаётся скином";
+            PaletteLockedHintText.Text = $"Палитра зафиксирована скином «{skin.Name}».";
+            PaletteLockedHintBar.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void SwitchToFluentSkin_Click(object sender, RoutedEventArgs e)
+    {
+        var fluentOption = _skinOptions.FirstOrDefault(o =>
+            string.Equals(o.Skin.Id, SkinService.DefaultSkinId, StringComparison.OrdinalIgnoreCase));
+        if (fluentOption != null)
+        {
+            SkinCombo.SelectedItem = fluentOption;
+        }
     }
 
     private void LoadValues()
@@ -201,6 +245,7 @@ public partial class SettingsWindow : Window
         GhostOpacityPanel.Visibility = _settings.GhostHoverMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateTransparencyUiState();
         UpdateBgImageUiState();
+        UpdatePaletteControlsState();
 
         ModeDesktopRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.DesktopPinned;
         ModeFloatingRadio.IsChecked = _settings.WindowMode == WidgetWindowMode.Floating;
@@ -296,6 +341,7 @@ public partial class SettingsWindow : Window
         if (_loading)
             return;
         _onSettingsChanged();
+        UpdatePaletteControlsState();
     }
 
     // Skins Management
