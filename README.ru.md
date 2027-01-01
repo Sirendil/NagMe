@@ -14,7 +14,7 @@
 [![Release](https://img.shields.io/github/v/release/Sirendil/NagMe?style=flat-square&color=2EA44F)](https://github.com/Sirendil/NagMe/releases/latest)
 [![License](https://img.shields.io/github/license/Sirendil/NagMe?style=flat-square)](LICENSE)
 
-<img src="docs/screenshots/main-russian.png" alt="NagMe — русский интерфейс в стилях Fluent 2 и Nook Craftbook" />
+<img src="docs/screenshots/main-russian.png" alt="NagMe — русский интерфейс в стилях Fluent 2 и Parchment Craftbook" />
 
 </div>
 
@@ -24,7 +24,7 @@
 - **Задачи и иерархия:** до 2 уровней подзадач с плавной анимацией раскрытия, перетаскивание (drag-and-drop), цветовые метки, пометка важности и разворачивание заметок по клику.
 - **Настойчивые напоминания:** однократные, интервальные и комбинированные будильники, объединение пропущенных сигналов, откладывание, встроенные или свои звуки и тихий режим.
 - **Планирование:** календарь в шапке, задачи на будущие даты, повторы (ежедневно, по дням недели, ежемесячно, ежегодно) с шаблонами подзадач, поиск в отложенных делах, архив и автоперенос.
-- **Скины и оформление:** стандартный **Fluent 2** и 5 тем (**Nook Craftbook**, **Sakura**, **Mint Breeze**, **Lavender**, **Starlight Tent HUD**), свои скины и загрузка JSON по URL, фоновая картинка, выбор шрифта и размера.
+- **Скины и оформление:** стандартный **Fluent 2** и 5 тем (**Parchment Craftbook**, **Sakura Craftbook**, **Mint Breeze Craftbook**, **Lavender Cloud Craftbook**, **Starlight Night**), свои скины и загрузка JSON по URL, фоновая картинка, выбор шрифта и размера.
 - **Единый стиль Fluent 2:** меню в трее, контекстное меню, календарь, подсказки и списки в одном стиле с выбранным скином.
 - **Русский и английский:** автоматический выбор по региону системы (Россия → русский, иначе английский) и переключение на лету в настройках.
 - **Локальные данные:** работа полностью офлайн, хранение в JSON с выбором папки и экспортом/импортом резервных копий.
@@ -35,7 +35,7 @@
 <summary><b>Показать все скриншоты</b> (скины, заметки, компактный режим, вкладки, редактор, настройки и меню)</summary>
 
 <p align="center">
-  <img src="docs/screenshots/hero-skins.png" alt="Три скина: Fluent 2 Dark, Nook Craftbook Light, Starlight Tent HUD Night" /><br/>
+  <img src="docs/screenshots/hero-skins.png" alt="Три скина: Fluent 2 Dark, Parchment Craftbook Light, Starlight Night" /><br/>
   <img src="docs/screenshots/main-fluent-dark.png" alt="Раскрытие заметки и строка быстрого добавления подзадачи" /><br/>
   <img src="docs/screenshots/skins-craftbook-variants.png" alt="Пастельные варианты Craftbook" /><br/>
   <img src="docs/screenshots/compact-and-popups.png" alt="Компактный режим, календарь Fluent 2 и палитра цветов" /><br/>

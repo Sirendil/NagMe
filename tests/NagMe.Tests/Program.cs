@@ -689,8 +689,8 @@ Test("ComputeVisibleRootWindow counts only root tasks and includes their subtask
     Assert(totalEmpty == 0 && includedEmpty == 0, $"Expected (0, 0), got ({totalEmpty}, {includedEmpty})");
 });
 
-// 18. Built-in ACNH skins + custom skin save/export/import/delete lifecycle
-Test("SkinService provides ACNH skins and manages custom skin lifecycle safely", () =>
+// 18. Built-in skins + custom skin save/export/import/delete lifecycle
+Test("SkinService provides built-in skins and manages custom skin lifecycle safely", () =>
 {
     var tmpRoot = Path.Combine(Path.GetTempPath(), $"NagMe-skins-{Guid.NewGuid():N}");
     var exportFile = Path.Combine(tmpRoot, "exported.json");
@@ -701,17 +701,17 @@ Test("SkinService provides ACNH skins and manages custom skin lifecycle safely",
 
         var builtIns = SkinService.GetBuiltInSkins();
         Assert(builtIns.Count == 6, $"Expected 6 built-in skins, got {builtIns.Count}");
-        Assert(builtIns.Any(s => s.Id == SkinService.NookCraftbookSkinId && s.BaseTheme == ThemeMode.Light && s.Pattern == SkinPatternKind.Leaves),
-            "Nook Craftbook light ACNH skin must be present");
+        Assert(builtIns.Any(s => s.Id == SkinService.ParchmentCraftbookSkinId && s.BaseTheme == ThemeMode.Light && s.Pattern == SkinPatternKind.Leaves),
+            "Parchment Craftbook light skin must be present");
         Assert(builtIns.Any(s => s.Id == SkinService.SakuraCraftbookSkinId && s.BaseTheme == ThemeMode.Light),
             "Sakura Craftbook variant must be present");
         Assert(builtIns.Any(s => s.Id == SkinService.MintCraftbookSkinId && s.BaseTheme == ThemeMode.Light),
             "Mint Breeze Craftbook variant must be present");
         Assert(builtIns.Any(s => s.Id == SkinService.LavenderCraftbookSkinId && s.BaseTheme == ThemeMode.Light),
-            "Nook Miles Lavender variant must be present");
-        Assert(builtIns.Any(s => s.Id == SkinService.StarlightHudSkinId && s.BaseTheme == ThemeMode.Dark && s.Pattern == SkinPatternKind.Stars),
-            "Starlight Tent HUD dark ACNH skin must be present");
-        Assert(!skinService.DeleteCustomSkin(SkinService.NookCraftbookSkinId),
+            "Lavender Cloud Craftbook variant must be present");
+        Assert(builtIns.Any(s => s.Id == SkinService.StarlightNightSkinId && s.BaseTheme == ThemeMode.Dark && s.Pattern == SkinPatternKind.Stars),
+            "Starlight Night dark skin must be present");
+        Assert(!skinService.DeleteCustomSkin(SkinService.ParchmentCraftbookSkinId),
             "Built-in skins must never be deletable");
         Assert(!skinService.DeleteCustomSkin(SkinService.SakuraCraftbookSkinId),
             "Built-in Sakura variant must never be deletable");
@@ -784,7 +784,7 @@ Test("SkinService parses single/array skin JSON and AppSettings persists backgro
 
     var settings = new AppSettings
     {
-        ActiveSkinId = SkinService.StarlightHudSkinId,
+        ActiveSkinId = SkinService.StarlightNightSkinId,
         BackgroundImagePath = @"C:\wallpapers\island.png",
         BackgroundImageOpacity = 2.0,
         BackgroundImageStretch = BackgroundStretchKind.Uniform,
@@ -797,7 +797,7 @@ Test("SkinService parses single/array skin JSON and AppSettings persists backgro
     Assert(Math.Abs(settings.TaskFontSize - 10.0) < 0.001, "TaskFontSize clamps <10 to 10");
     settings.TaskFontSize = 15.5;
     var cloned = settings.Clone();
-    Assert(cloned.ActiveSkinId == SkinService.StarlightHudSkinId &&
+    Assert(cloned.ActiveSkinId == SkinService.StarlightNightSkinId &&
            cloned.BackgroundImagePath == @"C:\wallpapers\island.png" &&
            cloned.BackgroundImageStretch == BackgroundStretchKind.Uniform &&
            cloned.CustomFontFamily == "Georgia" &&

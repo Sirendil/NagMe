@@ -14,7 +14,7 @@ Lightweight Windows 11 desktop to-do & persistent nagging-reminder widget.
 [![Release](https://img.shields.io/github/v/release/Sirendil/NagMe?style=flat-square&color=2EA44F)](https://github.com/Sirendil/NagMe/releases/latest)
 [![License](https://img.shields.io/github/license/Sirendil/NagMe?style=flat-square)](LICENSE)
 
-<img src="docs/screenshots/hero-skins.png" alt="NagMe skin showcase — Fluent 2 Dark, Nook Craftbook Light, Starlight Tent HUD Night" />
+<img src="docs/screenshots/hero-skins.png" alt="NagMe skin showcase — Fluent 2 Dark, Parchment Craftbook Light, Starlight Night" />
 
 </div>
 
@@ -24,7 +24,7 @@ Lightweight Windows 11 desktop to-do & persistent nagging-reminder widget.
 - **Tasks & hierarchy:** Up to 2 subtask levels with smooth accordion animation, drag-and-drop reordering and nesting, color-coded cards, priority stars, and in-place note expansion.
 - **Persistent reminders:** One-time, interval, and time+interval nagging alarms with missed-alert coalescing, snooze buttons, synthesized or custom sounds, and quiet mode.
 - **Scheduling & workflow:** Header calendar popup, future dates, recurring rules (daily, weekly, monthly, yearly) with subtask templates, searchable deferred backlog, daily archiving, and automatic carryover.
-- **Skins & styling:** Built-in **Fluent 2** plus 5 cozy themes (**Nook Craftbook**, **Sakura**, **Mint Breeze**, **Lavender**, **Starlight Tent HUD**), custom & URL-loaded JSON skins, background images, and custom fonts/sizes.
+- **Skins & styling:** Built-in **Fluent 2** plus 5 cozy themes (**Parchment Craftbook**, **Sakura Craftbook**, **Mint Breeze Craftbook**, **Lavender Cloud Craftbook**, **Starlight Night**), custom & URL-loaded JSON skins, background images, and custom fonts/sizes.
 - **Consistent Fluent 2 UI:** Rounded menus, system tray integration, tooltips, calendar, and dropdowns matched to your active theme or skin.
 - **English & Russian:** Defaults to English (automatically switches to Russian when the Windows region is Russia), with live switching in Settings.
 - **Local-first & offline:** Zero external dependencies, JSON storage with custom folder selection, and backup export/import.

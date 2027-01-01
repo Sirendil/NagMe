@@ -80,21 +80,21 @@ internal static class ScreenshotGenerator
             PumpLayout();
         }
 
-        // Capture 1: hero-skins.png (Fluent 2 Dark, Nook Craftbook Light, Starlight Tent HUD Night)
+        // Capture 1: hero-skins.png (Fluent 2 Dark, Parchment Craftbook Light, Starlight Night)
         mainWin.SelectTabForCapture(0);
         mainWin.SetCompactForCapture(false);
         ApplySkinAndRefresh(SkinService.DefaultSkinId, AppThemeMode.Dark, useCustomAccent: true, "#3B9EFF", 0.94);
         var fluentHero = CaptureWindow(mainWin, "Fluent 2 · Dark");
 
-        ApplySkinAndRefresh(SkinService.NookCraftbookSkinId, AppThemeMode.Light, useCustomAccent: true, "#43BFB5", 0.96);
-        var nookHero = CaptureWindow(mainWin, "Nook Craftbook · Light");
+        ApplySkinAndRefresh(SkinService.ParchmentCraftbookSkinId, AppThemeMode.Light, useCustomAccent: true, "#43BFB5", 0.96);
+        var parchmentHero = CaptureWindow(mainWin, "Parchment Craftbook · Light");
 
-        ApplySkinAndRefresh(SkinService.StarlightHudSkinId, AppThemeMode.Dark, useCustomAccent: true, "#FFC824", 0.92);
-        var starlightHero = CaptureWindow(mainWin, "Starlight Tent HUD · Night");
+        ApplySkinAndRefresh(SkinService.StarlightNightSkinId, AppThemeMode.Dark, useCustomAccent: true, "#FFC824", 0.92);
+        var starlightHero = CaptureWindow(mainWin, "Starlight Night · Midnight");
 
         SaveComposite(
             Path.Combine(outputDir, "hero-skins.png"),
-            new[] { fluentHero, nookHero, starlightHero },
+            new[] { fluentHero, parchmentHero, starlightHero },
             columns: 3,
             isDarkBackdrop: true,
             title: "NagMe — Windows 11 Desktop To-Do & Nagging Reminders",
@@ -134,7 +134,7 @@ internal static class ScreenshotGenerator
         mainWin.SelectTabForCapture(0);
         PumpLayout();
 
-        // Capture 3: skins-craftbook-variants.png (Sakura, Mint Breeze, Nook Miles Lavender)
+        // Capture 3: skins-craftbook-variants.png (Sakura, Mint Breeze, Lavender Cloud)
         ApplySkinAndRefresh(SkinService.SakuraCraftbookSkinId, AppThemeMode.Light, useCustomAccent: true, "#E86F92", 0.96);
         var sakuraCard = CaptureWindow(mainWin, "Sakura Craftbook");
 
@@ -142,7 +142,7 @@ internal static class ScreenshotGenerator
         var mintCard = CaptureWindow(mainWin, "Mint Breeze Craftbook");
 
         ApplySkinAndRefresh(SkinService.LavenderCraftbookSkinId, AppThemeMode.Light, useCustomAccent: true, "#6E63D6", 0.96);
-        var lavenderCard = CaptureWindow(mainWin, "Nook Miles Lavender");
+        var lavenderCard = CaptureWindow(mainWin, "Lavender Cloud Craftbook");
 
         SaveComposite(
             Path.Combine(outputDir, "skins-craftbook-variants.png"),
@@ -315,19 +315,19 @@ internal static class ScreenshotGenerator
         PumpLayout();
         var ruFluent = CaptureWindow(ruMainWin, "Fluent 2 · Русский");
 
-        settings.ActiveSkinId = SkinService.NookCraftbookSkinId;
+        settings.ActiveSkinId = SkinService.ParchmentCraftbookSkinId;
         settings.Theme = AppThemeMode.Light;
         settings.BackgroundOpacity = 0.96;
-        themeManager.Apply(settings, skinService.ResolveSkin(SkinService.NookCraftbookSkinId));
+        themeManager.Apply(settings, skinService.ResolveSkin(SkinService.ParchmentCraftbookSkinId));
         ruMainWin.RefreshForCapture();
         PumpLayout();
         ruMainWin.FitHeightNowForCapture();
         PumpLayout();
-        var ruNook = CaptureWindow(ruMainWin, "Nook Craftbook · Русский");
+        var ruParchment = CaptureWindow(ruMainWin, "Parchment Craftbook · Русский");
 
         SaveComposite(
             Path.Combine(outputDir, "main-russian.png"),
-            new[] { ruFluent, ruNook },
+            new[] { ruFluent, ruParchment },
             columns: 2,
             isDarkBackdrop: true,
             title: "NagMe — Полная поддержка русского языка",

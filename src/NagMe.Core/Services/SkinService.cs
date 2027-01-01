@@ -10,11 +10,11 @@ namespace NagMe.Core.Services;
 public sealed class SkinService
 {
     public const string DefaultSkinId = "fluent-default";
-    public const string NookCraftbookSkinId = "acnh-nook-craftbook";
-    public const string SakuraCraftbookSkinId = "acnh-sakura-craftbook";
-    public const string MintCraftbookSkinId = "acnh-mint-craftbook";
-    public const string LavenderCraftbookSkinId = "acnh-lavender-craftbook";
-    public const string StarlightHudSkinId = "acnh-starlight-hud";
+    public const string ParchmentCraftbookSkinId = "parchment-craftbook";
+    public const string SakuraCraftbookSkinId = "sakura-craftbook";
+    public const string MintCraftbookSkinId = "mint-craftbook";
+    public const string LavenderCraftbookSkinId = "lavender-craftbook";
+    public const string StarlightNightSkinId = "starlight-night";
 
     private const long MaxSkinDownloadBytes = 2 * 1024 * 1024;
     private const long MaxImageDownloadBytes = 8 * 1024 * 1024;
@@ -70,12 +70,12 @@ public sealed class SkinService
             },
             new UiSkin
             {
-                Id = NookCraftbookSkinId,
-                Name = ru ? "Nook Craftbook (ACNH Светлый)" : "Nook Craftbook (ACNH Light)",
+                Id = ParchmentCraftbookSkinId,
+                Name = ru ? "Parchment Craftbook (Светлый)" : "Parchment Craftbook (Light)",
                 Description = ru
-                    ? "Тёплый пергамент, кремовые карточки с белой каймой, мандариновый и бирюзовый акценты (Animal Crossing: New Horizons)."
-                    : "Warm parchment, cream cards with crisp white borders, tangerine and teal accents (Animal Crossing: New Horizons).",
-                Author = "NagMe · Game UI DB #606",
+                    ? "Тёплый пергамент, кремовые карточки с белой каймой, мандариновый и бирюзовый акценты."
+                    : "Warm parchment backdrop, cream cards with crisp white borders, tangerine and teal accents.",
+                Author = "NagMe",
                 IsBuiltIn = true,
                 BaseTheme = ThemeMode.Light,
                 UseCustomPalette = true,
@@ -115,11 +115,11 @@ public sealed class SkinService
             new UiSkin
             {
                 Id = SakuraCraftbookSkinId,
-                Name = ru ? "Sakura Craftbook (ACNH Сакура)" : "Sakura Craftbook (ACNH Sakura)",
+                Name = ru ? "Sakura Craftbook (Сакура)" : "Sakura Craftbook (Blossom)",
                 Description = ru
-                    ? "Вариант Nook Craftbook: нежная сакура, розово-кремовые карточки с белой каймой, сливовый текст и весенне-зелёный счётчик."
-                    : "Nook Craftbook variant: soft sakura blush, rosy-cream cards with white borders, plum ink, and spring green counter.",
-                Author = "NagMe · Game UI DB #606",
+                    ? "Нежная сакура, розово-кремовые карточки с белой каймой, сливовый текст и весенне-зелёный счётчик."
+                    : "Soft sakura blush, rosy-cream cards with white borders, plum ink, and spring green counter.",
+                Author = "NagMe",
                 IsBuiltIn = true,
                 BaseTheme = ThemeMode.Light,
                 UseCustomPalette = true,
@@ -159,11 +159,11 @@ public sealed class SkinService
             new UiSkin
             {
                 Id = MintCraftbookSkinId,
-                Name = ru ? "Mint Breeze Craftbook (ACNH Мята)" : "Mint Breeze Craftbook (ACNH Mint)",
+                Name = ru ? "Mint Breeze Craftbook (Мята)" : "Mint Breeze Craftbook (Mint)",
                 Description = ru
-                    ? "Вариант Nook Craftbook: морская мята, светло-мятные карточки с белой каймой, хвойный текст и абрикосовый счётчик."
-                    : "Nook Craftbook variant: seafoam mint, airy cards with white borders, pine ink, and apricot counter.",
-                Author = "NagMe · Game UI DB #606",
+                    ? "Морская мята, светло-мятные карточки с белой каймой, хвойный текст и абрикосовый счётчик."
+                    : "Seafoam mint background, airy cards with white borders, pine ink, and apricot counter.",
+                Author = "NagMe",
                 IsBuiltIn = true,
                 BaseTheme = ThemeMode.Light,
                 UseCustomPalette = true,
@@ -203,11 +203,11 @@ public sealed class SkinService
             new UiSkin
             {
                 Id = LavenderCraftbookSkinId,
-                Name = ru ? "Nook Miles Lavender (ACNH Лаванда)" : "Nook Miles Lavender (ACNH Lavender)",
+                Name = ru ? "Lavender Cloud Craftbook (Лаванда)" : "Lavender Cloud Craftbook (Lavender)",
                 Description = ru
-                    ? "Вариант Nook Craftbook: барвинково-лавандовый фон, облачные карточки с белой каймой, кобальтовая дата и фиалковый счётчик."
-                    : "Nook Craftbook variant: periwinkle lavender background, cloud cards with white borders, cobalt date pill, and violet counter.",
-                Author = "NagMe · Game UI DB #606",
+                    ? "Барвинково-лавандовый фон, облачные карточки с белой каймой, кобальтовая дата и фиалковый счётчик."
+                    : "Periwinkle lavender background, cloud cards with white borders, cobalt date pill, and violet counter.",
+                Author = "NagMe",
                 IsBuiltIn = true,
                 BaseTheme = ThemeMode.Light,
                 UseCustomPalette = true,
@@ -246,12 +246,12 @@ public sealed class SkinService
             },
             new UiSkin
             {
-                Id = StarlightHudSkinId,
-                Name = ru ? "Starlight Tent HUD (ACNH Ночной)" : "Starlight Tent HUD (ACNH Night)",
+                Id = StarlightNightSkinId,
+                Name = ru ? "Starlight Night (Ночной)" : "Starlight Night (Midnight)",
                 Description = ru
-                    ? "Полупрозрачный полуночный индиго, мягкое золото, масляно-жёлтые метки и бирюза (Animal Crossing: New Horizons)."
-                    : "Translucent midnight indigo, warm gold highlights, butter-yellow pills, and teal accents (Animal Crossing: New Horizons).",
-                Author = "NagMe · Game UI DB #606",
+                    ? "Полупрозрачный полуночный индиго, мягкое золото, масляно-жёлтая метка даты и бирюзовые акценты."
+                    : "Translucent midnight indigo, warm gold highlights, butter-yellow date pill, and teal accents.",
+                Author = "NagMe",
                 IsBuiltIn = true,
                 BaseTheme = ThemeMode.Dark,
                 UseCustomPalette = true,
