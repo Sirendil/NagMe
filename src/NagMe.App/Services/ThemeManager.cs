@@ -259,6 +259,7 @@ public sealed class ThemeManager : IDisposable
 
         res["WindowCornerRadius"] = new CornerRadius(winR);
         res["CardCornerRadius"] = new CornerRadius(cardR);
+        res["CardInnerCornerRadius"] = new CornerRadius(Math.Max(2, cardR - 2));
         res["ControlCornerRadius"] = new CornerRadius(ctrlR);
         res["WindowBorderThickness"] = new Thickness(winBorder);
         res["CardBorderThickness"] = new Thickness(cardBorder);

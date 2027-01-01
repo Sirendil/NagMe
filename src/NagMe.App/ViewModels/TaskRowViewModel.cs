@@ -109,6 +109,19 @@ public sealed class TaskRowViewModel : INotifyPropertyChanged
         }
     }
 
+    public System.Windows.Media.Brush TreeBranchBrush
+    {
+        get
+        {
+            if (!HasColorTag || string.IsNullOrWhiteSpace(EffectiveBaseColorHex))
+                return (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("TreeLineBrush");
+            var c = ThemeManager.ParseHexColor(EffectiveBaseColorHex, Colors.Gray);
+            var b = new SolidColorBrush(System.Windows.Media.Color.FromArgb(130, c.R, c.G, c.B));
+            b.Freeze();
+            return b;
+        }
+    }
+
     public System.Windows.Media.Brush CardBackgroundBrush
     {
         get
@@ -116,7 +129,11 @@ public sealed class TaskRowViewModel : INotifyPropertyChanged
             var baseBrush = (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CardBrush");
             if (Depth == 0 || baseBrush is not SolidColorBrush sb)
                 return baseBrush;
-            double factor = Depth == 1 ? 0.20 : 0.34;
+            double lum = (0.299 * sb.Color.R + 0.587 * sb.Color.G + 0.114 * sb.Color.B) / 255.0;
+            bool isLight = lum > 0.62;
+            double factor = isLight
+                ? (Depth == 1 ? 0.05 : 0.10)
+                : (Depth == 1 ? 0.18 : 0.30);
             var b = new SolidColorBrush(DarkenColor(sb.Color, factor));
             b.Freeze();
             return b;

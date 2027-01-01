@@ -213,7 +213,20 @@ public partial class SettingsWindow : Window
         if (fluentOption != null)
         {
             SkinCombo.SelectedItem = fluentOption;
+            SettingsTabAppearance.IsChecked = true;
         }
+    }
+
+    private void SettingsTab_Changed(object sender, RoutedEventArgs e)
+    {
+        if (PanelSkinsTab == null || PanelAppearanceTab == null || PanelWidgetTab == null || PanelSoundDataTab == null)
+            return;
+
+        PanelSkinsTab.Visibility = SettingsTabSkins.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PanelAppearanceTab.Visibility = SettingsTabAppearance.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PanelWidgetTab.Visibility = SettingsTabWidget.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PanelSoundDataTab.Visibility = SettingsTabSoundData.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SettingsScrollViewer?.ScrollToTop();
     }
 
     private void LoadValues()

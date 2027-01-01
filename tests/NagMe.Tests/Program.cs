@@ -805,6 +805,55 @@ Test("SkinService parses single/array skin JSON and AppSettings persists backgro
         "AppSettings.Clone must copy skin, background image, and font properties");
 });
 
+// 20. Same-day manual archive moves only completed root tasks and disables reminders
+Test("Manual archiving moves completed tasks and disables reminders recursively", () =>
+{
+    var today = new DateOnly(2027, 1, 1);
+    var doneRoot = new TaskItem
+    {
+        Title = "Done today",
+        Status = TaskStatusKind.Active,
+        IsCompleted = true,
+        ScheduledDate = today,
+        Reminder = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.Interval, IntervalMinutes = 10 },
+        Subtasks = new()
+        {
+            new TaskItem
+            {
+                Title = "Done sub",
+                IsCompleted = true,
+                Reminder = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.AtTime, TimeOfDay = new(12, 0) }
+            }
+        }
+    };
+    var openRoot = new TaskItem
+    {
+        Title = "Still open",
+        Status = TaskStatusKind.Active,
+        IsCompleted = false,
+        ScheduledDate = today,
+        Reminder = new ReminderConfig { IsEnabled = true, Mode = ReminderMode.Interval, IntervalMinutes = 15 }
+    };
+    var tasks = new List<TaskItem> { doneRoot, openRoot };
+
+    foreach (var t in tasks)
+    {
+        if (t.Status == TaskStatusKind.Active && t.IsCompleted && t.ScheduledDate <= today)
+        {
+            t.Status = TaskStatusKind.Archived;
+            t.ArchivedLogicalDate = today;
+            TaskTreeService.DisableRemindersRecursive(t);
+        }
+    }
+
+    Assert(doneRoot.Status == TaskStatusKind.Archived && doneRoot.ArchivedLogicalDate == today,
+        "Completed task must move to Archived under today");
+    Assert(!doneRoot.Reminder.IsEnabled && !doneRoot.Subtasks[0].Reminder.IsEnabled,
+        "Archived task and subtasks must have reminders disabled");
+    Assert(openRoot.Status == TaskStatusKind.Active && openRoot.Reminder.IsEnabled,
+        "Uncompleted task and its reminder must stay active");
+});
+
 Console.WriteLine();
 Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
 return failed == 0 ? 0 : 1;

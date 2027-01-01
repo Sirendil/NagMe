@@ -49,17 +49,21 @@
                 <!-- HEADER BAR (also draggable handle when unlocked) -->
                 <Border x:Name="HeaderBar"
                         Grid.Row="0"
-                        Padding="14,10,8,10"
+                        Padding="14,10,8,8"
                         Background="Transparent"
                         MouseLeftButtonDown="Header_MouseLeftButtonDown"
                         Cursor="SizeAll">
                     <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="DateCalendarBtn"
                                     Background="{DynamicResource HeaderPillBgBrush}"
                                     BorderThickness="0"
@@ -109,50 +113,72 @@
                             </Border>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- Quiet Mode -->
                             <Button x:Name="QuietBtn"
                                     Style="{StaticResource IconButtonStyle}"
+                                    Margin="1,0"
                                     Content="&#xEA8F;"
                                     ToolTip="Тихий режим (пауза напоминаний)"
                                     Click="QuietBtn_Click" />
                             <!-- Window Mode toggle -->
                             <Button x:Name="ModeBtn"
                                     Style="{StaticResource IconButtonStyle}"
+                                    Margin="1,0"
                                     Content="&#xE7F4;"
                                     ToolTip="Режим: на рабочем столе"
                                     Click="ModeBtn_Click" />
                             <!-- Pin Always-on-Top toggle -->
                             <Button x:Name="PinTopBtn"
                                     Style="{StaticResource IconButtonStyle}"
+                                    Margin="1,0"
                                     Content="&#xE718;"
                                     ToolTip="Закрепить поверх всех окон"
                                     Click="PinTopBtn_Click" />
                             <!-- Lock Position toggle -->
                             <Button x:Name="LockBtn"
                                     Style="{StaticResource IconButtonStyle}"
+                                    Margin="1,0"
                                     Content="&#xE785;"
                                     ToolTip="Закрепить позицию"
                                     Click="LockBtn_Click" />
                             <!-- Ghost Hover Transparency toggle -->
                             <Button x:Name="GhostBtn"
                                     Style="{StaticResource IconButtonStyle}"
+                                    Margin="1,0"
                                     Content="&#xE890;"
                                     ToolTip="Почти прозрачный режим (проявлять при наведении)"
                                     Click="GhostBtn_Click" />
                             <!-- Compact Mode toggle -->
                             <Button x:Name="CompactBtn"
                                     Style="{StaticResource IconButtonStyle}"
+                                    Margin="1,0"
                                     Content="&#xE921;"
                                     ToolTip="Компактный режим (только дела)"
                                     Click="CompactBtn_Click" />
                             <!-- Settings -->
                             <Button x:Name="SettingsBtn"
                                     Style="{StaticResource IconButtonStyle}"
+                                    Margin="1,0,0,0"
                                     Content="&#xE713;"
                                     ToolTip="Настройки"
                                     Click="SettingsBtn_Click" />
                         </StackPanel>
+
+                        <!-- Slim Daily Progress Bar -->
+                        <Grid x:Name="DailyProgressHost"
+                              Grid.Row="1"
+                              Grid.ColumnSpan="2"
+                              Height="3"
+                              Margin="2,7,6,0"
+                              Visibility="Collapsed">
+                            <Border CornerRadius="1.5" Background="{DynamicResource PillBgBrush}" />
+                            <Border x:Name="DailyProgressFill"
+                                    CornerRadius="1.5"
+                                    HorizontalAlignment="Left"
+                                    Width="0"
+                                    Background="{DynamicResource AccentBrush}" />
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -169,7 +195,7 @@
                             Grid.Row="0"
                             Margin="12,0,12,6"
                             Padding="10,5"
-                            CornerRadius="8"
+                            CornerRadius="{DynamicResource ControlCornerRadius}"
                             Background="{DynamicResource WarningSubtleBrush}"
                             Visibility="Collapsed">
                         <Grid>
@@ -194,7 +220,7 @@
                             Grid.Row="1"
                             Margin="12,0,12,8"
                             Padding="3"
-                            CornerRadius="8"
+                            CornerRadius="{DynamicResource ControlCornerRadius}"
                             Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1">
@@ -217,6 +243,7 @@
                     <!-- TAB 1: СЕГОДНЯ -->
                     <Grid x:Name="TodayView" Grid.Row="2" Margin="12,0,12,12">
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -265,26 +292,100 @@
                                     Click="QuickAddScheduled_Click" />
                         </Grid>
 
+                        <!-- Inline Quick Subtask Bar -->
+                        <Border x:Name="InlineSubtaskBar"
+                                Grid.Row="1"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource SurfaceBrush}"
+                                BorderBrush="{DynamicResource AccentBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource ControlCornerRadius}"
+                                Padding="8,6"
+                                Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="InlineSubtaskTargetLabel"
+                                               Grid.Column="0"
+                                               FontFamily="{DynamicResource AppFont}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            Width="20" Height="20"
+                                            FontSize="9.5"
+                                            Content="&#xE711;"
+                                            ToolTip="Закрыть (Esc)"
+                                            Click="CloseInlineSubtask_Click" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="4" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="2" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="InlineSubtaskBox"
+                                             Grid.Column="0"
+                                             MaxLength="240"
+                                             Style="{StaticResource ModernTextBoxStyle}"
+                                             Padding="8,4"
+                                             KeyDown="InlineSubtaskBox_KeyDown" />
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            Width="26" Height="26"
+                                            FontSize="11"
+                                            Content="&#xE710;"
+                                            ToolTip="Добавить подзадачу (Enter)"
+                                            Click="ConfirmInlineSubtask_Click" />
+                                    <Button Grid.Column="4"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            Width="26" Height="26"
+                                            FontSize="11"
+                                            Content="&#xEA8F;"
+                                            ToolTip="Открыть полную форму с будильником"
+                                            Click="InlineSubtaskFullDialog_Click" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Visible Task Count Stepper (normal mode only) -->
-                        <Grid x:Name="VisibleCountBar" Grid.Row="1" Margin="2,0,2,8">
+                        <Grid x:Name="VisibleCountBar" Grid.Row="2" Margin="2,0,2,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock x:Name="VisibleCountLabel"
-                                       Grid.Column="0"
-                                       Text="Видимых дел:"
-                                       FontFamily="{DynamicResource AppFont}"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="VisibleCountLabel"
+                                           Text="Видимых дел:"
+                                           FontFamily="{DynamicResource AppFont}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button x:Name="ArchiveDoneBtn"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        Content="В архив"
+                                        Padding="7,2"
+                                        FontSize="10.5"
+                                        Margin="8,0,0,0"
+                                        Visibility="Collapsed"
+                                        ToolTip="Перенести выполненные сегодня дела в архив"
+                                        Click="ArchiveCompletedToday_Click" />
+                            </StackPanel>
 
                             <Border Grid.Column="1"
                                     Background="{DynamicResource SurfaceBrush}"
                                     BorderBrush="{DynamicResource BorderSubtleBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="7"
+                                    CornerRadius="{DynamicResource ControlCornerRadius}"
                                     Padding="2">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="DecVisibleBtn"
@@ -323,7 +424,7 @@
                         </Grid>
 
                         <!-- Task Tree List -->
-                        <ScrollViewer x:Name="TodayScrollViewer" Grid.Row="2" VerticalScrollBarVisibility="Hidden">
+                        <ScrollViewer x:Name="TodayScrollViewer" Grid.Row="3" VerticalScrollBarVisibility="Hidden">
                             <StackPanel x:Name="TodayTasksPanel">
                                 <ItemsControl x:Name="TodayTasksList">
                                     <ItemsControl.ItemTemplate>
@@ -355,7 +456,7 @@
                                                 </Border.ContextMenu>
 
                                                 <Grid>
-                                                    <Border CornerRadius="6"
+                                                    <Border CornerRadius="{DynamicResource CardInnerCornerRadius}"
                                                             Margin="-4,-5,-4,-5"
                                                             Background="{Binding CardTintBrush}"
                                                             IsHitTestVisible="False"
@@ -367,7 +468,7 @@
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
 
-                                                        <Grid Grid.Row="0" MinHeight="28">
+                                                        <Grid x:Name="RowContentGrid" Grid.Row="0" MinHeight="28">
                                                     <!-- Indentation + tree guide lines -->
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
@@ -376,10 +477,11 @@
 
                                                     <!-- Tree lines, Drag Handle & Expand button -->
                                                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <!-- Dedicated front drag-and-drop grip handle -->
+                                                        <!-- Dedicated front drag-and-drop grip handle (subtle until hover) -->
                                                         <Border x:Name="DragHandle"
-                                                                Width="16" Height="24"
-                                                                Margin="0,0,4,0"
+                                                                Width="14" Height="24"
+                                                                Margin="0,0,2,0"
+                                                                Opacity="0.20"
                                                                 Background="Transparent"
                                                                 Cursor="SizeAll"
                                                                 ToolTip="Перетащите для изменения порядка или вложенности"
@@ -388,22 +490,24 @@
                                                                 PreviewMouseLeftButtonUp="DragHandle_PreviewMouseUp"
                                                                 MouseMove="DragHandle_MouseMove"
                                                                 LostMouseCapture="DragHandle_LostMouseCapture">
-                                                            <UniformGrid Columns="2" Rows="3" Width="8" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
-                                                                <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
-                                                                <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
-                                                                <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
-                                                                <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
-                                                                <Ellipse Width="2.4" Height="2.4" Fill="{DynamicResource TextMutedBrush}" />
+                                                            <UniformGrid Columns="2" Rows="3" Width="7" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource TextMutedBrush}" />
+                                                                <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource TextMutedBrush}" />
+                                                                <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource TextMutedBrush}" />
+                                                                <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource TextMutedBrush}" />
+                                                                <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource TextMutedBrush}" />
+                                                                <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource TextMutedBrush}" />
                                                             </UniformGrid>
                                                         </Border>
 
-                                                        <Border Width="14" Height="22" Margin="2,0,0,0" Visibility="{Binding ShowTreeLine1, Converter={StaticResource BoolToVis}}">
-                                                            <Border Width="1.5" HorizontalAlignment="Left" Background="{DynamicResource TreeLineBrush}" />
-                                                        </Border>
-                                                        <Border Width="14" Height="22" Margin="4,0,0,0" Visibility="{Binding ShowTreeLine2, Converter={StaticResource BoolToVis}}">
-                                                            <Border Width="1.5" HorizontalAlignment="Left" Background="{DynamicResource TreeLineBrush}" />
-                                                        </Border>
+                                                        <Grid Width="13" Height="22" Margin="2,0,0,0" Visibility="{Binding ShowTreeLine1, Converter={StaticResource BoolToVis}}">
+                                                            <Border Width="1.5" HorizontalAlignment="Left" Background="{Binding TreeBranchBrush}" />
+                                                            <Border Height="1.5" Width="7" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{Binding TreeBranchBrush}" />
+                                                        </Grid>
+                                                        <Grid Width="13" Height="22" Margin="3,0,0,0" Visibility="{Binding ShowTreeLine2, Converter={StaticResource BoolToVis}}">
+                                                            <Border Width="1.5" HorizontalAlignment="Left" Background="{Binding TreeBranchBrush}" />
+                                                            <Border Height="1.5" Width="7" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{Binding TreeBranchBrush}" />
+                                                        </Grid>
 
                                                         <!-- Color tag accent strip -->
                                                         <Border Width="4"
@@ -612,7 +716,7 @@
                                                             <Border Background="{DynamicResource SurfaceBrush}"
                                                                     BorderBrush="{DynamicResource BorderSubtleBrush}"
                                                                     BorderThickness="1"
-                                                                    CornerRadius="8"
+                                                                    CornerRadius="{DynamicResource ControlCornerRadius}"
                                                                     Padding="9,7"
                                                                     Margin="0,0,0,7"
                                                                     Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
@@ -658,11 +762,15 @@
                                             <DataTemplate.Triggers>
                                                 <Trigger SourceName="RowCard" Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="RowCard" Property="Background" Value="{DynamicResource CardHoverBrush}" />
+                                                    <Setter TargetName="DragHandle" Property="Opacity" Value="0.92" />
                                                     <Setter TargetName="HoverActions" Property="Opacity" Value="1" />
                                                     <Setter TargetName="HoverActions" Property="IsHitTestVisible" Value="True" />
                                                 </Trigger>
                                                 <DataTrigger Binding="{Binding IsDetailExpanded}" Value="True">
                                                     <Setter TargetName="RowCard" Property="Background" Value="{DynamicResource CardHoverBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                    <Setter TargetName="RowContentGrid" Property="Opacity" Value="0.72" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
@@ -683,7 +791,7 @@
 
                         <!-- Floating animated drag-and-drop overlay -->
                         <Canvas x:Name="DragOverlayCanvas"
-                                Grid.Row="2"
+                                Grid.Row="3"
                                 IsHitTestVisible="False"
                                 Panel.ZIndex="100"
                                 ClipToBounds="False" />
@@ -751,7 +859,7 @@
                                                         </StackPanel>
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
-                                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
+                                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
                                                             <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -906,7 +1014,7 @@
                                                         </StackPanel>
                                                     </Grid>
                                                     <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
-                                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
+                                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
                                                             <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                         </Border>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -1001,7 +1109,7 @@
                                                             </StackPanel>
                                                         </Grid>
                                                         <StackPanel Margin="0,8,0,2" Visibility="{Binding ShowExpandedFooter, Converter={StaticResource BoolToVis}}">
-                                                            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
+                                                            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="9,7" Margin="0,0,0,7" Visibility="{Binding ShowExpandedNotes, Converter={StaticResource BoolToVis}}">
                                                                 <TextBox Text="{Binding Notes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Padding="0" FontFamily="{DynamicResource AppFont}" FontSize="{DynamicResource TaskNotesFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                                                             </Border>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

@@ -38,6 +38,9 @@ public partial class MainWindow : Window
     private bool _isTreeAnimating;
     private Guid? _expandedTaskId;
     private TaskRowViewModel? _expandedTaskVm;
+    private Guid? _inlineSubtaskParentId;
+    private int _lastDoneCount;
+    private int _lastTotalCount;
 
     private static readonly (string Name, string? Hex)[] QuickColorOptions =
     {
@@ -161,6 +164,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         LocationChanged += (_, _) => PersistWindowGeometry();
         SizeChanged += (_, _) => PersistWindowGeometry();
+        HeaderBar.SizeChanged += (_, _) => UpdateDailyProgressBar(animate: false);
         TodayTasksPanel.SizeChanged += (_, _) =>
         {
             if (!_isTreeAnimating)
@@ -184,11 +188,25 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => CollapseExpandedTask();
         PreviewKeyDown += (_, ke) =>
         {
+            if (ke.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control && !_settings.LockPosition && !_settings.IsCompactMode)
+            {
+                TabToday.IsChecked = true;
+                QuickAddBox.Focus();
+                QuickAddBox.CaretIndex = QuickAddBox.Text.Length;
+                ke.Handled = true;
+                return;
+            }
+
             if (ke.Key == Key.Escape)
             {
                 if (_isDragging)
                 {
                     CancelVisualDrag();
+                    ke.Handled = true;
+                }
+                else if (_inlineSubtaskParentId.HasValue)
+                {
+                    CloseInlineSubtaskBar();
                     ke.Handled = true;
                 }
                 else if (_expandedTaskVm != null)
@@ -542,6 +560,11 @@ public partial class MainWindow : Window
         int remainingCount = totalCount - doneCount;
         HeaderCountText.Text = $"{doneCount}/{totalCount}";
         TabTodayLabel.Text = remainingCount > 0 ? $"Сегодня ({remainingCount})" : "Сегодня";
+        ArchiveDoneBtn.Visibility = doneCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ArchiveDoneBtn.Content = $"В архив ({doneCount})";
+        _lastDoneCount = doneCount;
+        _lastTotalCount = totalCount;
+        UpdateDailyProgressBar(animate: IsLoaded && !_isSmokeTest);
 
         // UPCOMING future tasks
         var upcomingRoots = _data.Tasks
@@ -610,6 +633,9 @@ public partial class MainWindow : Window
             };
         }).ToList();
         DeferredList.ItemsSource = deferredVms;
+        DeferredEmptyText.Text = !string.IsNullOrEmpty(deferredFilter)
+            ? "По запросу ничего не найдено."
+            : "Список отложенных дел пуст.";
         DeferredEmptyText.Visibility = deferredVms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // ARCHIVE tasks
@@ -712,8 +738,13 @@ public partial class MainWindow : Window
         bool quietActive = ReminderEngine.IsQuietModeActive(_settings, DateTime.UtcNow);
         bool compact = _settings.IsCompactMode;
 
+        var transparentBrush = System.Windows.Media.Brushes.Transparent;
+        var accentSubtleBrush = (System.Windows.Media.Brush)FindResource("AccentSubtleBrush");
+        var warningSubtleBrush = (System.Windows.Media.Brush)FindResource("WarningSubtleBrush");
+
         QuietBtn.Content = quietActive ? "\uE7ED" : "\uEA8F";
         QuietBtn.Foreground = (System.Windows.Media.Brush)FindResource(quietActive ? "WarningBrush" : "TextSecondaryBrush");
+        QuietBtn.Background = quietActive ? warningSubtleBrush : transparentBrush;
 
         QuietBanner.Visibility = quietActive && !compact ? Visibility.Visible : Visibility.Collapsed;
         if (quietActive)
@@ -735,9 +766,11 @@ public partial class MainWindow : Window
         ModeBtn.ToolTip = isDesktop
             ? "Режим: на рабочем столе (нажмите для плавающего)"
             : "Режим: плавающее окно (нажмите для закрепления на столе)";
+        ModeBtn.Background = transparentBrush;
 
         PinTopBtn.Content = _settings.AlwaysOnTop ? "\uE840" : "\uE718";
         PinTopBtn.Foreground = (System.Windows.Media.Brush)FindResource(_settings.AlwaysOnTop ? "AccentBrush" : "TextSecondaryBrush");
+        PinTopBtn.Background = _settings.AlwaysOnTop ? accentSubtleBrush : transparentBrush;
         PinTopBtn.ToolTip = _settings.AlwaysOnTop
             ? "Закреплено поверх всех окон (нажмите, чтобы открепить)"
             : "Закрепить поверх всех окон";
@@ -745,6 +778,7 @@ public partial class MainWindow : Window
         bool locked = _settings.LockPosition;
         LockBtn.Content = locked ? "\uE72E" : "\uE785";
         LockBtn.Foreground = (System.Windows.Media.Brush)FindResource(locked ? "AccentBrush" : "TextSecondaryBrush");
+        LockBtn.Background = locked ? accentSubtleBrush : transparentBrush;
         LockBtn.ToolTip = locked
             ? "Позиция и список заблокированы (нажмите, чтобы разблокировать)"
             : "Заблокировать позицию и нажатия";
@@ -755,16 +789,20 @@ public partial class MainWindow : Window
         {
             QuickColorPopup.IsOpen = false;
             HeaderCalendarPopup.IsOpen = false;
+            CloseInlineSubtaskBar(updateLayout: false);
             CollapseExpandedTask(updateLayout: false);
         }
 
         GhostBtn.Content = _settings.GhostHoverMode ? "\uED1A" : "\uE890";
         GhostBtn.Foreground = (System.Windows.Media.Brush)FindResource(_settings.GhostHoverMode ? "AccentBrush" : "TextSecondaryBrush");
+        GhostBtn.Background = _settings.GhostHoverMode ? accentSubtleBrush : transparentBrush;
         GhostBtn.ToolTip = _settings.GhostHoverMode
             ? "Почти прозрачный режим включён (нажмите, чтобы выключить)"
             : "Включить почти прозрачный режим (проявлять при наведении)";
 
         CompactBtn.Content = compact ? "\uE922" : "\uE921";
+        CompactBtn.Foreground = (System.Windows.Media.Brush)FindResource(compact ? "AccentBrush" : "TextSecondaryBrush");
+        CompactBtn.Background = compact ? accentSubtleBrush : transparentBrush;
         CompactBtn.ToolTip = compact ? "Обычный режим" : "Компактный режим (только дела)";
 
         // Keep all 7 top toolbar icons visible in both normal and compact modes
@@ -812,6 +850,7 @@ public partial class MainWindow : Window
 
         if (compact)
         {
+            CloseInlineSubtaskBar(updateLayout: false);
             if (updateHeight && Height >= 220 && TabToday.IsChecked != true)
             {
                 _expandedHeight = Height;
@@ -886,6 +925,11 @@ public partial class MainWindow : Window
         {
             chromeH += (QuickAddBar.ActualHeight > 0 ? QuickAddBar.ActualHeight : QuickAddBar.DesiredSize.Height)
                        + QuickAddBar.Margin.Top + QuickAddBar.Margin.Bottom;
+        }
+        if (InlineSubtaskBar.Visibility == Visibility.Visible)
+        {
+            chromeH += (InlineSubtaskBar.ActualHeight > 0 ? InlineSubtaskBar.ActualHeight : InlineSubtaskBar.DesiredSize.Height)
+                       + InlineSubtaskBar.Margin.Top + InlineSubtaskBar.Margin.Bottom;
         }
         if (VisibleCountBar.Visibility == Visibility.Visible)
         {
@@ -1386,6 +1430,7 @@ public partial class MainWindow : Window
             return;
 
         bool isToday = TabToday.IsChecked == true;
+        CloseInlineSubtaskBar(updateLayout: false);
         CollapseExpandedTask(updateLayout: false);
         QuickColorPopup.IsOpen = false;
         TodayView.Visibility = isToday ? Visibility.Visible : Visibility.Collapsed;
@@ -1902,20 +1947,169 @@ public partial class MainWindow : Window
         QuickColorPopup.IsOpen = true;
     }
 
+    private void UpdateDailyProgressBar(bool animate)
+    {
+        if (DailyProgressHost == null || DailyProgressFill == null)
+            return;
+
+        if (_lastTotalCount <= 0)
+        {
+            DailyProgressHost.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        DailyProgressHost.Visibility = Visibility.Visible;
+        double trackWidth = DailyProgressHost.ActualWidth;
+        if (trackWidth <= 0)
+        {
+            trackWidth = Math.Max(0, Width - 30);
+        }
+
+        double fraction = Math.Clamp((double)_lastDoneCount / _lastTotalCount, 0.0, 1.0);
+        double targetWidth = Math.Round(trackWidth * fraction, 1);
+        DailyProgressFill.Background = (System.Windows.Media.Brush)FindResource(
+            _lastDoneCount == _lastTotalCount ? "SuccessBrush" : "AccentBrush");
+
+        if (!animate || _isSmokeTest)
+        {
+            DailyProgressFill.BeginAnimation(FrameworkElement.WidthProperty, null);
+            DailyProgressFill.Width = targetWidth;
+            return;
+        }
+
+        var anim = new DoubleAnimation
+        {
+            To = targetWidth,
+            Duration = TimeSpan.FromMilliseconds(220),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        DailyProgressFill.BeginAnimation(FrameworkElement.WidthProperty, anim);
+    }
+
+    private void ArchiveCompletedToday_Click(object sender, RoutedEventArgs e)
+    {
+        var today = Today;
+        bool changed = false;
+        foreach (var task in _data.Tasks)
+        {
+            if (task.Status == TaskStatusKind.Active && task.IsCompleted && task.ScheduledDate <= today)
+            {
+                task.Status = TaskStatusKind.Archived;
+                task.ArchivedLogicalDate = today;
+                TaskTreeService.DisableRemindersRecursive(task);
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            CollapseExpandedTask(updateLayout: false);
+            SaveData();
+            RefreshAllViews();
+        }
+    }
+
     private void AddSubtask_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement el && el.Tag is Guid parentId)
         {
-            OpenAddSubtaskDialog(parentId);
+            OpenInlineSubtaskBar(parentId);
         }
     }
 
-    private void OpenAddSubtaskDialog(Guid parentId)
+    private void OpenInlineSubtaskBar(Guid parentId)
     {
         if (!TaskTreeService.CanAddSubtask(_data.Tasks, parentId))
             return;
 
-        var dialog = new TaskEditorWindow(Today, isSubtask: true);
+        var parent = TaskTreeService.FindById(_data.Tasks, parentId);
+        if (parent == null)
+            return;
+
+        _inlineSubtaskParentId = parentId;
+        var previewTitle = parent.Title.Length > 34 ? parent.Title[..34].TrimEnd() + "…" : parent.Title;
+        InlineSubtaskTargetLabel.Text = $"Подзадача для «{previewTitle}»";
+        InlineSubtaskBox.Clear();
+        InlineSubtaskBar.Visibility = Visibility.Visible;
+        InlineSubtaskBox.Focus();
+        ScheduleAutoFitHeight(animate: true);
+    }
+
+    private void CloseInlineSubtask_Click(object sender, RoutedEventArgs e) => CloseInlineSubtaskBar();
+
+    private void CloseInlineSubtaskBar(bool updateLayout = true)
+    {
+        if (_inlineSubtaskParentId == null && InlineSubtaskBar.Visibility == Visibility.Collapsed)
+            return;
+
+        _inlineSubtaskParentId = null;
+        InlineSubtaskBox.Clear();
+        InlineSubtaskBar.Visibility = Visibility.Collapsed;
+        if (updateLayout)
+        {
+            ScheduleAutoFitHeight(animate: true);
+        }
+    }
+
+    private void InlineSubtaskBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            CommitInlineSubtask();
+            e.Handled = true;
+        }
+    }
+
+    private void ConfirmInlineSubtask_Click(object sender, RoutedEventArgs e) => CommitInlineSubtask();
+
+    private void CommitInlineSubtask()
+    {
+        if (!_inlineSubtaskParentId.HasValue)
+            return;
+
+        var title = TaskItem.ClampTitle(InlineSubtaskBox.Text);
+        if (string.IsNullOrEmpty(title))
+            return;
+
+        var parentId = _inlineSubtaskParentId.Value;
+        var parent = TaskTreeService.FindById(_data.Tasks, parentId);
+        if (parent == null || !TaskTreeService.CanAddSubtask(_data.Tasks, parentId))
+        {
+            CloseInlineSubtaskBar();
+            return;
+        }
+
+        var child = new TaskItem
+        {
+            Title = title,
+            Status = TaskStatusKind.Active,
+            CreatedLogicalDate = Today,
+            ScheduledDate = parent.ScheduledDate
+        };
+        TaskTreeService.TryAddSubtask(_data.Tasks, parentId, child);
+        InlineSubtaskBox.Clear();
+        SaveData();
+        RefreshAllViews();
+        InlineSubtaskBox.Focus();
+    }
+
+    private void InlineSubtaskFullDialog_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_inlineSubtaskParentId.HasValue)
+            return;
+
+        var parentId = _inlineSubtaskParentId.Value;
+        var initialTitle = TaskItem.ClampTitle(InlineSubtaskBox.Text);
+        CloseInlineSubtaskBar(updateLayout: false);
+        OpenAddSubtaskDialog(parentId, initialTitle);
+    }
+
+    private void OpenAddSubtaskDialog(Guid parentId, string? initialTitle = null)
+    {
+        if (!TaskTreeService.CanAddSubtask(_data.Tasks, parentId))
+            return;
+
+        var dialog = new TaskEditorWindow(Today, initialTitle: initialTitle, isSubtask: true, focusReminder: !string.IsNullOrEmpty(initialTitle));
         if (dialog.ShowDialog() == true && dialog.Result != null)
         {
             var parent = TaskTreeService.FindById(_data.Tasks, parentId);
@@ -2252,7 +2446,7 @@ public partial class MainWindow : Window
         switch (tag)
         {
             case "AddSubtask":
-                OpenAddSubtaskDialog(id);
+                OpenInlineSubtaskBar(id);
                 break;
             case "Reminder":
                 OpenEditTaskDialog(id, focusReminder: true);

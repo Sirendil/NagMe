@@ -5,6 +5,7 @@
     <!-- Skin shape & background defaults (updated dynamically by ThemeManager) -->
     <CornerRadius x:Key="WindowCornerRadius">14</CornerRadius>
     <CornerRadius x:Key="CardCornerRadius">9</CornerRadius>
+    <CornerRadius x:Key="CardInnerCornerRadius">7</CornerRadius>
     <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
     <Thickness x:Key="WindowBorderThickness">1</Thickness>
     <Thickness x:Key="CardBorderThickness">1</Thickness>
